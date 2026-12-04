@@ -1,0 +1,45 @@
+# Godot 4+ specific ignores
+.godot/
+/android/
+addons/
+# Godot-specific ignores
+*.translation
+export.cfg
+export_credentials.cfg
+# Uncomment if you don't want to track export presets
+# export_presets.cfg
+
+# Build / export output
+/builds/
+/export/
+*.pck
+*.exe
+*.x86_64
+*.app
+*.dmg
+*.apk
+*.aab
+*.ipa
+*.wasm
+
+# Mono / C# (if used)
+.mono/
+data_*/
+mono_crash.*.json
+
+# Local addon updater cache
+addons/.godot_ai_update/
+
+# OS & IDE files
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
+
+# Environment / local secrets
+.env
+.env.local
