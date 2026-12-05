@@ -32,5 +32,5 @@ The status of the project, the decisions and the to-do list live in [docs/plan.m
 - **Move and rename files inside Godot** (FileSystem dock), never in Explorer or Finder. Godot then fixes every reference to the file.
 - **One branch per task**, merged through a pull request. Keep each one small.
 - **Story text needs no Godot.** Lines, clues, posts and tip cards are in `content/cases/*.json`; edit them in any text editor.
-- **UI designer:** put PNG mockups in `ui/mockups/` (see [ui/README.md](ui/README.md)). A programmer builds them in `ui/<screen>/`.
+- **UI designer:** works from `ui/mockups/asset_exchange.html`, one page with a screenshot of every screen and a box to drop the new version; it downloads a .zip to unzip into `ui/mockups/` (see [ui/README.md](ui/README.md)). A programmer builds the design in `ui/<screen>/`.
 - **3D artists:** export `.glb` files into `models/` following [models/README.md](models/README.md); a level designer places them in `world/`.

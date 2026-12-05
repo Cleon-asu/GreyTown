@@ -126,19 +126,35 @@ func _file_page() -> void:
 	_add(UIStyle.wrapped(c.get("case", ""), 40, UIStyle.INK, WIDTH, true))
 	_add(UIStyle.wrapped(c.get("question", ""), 28, UIStyle.SOFT, WIDTH))
 	_add(_spacer(6))
+	var in_phone := {}
+	var pages := 0
 	for s in GameState.scraps():
 		if GameState.is_collected(s["id"]):
-			_add(_clue_row(s))
+			var leads := GameState.open_leads(s["id"])
+			for lead in leads:
+				in_phone[lead] = true
+			if not leads.is_empty():
+				pages += 1
+			_add(_clue_row(s, not leads.is_empty()))
 	var left := GameState.scrap_count() - GameState.found_count()
-	if left > 0:
-		_add(UIStyle.wrapped("%d more clue%s to find: search the town with your magnifier, and look closely at these pages." % [
-			left, "" if left == 1 else "s"], 24, UIStyle.SOFT, WIDTH))
-	else:
+	if left == 0:
 		_add(UIStyle.wrapped("You have every clue. Post the truth.", 26, UIStyle.TEAL_DEEP, WIDTH, true))
+		return
+	var here := in_phone.size()
+	if here > 0:
+		_add(UIStyle.wrapped("%d more clue%s right here: open the %s marked NEW LEAD." % [
+			here, "" if here == 1 else "s", "page" if pages == 1 else "pages"], 26, UIStyle.CORAL, WIDTH, true))
+	var town := left - here
+	if town > 0:
+		_add(UIStyle.wrapped("%d more clue%s in town: follow the lead and search with your magnifier." % [
+			town, "" if town == 1 else "s"], 24, UIStyle.SOFT, WIDTH))
 
 
-func _clue_row(s: Dictionary) -> Control:
+## One found clue in the case file. lead: its page points to a clue not found yet.
+func _clue_row(s: Dictionary, lead := false) -> Control:
 	var card := _card(UIStyle.CARD, _go.bind(s["id"]))
+	if lead:
+		card.add_theme_stylebox_override("panel", UIStyle.box(UIStyle.CARD, 22, 18, UIStyle.CORAL, 3))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 16)
 	row.mouse_filter = MOUSE_FILTER_IGNORE
@@ -147,6 +163,8 @@ func _clue_row(s: Dictionary) -> Control:
 	v.mouse_filter = MOUSE_FILTER_IGNORE
 	v.add_child(UIStyle.label(s.get("title", ""), 28, UIStyle.INK, true))
 	v.add_child(UIStyle.wrapped(s.get("detail", ""), 22, UIStyle.SOFT, WIDTH - 140))
+	if lead:
+		v.add_child(UIStyle.label("NEW LEAD  >", 20, UIStyle.CORAL, true))
 	row.add_child(v)
 	card.add_child(row)
 	return card
@@ -179,7 +197,7 @@ func _post_view(s: Dictionary) -> void:
 	who.add_child(_name_row(s, 28))
 	var account: String = s.get("account", "")
 	if account != "":
-		var link := _link(s.get("handle", ""), _open_found.bind(account))
+		var link := _link(s.get("handle", ""), _open_found.bind(account), not GameState.is_collected(account))
 		link.tooltip_text = "Check this account"
 		who.add_child(link)
 	else:
@@ -240,7 +258,8 @@ func _note_view(s: Dictionary) -> void:
 	_add(card)
 	var link: Dictionary = s.get("link", {})
 	if not link.is_empty():
-		_add(_link(link.get("label", "Open"), _open_found.bind(link.get("clue", ""))))
+		var clue: String = link.get("clue", "")
+		_add(_link(link.get("label", "Open"), _open_found.bind(clue), not GameState.is_collected(clue)))
 
 
 func _photo_view(s: Dictionary) -> void:
@@ -472,8 +491,10 @@ func _vbox(parent: Control, sep: int) -> VBoxContainer:
 	return v
 
 
-func _link(text: String, on_click: Callable) -> Button:
-	var b := UIStyle.button(text, UIStyle.TEAL_TINT, UIStyle.TEAL_DEEP, 24)
+## A button to another page. fresh: it leads to a clue not found yet (coral).
+func _link(text: String, on_click: Callable, fresh := false) -> Button:
+	var b := UIStyle.button(text + "  >" if fresh else text, UIStyle.CORAL if fresh else UIStyle.TEAL_TINT,
+		UIStyle.PAPER if fresh else UIStyle.TEAL_DEEP, 24)
 	b.size_flags_horizontal = SIZE_SHRINK_BEGIN
 	b.pressed.connect(on_click)
 	return b

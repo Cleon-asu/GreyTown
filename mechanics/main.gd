@@ -410,6 +410,8 @@ func _collect(spot: HiddenSpot) -> void:
 	hud.pulse_board(true)
 	if GameState.all_collected():
 		hud.say("That's every clue. Open your phone (P) and post the truth.", 6.0)
+	elif not GameState.open_leads(spot.scrap_id).is_empty():
+		hud.say("Found: %s. Open your phone (P): it leads to another clue." % s.get("title", ""), 6.0)
 	elif not _found_any:
 		hud.say("Found: %s. Open your phone (P) to look at it." % s.get("title", ""), 6.0)
 	else:

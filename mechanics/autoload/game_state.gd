@@ -121,6 +121,26 @@ func all_collected() -> bool:
 	return scrap_count() > 0 and found_count() >= scrap_count()
 
 
+## Clues a page leads to that are not found yet: a post's account, a note's
+## link, an odd detail in a post's photo. They are found inside the phone.
+func open_leads(id: String) -> PackedStringArray:
+	var s := scrap(id)
+	var leads := PackedStringArray()
+	if s.get("account", "") != "":
+		leads.append(s["account"])
+	var link: Dictionary = s.get("link", {})
+	if link.get("clue", "") != "":
+		leads.append(link["clue"])
+	for spot in s.get("spots", []):
+		if spot.get("clue", "") != "":
+			leads.append(spot["clue"])
+	var open := PackedStringArray()
+	for lead in leads:
+		if not is_collected(lead) and not scrap(lead).is_empty() and not open.has(lead):
+			open.append(lead)
+	return open
+
+
 ## Multiplayer: Vex plants a fake scrap {id, title, detail, tell} in this case.
 func add_runtime_scrap(data: Dictionary) -> void:
 	runtime_scraps.append(data)
