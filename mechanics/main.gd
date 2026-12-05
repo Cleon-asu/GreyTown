@@ -255,6 +255,7 @@ func _set_state(s: State) -> void:
 		_dwell_spot = null
 		_dwell = 0.0
 		hud.set_spot_progress(null, 0.0)
+		Audio.set_loading_object(false)
 	_refresh_magnifier()
 
 
@@ -428,6 +429,7 @@ func _refresh_magnifier() -> void:
 			hud.say("Close-up: point at a screen edge to look around, WASD to walk. The wheel zooms in.", 6.0)
 		_update_spots()
 	else:
+		Audio.set_loading_object(false)
 		# Put away by the player: swoop back out. A door or the board: cut.
 		view.close(not _can_act())
 
@@ -496,9 +498,11 @@ func _update_dwell(found: Array, radius: float) -> void:
 	if target == null or target == _dwell_done:
 		_dwell_spot = null
 		_dwell = 0.0
+		Audio.set_loading_object(false)
 	elif target != _dwell_spot:
 		_dwell_spot = target
 		_dwell = 0.0
+		Audio.set_loading_object(true, true)
 	else:
 		_dwell += get_process_delta_time()
 	hud.set_spot_progress(_dwell_spot, _dwell / DWELL_TIME)
@@ -508,6 +512,7 @@ func _update_dwell(found: Array, radius: float) -> void:
 		_dwell_spot = null
 		_dwell = 0.0
 		hud.set_spot_progress(null, 0.0)
+		Audio.set_loading_object(false)
 		_on_spot_clicked(spot)
 
 
@@ -743,6 +748,7 @@ func _after_case() -> void:
 	hud.set_alert(false)
 	island.set_crowd_mode(Npc.Mode.CALM)
 	# The color spreads over the town as a wave, from the building where the case was solved.
+	Audio.play_sfx("transition")
 	ColorFX.reveal(info["group"], _wave_origin(GameState.cases.get(p, {}).get("building", "")), 4.0)
 	story.caption("%s returns to Cascais." % info["name"])
 	await _wait(4.4)
@@ -887,7 +893,6 @@ func _show_title() -> void:
 ## no magnifier yet. The alert goes off after a while, or after a short walk.
 func _begin_walk() -> void:
 	_set_state(State.CUTSCENE)
-	Audio.play_sfx("transition")
 	hud.visible = true
 	hud.set_alert(false)
 	hud.set_lead("")
@@ -923,6 +928,7 @@ func _trigger_alert() -> void:
 	story.hide_caption()
 	island.set_crowd_mode(Npc.Mode.PANIC)
 	# The color closes in on the Town Hall, the source of the fake post, and is gone there last.
+	Audio.play_sfx("transition")
 	ColorFX.drain(_wave_origin("townhall"), 4.0)
 	hud.set_alert(true)
 	GameState.start_phase(1)
@@ -1099,6 +1105,7 @@ func _finale(b: Building) -> void:
 		back.tween_method(o.set_ghost, 0.0, 1.0, 0.8)
 	await back.finished
 	_ghosts.clear()
+	Audio.play_sfx("transition")
 	ColorFX.reveal_all(TOWN_CENTER, 5.0)
 	story.caption("The news breaks. The lies stop working, and Cascais is itself again.")
 	await _wait_wave()
@@ -1169,6 +1176,7 @@ func _next_case_quick() -> void:
 	_set_state(State.TRANSITION)
 	if _interior:
 		await _exit_interior()
+	Audio.play_sfx("transition")
 	ColorFX.set_restored(info["group"], true, 1.5)
 	GameState.start_phase(next)
 	Audio.set_music_for_phase(next, 2.0)

@@ -28,6 +28,12 @@ const PHONE_RING_FROM := 0.25
 const PHONE_RING_END := 2.35
 const PHONE_RING_PAUSE := 1.8
 
+## loading_object.mp3 rises steadily from 0.45..2.00s (~1.55s), matching DWELL_TIME (1.5s).
+const LOADING_PATH := "res://audio/sfx/loading_object.mp3"
+const LOADING_DB := -4.0
+const LOADING_FROM := 0.45
+const LOADING_END := 2.05
+
 const SFX_POOL_SIZE := 8
 
 const MUSIC_PATHS := {
@@ -48,7 +54,7 @@ const SFX_CONFIG := {
 	"paper": {"path": "res://audio/sfx/paper.mp3", "db": 10.0, "from": 0.38},
 	"phone_post": {"path": "res://audio/sfx/phone_post.mp3", "db": -2.5, "from": 0.34},
 	"talking": {"path": "res://audio/sfx/talking.wav", "db": -5.0, "from": 0.05},
-	"transition": {"path": "res://audio/sfx/transition.mp3", "db": 2.0, "from": 0.28},
+	"transition": {"path": "res://audio/sfx/transition.mp3", "db": 0.0, "from": 0.28},
 	"zoom_magnifier": {"path": "res://audio/sfx/zoom_magnifier.mp3", "db": -3.5, "from": 0.12},
 }
 
@@ -82,6 +88,10 @@ var _ring_active := false
 var _ring_gain := 0.0
 var _ring_current_gain := 0.0
 var _ring_cooldown := 0.0
+
+var _loading_player: AudioStreamPlayer
+var _loading_active := false
+var _loading_level := 0.0
 
 
 func _ready() -> void:
@@ -120,11 +130,17 @@ func _ready() -> void:
 	_ring_player.volume_db = SILENT_DB
 	add_child(_ring_player)
 
+	_loading_player = AudioStreamPlayer.new()
+	_loading_player.stream = _load_stream(LOADING_PATH, false)
+	_loading_player.volume_db = SILENT_DB
+	add_child(_loading_player)
+
 
 func _process(delta: float) -> void:
 	_step_walk(delta)
 	_step_water(delta)
 	_step_ring(delta)
+	_step_loading(delta)
 
 
 # --- mute ---------------------------------------------------------------
@@ -274,7 +290,21 @@ func update_phone_ring(active: bool, distance: float) -> void:
 	_ring_gain = db_to_linear(db)
 
 
-## Stops footsteps, water and phone ring immediately (title screen / restart).
+## Plays the rising loading sound while holding the magnifier on a clue;
+## fades out immediately if the lens moves off or the clue finishes loading.
+func set_loading_object(active: bool, restart := false) -> void:
+	if not active:
+		_loading_active = false
+		return
+	if restart or not _loading_active:
+		_loading_active = true
+		_loading_level = 1.0
+		if _loading_player and _loading_player.stream != null:
+			_set_player_linear(db_to_linear(LOADING_DB), _loading_player)
+			_loading_player.play(LOADING_FROM)
+
+
+## Stops footsteps, water, phone ring, and object loading (title screen / restart).
 func stop_all_loops() -> void:
 	_walking = false
 	_walk_timer = 0.0
@@ -286,6 +316,11 @@ func stop_all_loops() -> void:
 		_water_player.stop()
 		_water_player.volume_db = SILENT_DB
 	update_phone_ring(false, INF)
+	_loading_active = false
+	_loading_level = 0.0
+	if _loading_player:
+		_loading_player.stop()
+		_loading_player.volume_db = SILENT_DB
 
 
 # --- internal -----------------------------------------------------------
@@ -346,6 +381,21 @@ func _step_ring(delta: float) -> void:
 			else:
 				_set_player_linear(_ring_current_gain, _ring_player)
 		_ring_cooldown = 0.0
+
+
+func _step_loading(delta: float) -> void:
+	if _loading_player.stream == null:
+		return
+	if _loading_active:
+		if _loading_player.playing and _loading_player.get_playback_position() >= LOADING_END:
+			_loading_player.stop()
+	elif _loading_player.playing:
+		_loading_level = move_toward(_loading_level, 0.0, delta * 9.0)
+		if _loading_level <= 0.001:
+			_loading_player.stop()
+			_loading_level = 0.0
+		else:
+			_set_player_linear(_loading_level * db_to_linear(LOADING_DB), _loading_player)
 
 
 func _next_sfx_player() -> AudioStreamPlayer:
