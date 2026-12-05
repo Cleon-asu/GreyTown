@@ -14,7 +14,7 @@ const LAYER_INTERACT := 1 << 3
 ## Interiors are shown here, far from the island.
 const INTERIOR_ORIGIN := Vector3(0, 0, 400)
 const TOWN_CENTER := Vector3(0, 0, 1)
-const PLAY_ZOOM := 20.0
+## The play zoom is on the camera rig (rig.play_zoom): close, wider on touch screens.
 const WIDE_ZOOM := 30.0
 ## Clues this close (in meters) are collected without walking.
 const REACH := 2.4
@@ -44,7 +44,7 @@ var _building: Building
 var _interior: Interior
 ## Buildings faded out because they stand in front of the one being entered.
 var _ghosts: Array[Building] = []
-var _return_zoom := PLAY_ZOOM
+var _return_zoom := 12.0
 var _board_return := State.PLAY
 var _cam_tween: Tween
 var _found_any := false
@@ -113,6 +113,7 @@ func _ready() -> void:
 	story.leave_pressed.connect(Net.leave)
 	lens.material.set_shader_parameter("radius", LENS_RADIUS)
 	view.setup(rig, spy, island.get_node_or_null("Sun") as DirectionalLight3D)
+	_return_zoom = rig.play_zoom
 	_hang_newspaper()
 	if Net.in_match:
 		director.setup()
@@ -383,6 +384,7 @@ func _refresh_magnifier() -> void:
 	magnifier = on
 	lens.visible = on
 	hud.set_magnifier(on)
+	rig.freeze_effects = on # the close-up starts from exactly the view on screen
 	if on:
 		_show_explore_hint(false)
 	if Net.in_match:
@@ -692,14 +694,15 @@ func _after_case() -> void:
 	_set_state(State.CUTSCENE)
 	hud.set_lead("")
 	island.hide_lead()
-	await _tween_camera(TOWN_CENTER, WIDE_ZOOM, 1.4).finished
+	await _camera_wide(1.4)
 	# The lie stops working: the town calms down and a color comes back.
 	island.set_alert(false)
 	hud.set_alert(false)
 	island.set_crowd_mode(Npc.Mode.CALM)
-	ColorFX.set_restored(info["group"], true, 2.5)
+	# The color spreads over the town as a wave, from the building where the case was solved.
+	ColorFX.reveal(info["group"], _wave_origin(GameState.cases.get(p, {}).get("building", "")), 4.0)
 	story.caption("%s returns to Cascais." % info["name"])
-	await _wait(3.2)
+	await _wait(4.4)
 	story.hide_caption()
 	var next := GameState.FINALE if p >= GameState.LAST_CASE else p + 1
 	GameState.start_phase(next)
@@ -841,7 +844,7 @@ func _begin_walk() -> void:
 	_refresh_hud()
 	hud.set_magnifier_available(false)
 	hud.set_hint(_controls_hint(HINT_WALK))
-	await _tween_camera(spy.global_position, PLAY_ZOOM, 1.6).finished
+	await _tween_camera(spy.global_position, rig.play_zoom, 1.6).finished
 	_resume_play()
 	hud.say(GameState.opening.get("walk_line", ""), 7.0)
 	_calm_from = spy.global_position
@@ -861,15 +864,20 @@ func _trigger_alert() -> void:
 	island.set_crowd_mode(Npc.Mode.PHONES)
 	story.show_alert_card(true, o.get("alert", {}))
 	story.caption(o.get("panic_line", ""))
+	# The camera pulls back over the town while the alert is read, so the color
+	# closing in can be seen.
+	_camera_wide(1.6)
 	await _wait(4.5)
 	story.show_alert_card(false)
 	story.hide_caption()
 	island.set_crowd_mode(Npc.Mode.PANIC)
-	for g in COLOR_GROUPS:
-		ColorFX.set_restored(g, false, 3.0)
+	# The color closes in on the Town Hall, the source of the fake post, and is gone there last.
+	ColorFX.drain(_wave_origin("townhall"), 4.0)
 	hud.set_alert(true)
 	GameState.start_phase(1)
 	_apply_barks(GameState.current_case().get("barks", {}))
+	await _wait_wave()
+	await _tween_camera(spy.global_position, rig.play_zoom, 1.4).finished
 	await _drop_phone()
 	island.show_lead(GameState.lead_building())
 	# Solo: no lead text at the top in the first case; later cases show theirs.
@@ -999,7 +1007,7 @@ func _present_lead() -> void:
 		await _tween_camera(b.get_focus_point(), 22.0, 1.4).finished
 		await _wait(1.8)
 	story.hide_caption()
-	await _tween_camera(spy.global_position, PLAY_ZOOM, 1.0).finished
+	await _tween_camera(spy.global_position, rig.play_zoom, 1.0).finished
 
 
 func _resume_play() -> void:
@@ -1029,16 +1037,17 @@ func _finale(b: Building) -> void:
 	story.show_front_page(verdicts)
 	await story.continued
 	island.set_crowd_mode(Npc.Mode.CALM)
-	for g in COLOR_GROUPS:
-		ColorFX.set_restored(g, true, 1.5)
 	story.set_letterbox(true)
-	story.caption("The news breaks. The lies stop working, and Cascais is itself again.")
+	# The camera pulls back over the whole town first, then the colors spread from the middle.
 	var back := _tween_camera(TOWN_CENTER, WIDE_ZOOM, 2.5)
 	back.tween_method(b.set_cutaway, 0.0, 1.0, 0.8)
 	for o in _ghosts:
 		back.tween_method(o.set_ghost, 0.0, 1.0, 0.8)
 	await back.finished
 	_ghosts.clear()
+	ColorFX.reveal_all(TOWN_CENTER, 5.0)
+	story.caption("The news breaks. The lies stop working, and Cascais is itself again.")
+	await _wait_wave()
 	await _wait(2.5)
 	story.hide_caption()
 	story.set_letterbox(false)
@@ -1072,7 +1081,7 @@ func _start_match() -> void:
 	var is_spy := Net.is_spy()
 	story.show_role_banner(is_spy)
 	if is_spy:
-		_tween_camera(spy.global_position, PLAY_ZOOM, 2.4)
+		_tween_camera(spy.global_position, rig.play_zoom, 2.4)
 	await _wait(2.4)
 	story.hide_all()
 	director.begin()
@@ -1168,6 +1177,30 @@ func _restart() -> void:
 
 
 # --- helpers ------------------------------------------------------------
+
+## Brings the camera to the wide shot over the whole town, so a color wave can be seen
+## spreading (or closing in). Smooth, and a no-op when the camera is already there.
+func _camera_wide(duration := 1.4) -> void:
+	var there := rig.global_position.distance_to(TOWN_CENTER) < 0.5 \
+			and absf(rig.zoom - WIDE_ZOOM) < 0.5 and not rig.is_following()
+	if there:
+		return
+	await _tween_camera(TOWN_CENTER, WIDE_ZOOM, duration).finished
+
+
+## Waits for a running color wave to reach the end.
+func _wait_wave() -> void:
+	if ColorFX.is_waving():
+		await ColorFX.wave_finished
+
+
+## The middle of a building (where a color wave starts), or the town centre.
+func _wave_origin(building_id: String) -> Vector3:
+	var b := island.get_building(building_id)
+	if b == null:
+		return TOWN_CENTER
+	return b.global_position + Vector3(0.0, b.size.y * 0.5, 0.0)
+
 
 ## Moves the camera rig (no longer following anyone) to a point and zoom.
 func _tween_camera(pos: Vector3, zoom: float, duration: float) -> Tween:

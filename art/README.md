@@ -18,3 +18,7 @@ Each material has a `color_group`: 0 neutral, 1 blue, 2 yellow, 3 green, 4 red, 
 | Yellow | Case 2, the AI photo | Beach sand, lamp light |
 | Green | Case 3, the bots | The forested hill, bushes |
 | Red | Case 4, who paid | Terracotta roofs |
+
+### Waves
+
+A color group can come back (or go away) as a wave instead of everywhere at once: `ColorFX.reveal(group, origin, seconds)`, `ColorFX.reveal_all(origin, seconds)` and `ColorFX.drain(origin, seconds)`. The wave is a sphere in world space; every greyable shader works out per pixel whether the pixel is inside it (`greyable_restore_at` in `art/shaders/greyable.gdshaderinc`, also used by the watercolor building shader), so the change follows buildings, floors, props and people. Neutral surfaces take the average of the four groups at that spot. The leading edge has a soft, uneven, glowing rim; its width, glow and unevenness are `wave_edge`, `wave_rim` and `wave_roughness` on `ColorFX`. When a wave ends the groups hold their final value, and `ColorFX.set_all` or an instant `set_restored` cancels or finishes a running one. Debug builds: keys 1-4 bring a color back as a wave from the middle of the island, 0 does all four (or drains them).
