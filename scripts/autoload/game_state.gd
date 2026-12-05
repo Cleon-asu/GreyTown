@@ -26,6 +26,8 @@ var phase := 0
 var cases := {}
 var collected: Array[String] = []
 var found_links: Array[int] = []
+## Multiplayer only: Minister Vex's fake scraps planted in the open case.
+var runtime_scraps: Array = []
 
 
 func _ready() -> void:
@@ -37,12 +39,14 @@ func reset() -> void:
 	phase = 0
 	collected.clear()
 	found_links.clear()
+	runtime_scraps.clear()
 
 
 func start_phase(p: int) -> void:
 	phase = p
 	collected.clear()
 	found_links.clear()
+	runtime_scraps.clear()
 	phase_started.emit(p)
 
 
@@ -73,7 +77,7 @@ func scraps() -> Array:
 
 
 func scrap(id: String) -> Dictionary:
-	for s in scraps():
+	for s in scraps() + runtime_scraps:
 		if s["id"] == id:
 			return s
 	return {}
@@ -95,8 +99,41 @@ func collect(id: String) -> bool:
 	return true
 
 
+## Real scraps found (Vex's fakes don't count).
+func found_count() -> int:
+	var n := 0
+	for s in scraps():
+		if collected.has(s["id"]):
+			n += 1
+	return n
+
+
 func all_collected() -> bool:
-	return scrap_count() > 0 and collected.size() >= scrap_count()
+	return scrap_count() > 0 and found_count() >= scrap_count()
+
+
+## Multiplayer: Vex plants a fake scrap {id, title, detail, tell} in this case.
+func add_runtime_scrap(data: Dictionary) -> void:
+	runtime_scraps.append(data)
+
+
+func remove_runtime_scrap(id: String) -> void:
+	for i in range(runtime_scraps.size() - 1, -1, -1):
+		if runtime_scraps[i]["id"] == id:
+			runtime_scraps.remove_at(i)
+	collected.erase(id)
+
+
+func is_fake(id: String) -> bool:
+	for s in runtime_scraps:
+		if s["id"] == id:
+			return true
+	return false
+
+
+## The scraps on the board: the case's own, then fakes picked up (multiplayer).
+func board_scraps() -> Array:
+	return scraps() + runtime_scraps
 
 
 func links() -> Array:
@@ -108,8 +145,12 @@ func is_link_found(index: int) -> bool:
 
 
 ## Tries to link scraps a and b.
-## Returns {"result": "right" | "wrong" | "again", "text": String, "index": int}.
+## Returns {"result": "right" | "wrong" | "again" | "fake", "text": String, "index": int}
+## ("fake" only in multiplayer, with the fake's "id").
 func try_link(a: String, b: String) -> Dictionary:
+	for id in [a, b]:
+		if is_fake(id):
+			return {"result": "fake", "text": scrap(id).get("tell", "That scrap was a fake."), "index": -1, "id": id}
 	var all := links()
 	for i in all.size():
 		var l: Array = all[i]

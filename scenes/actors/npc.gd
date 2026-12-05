@@ -29,6 +29,9 @@ var _t := 0.0
 var _bark := 0
 var _visual: Node3D
 var _phone: MeshInstance3D
+var _surge_to := Vector3.ZERO
+var _surge_left := 0.0
+var _returning := false
 
 
 func _ready() -> void:
@@ -48,6 +51,13 @@ func set_mode(m: Mode) -> void:
 		_phone.position = Vector3(0.3, 1.0, 0.15)
 
 
+## Multiplayer (Minister Vex's Crowd Surge): run to a point for a few seconds,
+## then walk back.
+func surge(point: Vector3, seconds: float) -> void:
+	_surge_to = point
+	_surge_left = seconds
+
+
 ## The next remark, in order.
 func bark() -> String:
 	if barks.is_empty():
@@ -59,6 +69,9 @@ func bark() -> String:
 
 func _process(delta: float) -> void:
 	_t += delta
+	if _surge_left > 0.0 or _returning:
+		_step_surge(delta)
+		return
 	var moving := (mode == Mode.CALM or mode == Mode.PANIC) and not films
 	if moving and walk_offset.length() > 0.1:
 		var speed := panic_speed if mode == Mode.PANIC else calm_speed
@@ -76,6 +89,26 @@ func _process(delta: float) -> void:
 		_visual.position.y = 0.0
 		_visual.rotation.x = 0.0
 		_visual.rotation.z = sin(_t * 1.5) * 0.04
+
+
+func _step_surge(delta: float) -> void:
+	var target := _start + walk_offset * _k
+	var stop := 0.05
+	if _surge_left > 0.0:
+		_surge_left -= delta
+		var parent := get_parent() as Node3D
+		target = parent.to_local(_surge_to) if parent else _surge_to
+		stop = 1.2
+		_returning = _surge_left <= 0.0
+	var to := target - position
+	to.y = 0.0
+	if to.length() > stop:
+		position += to.normalized() * minf(panic_speed * delta, to.length() - stop)
+		_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(to.x, to.z), 1.0 - exp(-10.0 * delta))
+		_visual.position.y = absf(sin(_t * 14.0)) * 0.14
+		_visual.rotation.x = 0.18
+	elif _surge_left <= 0.0:
+		_returning = false
 
 
 func _build() -> void:

@@ -1,9 +1,11 @@
+class_name Main
 extends Node
 ## Runs the game: title, opening, the four cases and the finale. Turns clicks
 ## into walking and actions, holds the magnifier, and plays the transitions into
-## and out of buildings.
+## and out of buildings. Multiplayer (Net.in_match) reuses all of it for the Spy
+## through a few guarded hooks; MatchDirector runs the rest and Minister Vex.
 
-enum State { TITLE, CUTSCENE, PLAY, INSIDE, BOARD, TRANSITION }
+enum State { TITLE, CUTSCENE, PLAY, INSIDE, BOARD, TRANSITION, VEX }
 
 const LAYER_GROUND := 1 << 0
 const LAYER_BUILDING := 1 << 1
@@ -39,6 +41,8 @@ var _found_any := false
 ## Last pointer position from input events (also right for simulated input).
 var _mouse := Vector2(-10000, -10000)
 var _t := 0.0
+## Multiplayer: the match is over, only the end screen is left.
+var _match_ended := false
 
 @onready var island: Island = $Island
 @onready var interiors: Node3D = $Interiors
@@ -48,6 +52,9 @@ var _t := 0.0
 @onready var tip: TipCard = $UI/TipCard
 @onready var story: Story = $UI/Story
 @onready var fade: ColorRect = $UI/Fade
+@onready var lobby: Lobby = $UI/Lobby
+@onready var vex_hud: VexHud = $UI/VexHud
+@onready var director: MatchDirector = $MatchDirector
 @onready var spy: Spy = island.spy
 @onready var rig: CameraRig = island.rig
 @onready var camera: Camera3D = island.rig.camera
@@ -65,8 +72,15 @@ func _ready() -> void:
 	story.started.connect(_play_opening)
 	story.skip_pressed.connect(_skip_opening)
 	story.restart_requested.connect(_restart)
+	story.multiplayer_pressed.connect(lobby.open)
+	story.rematch_pressed.connect(Net.rematch)
+	story.leave_pressed.connect(Net.leave)
 	lens.material.set_shader_parameter("radius", LENS_RADIUS)
-	_show_title()
+	if Net.in_match:
+		director.setup()
+		_start_match()
+	else:
+		_show_title()
 
 
 func _process(delta: float) -> void:
@@ -123,6 +137,8 @@ func _can_act() -> bool:
 
 
 func _set_state(s: State) -> void:
+	if _match_ended and s != State.CUTSCENE:
+		return
 	state = s
 	if not _can_act():
 		_mag_toggle = false
@@ -146,6 +162,9 @@ func _click(pos: Vector2) -> void:
 		return
 	if c.has_meta("exit"):
 		_walk_then({"type": "exit"}, (c as Node3D).global_position)
+		return
+	if c.has_meta("jammer"):
+		_walk_then({"type": "jammer", "id": c.get_meta("jammer")}, (c as Node3D).global_position)
 		return
 	if c.has_meta("building"):
 		var b: Building = c.get_meta("building")
@@ -198,6 +217,8 @@ func _do(action: Dictionary) -> void:
 			_collect(action["spot"])
 		"exit":
 			_leave()
+		"jammer":
+			director.smash_jammer(action["id"])
 
 
 ## Buildings between the camera and b (the camera looks from +X +Z).
@@ -236,8 +257,13 @@ func _is_open(b: Building) -> bool:
 
 
 func _use_door(b: Building) -> void:
+	if Net.in_match and _curfew_blocks(b):
+		return
 	if GameState.phase == GameState.FINALE and b.building_id == GameState.FINALE_BUILDING:
-		_finale(b)
+		if Net.in_match:
+			_match_finale()
+		else:
+			_finale(b)
 		return
 	if not b.enterable:
 		hud.say(b.closed_line)
@@ -265,6 +291,8 @@ func _refresh_magnifier() -> void:
 	magnifier = on
 	lens.visible = on
 	hud.set_magnifier(on)
+	if Net.in_match:
+		director.spy_magnifier(on)
 	if on:
 		_update_magnifier()
 
@@ -276,6 +304,8 @@ func _update_magnifier() -> void:
 	lens.material.set_shader_parameter("lens_uv", mouse / size)
 	lens.material.set_shader_parameter("aspect", size.x / size.y)
 	var radius := LENS_RADIUS * size.y
+	if Net.in_match:
+		radius *= director.lens_scale()
 	var found := []
 	for node in get_tree().get_nodes_in_group("hidden_spots"):
 		var spot := node as HiddenSpot
@@ -305,6 +335,8 @@ func _collect(spot: HiddenSpot) -> void:
 		return
 	_pop_label(spot.global_position, s.get("title", ""))
 	hud.refresh()
+	if Net.in_match:
+		director.spy_collected(spot)
 	hud.pulse_board(true)
 	if GameState.all_collected():
 		hud.say("All %d scraps found. Open the board (B) and link them." % GameState.scrap_count(), 6.0)
@@ -350,6 +382,9 @@ func _on_board_closed() -> void:
 
 
 func _on_case_closed() -> void:
+	if Net.in_match:
+		_next_case_quick()
+		return
 	_set_state(State.CUTSCENE)
 	tip.open(GameState.current_case(), GameState.phase_color())
 
@@ -390,6 +425,8 @@ func _enter(b: Building) -> void:
 	_building = b
 	_return_zoom = rig.zoom
 	rig.zoom_enabled = false
+	if Net.in_match:
+		director.spy_door(b)
 	var tw := _tween_camera(b.get_focus_point(), b.get_focus_zoom(), 0.9)
 	tw.tween_method(b.set_cutaway, 1.0, 0.0, 0.7).set_delay(0.2)
 	_ghosts = _occluders(b)
@@ -407,10 +444,14 @@ func _enter(b: Building) -> void:
 	hud.set_inside(b.display_name)
 	_set_state(State.INSIDE)
 	hud.say(_interior.welcome, 6.0)
+	if Net.in_match:
+		director.spy_moved(b.building_id)
 
 
 func _leave() -> void:
 	if state != State.INSIDE:
+		return
+	if Net.in_match and _curfew_blocks(_building, true):
 		return
 	_set_state(State.TRANSITION)
 	_pending = {}
@@ -428,6 +469,9 @@ func _exit_interior() -> void:
 	_interior = null
 	spy.teleport(b.get_door_point())
 	rig.snap_to(b.get_focus_point(), b.get_focus_zoom())
+	if Net.in_match:
+		director.spy_moved("")
+		director.spy_door(b)
 	b.set_cutaway(0.0)
 	for o in _ghosts:
 		o.set_ghost(0.0)
@@ -455,6 +499,8 @@ func _show_title() -> void:
 	rig.zoom_enabled = false
 	rig.snap_to(TOWN_CENTER, 26.0)
 	story.show_title()
+	if Net.notice != "":
+		story.caption(Net.notice)
 
 
 func _play_opening() -> void:
@@ -592,6 +638,116 @@ func _finale(b: Building) -> void:
 		skills.append({"name": info["name"], "color": info["color"], "light_text": info["light_text"],
 			"skill": c.get("skill", ""), "habit": c.get("habit", "")})
 	story.show_skills(skills)
+
+
+# --- multiplayer (Net.in_match) ------------------------------------------
+
+## Both players start straight in a grey town: no opening, no tip cards.
+func _start_match() -> void:
+	state = State.CUTSCENE
+	GameState.reset()
+	ColorFX.set_all(false)
+	island.set_alert(true)
+	island.set_crowd_mode(Npc.Mode.PANIC)
+	hud.visible = false
+	lens.visible = false
+	fade.color.a = 0.0
+	rig.set_target(null)
+	rig.zoom_enabled = false
+	rig.snap_to(TOWN_CENTER, 26.0)
+	var phases: Array = Net.setup.get("phases", [1])
+	GameState.start_phase(phases[0])
+	var is_spy := Net.is_spy()
+	story.show_role_banner(is_spy)
+	if is_spy:
+		_tween_camera(spy.global_position, PLAY_ZOOM, 2.4)
+	await _wait(2.4)
+	story.hide_all()
+	director.begin()
+	if not is_spy:
+		vex_hud.visible = true
+		_set_state(State.VEX)
+		return
+	hud.visible = true
+	hud.set_alert(true)
+	island.show_lead(GameState.lead_building())
+	hud.set_lead(GameState.lead_text())
+	hud.refresh()
+	var c := GameState.current_case()
+	hud.say("Case: %s. %s  Hold Space to search." % [c.get("case", ""), c.get("question", "")], 6.0)
+	_resume_play()
+
+
+## A solved case: its color comes back and the next lead opens at once.
+func _next_case_quick() -> void:
+	var p := GameState.phase
+	var info := GameState.phase_color(p)
+	var next := Net.next_phase(p)
+	var kept := 0
+	for s in GameState.runtime_scraps:
+		if GameState.is_collected(s["id"]):
+			kept += 1
+	director.spy_solved(p, next, kept)
+	_set_state(State.TRANSITION)
+	if _interior:
+		await _exit_interior()
+	ColorFX.set_restored(info["group"], true, 1.5)
+	GameState.start_phase(next)
+	board.clear_bots()
+	hud.pulse_board(false)
+	island.show_lead(GameState.lead_building())
+	hud.set_lead(GameState.lead_text())
+	hud.refresh()
+	var text := "%s returns! Panic -25%%." % info["name"]
+	if kept > 0:
+		text += "  But %d fake%s went out in your report: Panic +%d%%." % [kept, "s" if kept > 1 else "", kept * 10]
+	hud.say(text + "  Next: " + GameState.lead_text(), 7.0)
+	_resume_play()
+
+
+## The spy reaches The Daily Tide with the evidence: the host ends the match.
+func _match_finale() -> void:
+	_set_state(State.CUTSCENE)
+	_pending = {}
+	spy.stop()
+	island.marker.hide()
+	hud.say("You reach The Daily Tide with the evidence...", 4.0)
+	director.spy_finale()
+
+
+## True (and says why) when a Vex curfew keeps this door shut.
+func _curfew_blocks(b: Building, leaving := false) -> bool:
+	var left := director.door_locked(b.building_id)
+	if left <= 0.0:
+		return false
+	if leaving:
+		hud.say("Curfew! The door is locked from outside for %d more seconds." % ceili(left))
+	else:
+		hud.say("Curfew! %s is locked for %d more seconds." % [b.display_name, ceili(left)])
+	return true
+
+
+## The match is over on both screens: the result and the rematch choices.
+func show_match_end(spy_won: bool, stats: Dictionary) -> void:
+	_set_state(State.CUTSCENE)
+	_match_ended = true
+	_pending = {}
+	spy.stop()
+	island.marker.hide()
+	board.visible = false
+	tip.visible = false
+	hud.visible = false
+	vex_hud.visible = false
+	story.hide_all()
+	island.set_crowd_mode(Npc.Mode.CALM if spy_won else Npc.Mode.PANIC)
+	island.set_alert(not spy_won)
+	if spy_won:
+		for g in COLOR_GROUPS:
+			ColorFX.set_restored(g, true, 1.5)
+	var verdicts := []
+	for p in stats.get("solved", []):
+		verdicts.append([GameState.cases[p].get("verdict", ""), GameState.phase_color(p)["color"]])
+	story.show_match_end(spy_won, Net.is_spy(), verdicts, stats, Net.is_host)
 
 
 func _restart() -> void:

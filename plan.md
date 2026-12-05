@@ -1,8 +1,9 @@
 # Grey Town: game plan and status
 
-**Last updated:** 2026-12-05 (M2 to M8)
+**Last updated:** 2026-12-05 (M2 to M8; multiplayer MP0 to MP5)
 **Engine:** Godot 4.7.2, GDScript, GL Compatibility renderer
 **Target:** web build on itch.io, played in a desktop browser
+**Multiplayer:** 1v1 mode (The Spy vs. Minister Vex) on `feature/multiplayer`, tracked in [multiplayer_plan.md](multiplayer_plan.md)
 **Source:** storyboard `cascais-spy-storyboard-A3.html` (Version A, v3), adapted here to one isometric 3D island
 
 Status legend: `todo` · `in progress` · `done` · `blocked (why)`
@@ -25,6 +26,7 @@ Status legend: `todo` · `in progress` · `done` · `blocked (why)`
 | M9 | Web export uploaded to itch.io and tested in a browser | blocked (web export templates not installed) |
 | M10 | Polish and playtest: decoys, reasons, sound | todo |
 | ART | Swap the grey-box buildings for the real 3D models | blocked (models not delivered yet) |
+| MP | Multiplayer 1v1 (see [multiplayer_plan.md](multiplayer_plan.md)) | in progress (MP0 to MP5 done; web test and balance left) |
 
 ---
 
@@ -273,4 +275,5 @@ Questions 1 to 7 are answered (section 2). Still open; each has a default I use 
 - **2026-12-05:** Questions 1 to 7 answered. Switched from layered PNGs to a 3D island with an orthographic iso camera and grey-box geometry until the models arrive.
 - **2026-12-05:** M1 done. Grey-box island of 11 buildings laid out like the sketch, the spy walks by click with pathfinding around buildings, the beach is reachable, the camera follows and zooms. Grey-to-color shader and `ColorFX` working; tested grey and full color in the running game.
 - **2026-12-05:** M2 to M8 done and played through in the running game: title, opening (and Skip), phase 1 outdoors and in the Town Hall, the magnifier (Space, right mouse, HUD button), clue pickup with walking, the board (wrong link bounces with its reason, right links lock), tip card, color return, leads for phases 2 to 4, all four interiors, the finale (front page, skills, Play again). No errors in the game log.
-- **2026-12-05:** Not done yet: **M9 web export** (templates missing). When adding the Web preset, add `data/cases/*.json` to "Filters to export non-resource files", or the cases will not load in the browser. Also not done: sound (M10), the repository commit (not made; the work is on `main`, so a branch comes first).
+- **2026-12-05:** Not done yet: **M9 web export** (templates missing). When adding the Web preset, add `data/cases/*.json` and `data/multiplayer/*.json` to "Filters to export non-resource files", or the cases will not load in the browser. Also not done: sound (M10), the repository commit (not made; the work is on `main`, so a branch comes first).
+- **2026-12-05:** On `feature/multiplayer`: 1v1 multiplayer MP0 to MP5 built and tested on desktop (details in [multiplayer_plan.md](multiplayer_plan.md)). Solo plays as before. Fixed a Solo bug: the spy could stall on the beach because the next path point sat 0.5 m higher and never counted as reached; `path_desired_distance` on the spy's NavigationAgent3D is now 1.0. The web export (M9) is still the blocker for testing multiplayer in browsers.

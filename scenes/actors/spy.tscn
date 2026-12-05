@@ -82,7 +82,7 @@ position = Vector3(0, 1.99, 0)
 mesh = SubResource("Crown")
 
 [node name="NavigationAgent3D" type="NavigationAgent3D" parent="."]
-path_desired_distance = 0.5
+path_desired_distance = 1.0
 target_desired_distance = 0.45
 radius = 0.4
 height = 1.6

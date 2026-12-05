@@ -32,6 +32,8 @@ var _message_time := 0.0
 var _t := 0.0
 var _board_pulse := false
 var _magnifier_on := false
+## Multiplayer only: the Town Panic bar.
+var _panic: Meter
 
 
 func _ready() -> void:
@@ -59,7 +61,11 @@ func _process(delta: float) -> void:
 func refresh() -> void:
 	var total := GameState.scrap_count()
 	_count_panel.visible = total > 0
-	_count_label.text = "Scraps  %d / %d" % [GameState.collected.size(), total]
+	if Net.in_match:
+		# Vex's fakes count too, so the total would give them away.
+		_count_label.text = "Scraps found  %d" % GameState.collected.size()
+	else:
+		_count_label.text = "Scraps  %d / %d" % [GameState.found_count(), total]
 	_board_button.visible = total > 0
 
 
@@ -70,6 +76,15 @@ func set_lead(text: String) -> void:
 
 func set_alert(on: bool) -> void:
 	_alert_panel.visible = on
+
+
+## Multiplayer: the town's panic, 0 to 100 (Minister Vex wins at 100).
+func set_panic(value: float) -> void:
+	if _panic == null:
+		_panic = Meter.new("TOWN PANIC", UIStyle.CORAL, 420.0)
+		_panic.position = Vector2(28, 104)
+		add_child(_panic)
+	_panic.set_value(value / 100.0, "%d%%" % roundi(value), value >= 80.0)
 
 
 func set_inside(place: String) -> void:

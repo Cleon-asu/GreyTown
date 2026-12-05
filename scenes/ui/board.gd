@@ -3,13 +3,22 @@ extends Control
 ## The evidence board. Click two scraps to link them: a right link locks in with
 ## its reason, a wrong one bounces back with a one-line reason and no penalty.
 ## When every right link is found, "Close the case" appears.
+## Multiplayer only: the board shows just the scraps found (some may be Minister
+## Vex's fakes), each with a "Flag fake" button, and Bot Flood spam piles on top.
 
 signal closed
 signal case_closed
+## Multiplayer: a link was tried ("wrong" or "fake").
+signal link_tried(result: String, scrap_id: String)
+## Multiplayer: the spy flagged a scrap as fake (correct: it really was one).
+signal fake_flagged(scrap_id: String, correct: bool)
 
 const PANEL_SIZE := Vector2(1560, 900)
 const CARD_SIZE := Vector2(480, 128)
 const AREA_SIZE := Vector2(1440, 560)
+const BOT_SIZE := Vector2(400, 120)
+## Most bot posts on the board at once (older ones make room).
+const BOT_LIMIT := 6
 
 var _panel: PanelContainer
 var _title: Label
@@ -24,6 +33,8 @@ var _centers := {}
 var _selected := ""
 var _bounce := {}
 var _color := UIStyle.TEAL
+var _bot_layer: Control
+var _bot_queue: Array = []
 
 
 func _ready() -> void:
@@ -44,10 +55,27 @@ func open() -> void:
 	_update_footer()
 	if GameState.is_solved():
 		_message.text = c.get("verdict", "")
+	elif _cards.is_empty():
+		_message.text = "No scraps yet. Search with the magnifier."
 	else:
 		_message.text = "Click two scraps to link them."
 	_message.add_theme_color_override("font_color", UIStyle.SOFT)
 	visible = true
+	_spawn_bots()
+
+
+## Multiplayer (Bot Flood): spam cards that cover the board until closed.
+## Queued while the board is closed.
+func add_bots(lines: Array) -> void:
+	_bot_queue.append_array(lines)
+	if visible:
+		_spawn_bots()
+
+
+func clear_bots() -> void:
+	_bot_queue.clear()
+	for c in _bot_layer.get_children():
+		c.queue_free()
 
 
 func close() -> void:
@@ -108,6 +136,10 @@ func _build() -> void:
 	_lines.mouse_filter = MOUSE_FILTER_IGNORE
 	_lines.draw.connect(_draw_lines)
 	_area.add_child(_lines)
+	_bot_layer = Control.new()
+	_bot_layer.set_anchors_preset(PRESET_FULL_RECT)
+	_bot_layer.mouse_filter = MOUSE_FILTER_IGNORE
+	_area.add_child(_bot_layer)
 
 	var foot := HBoxContainer.new()
 	foot.add_theme_constant_override("separation", 20)
@@ -131,7 +163,7 @@ func _build_cards() -> void:
 		c.queue_free()
 	_cards.clear()
 	_centers.clear()
-	var all := GameState.scraps()
+	var all := _card_scraps()
 	var rows := ceili(all.size() / 2.0)
 	# Two staggered columns, spread over the area and centered vertically.
 	var stagger := 70.0
@@ -150,7 +182,15 @@ func _build_cards() -> void:
 		_area.add_child(card)
 		_cards[s["id"]] = card
 		_centers[s["id"]] = pos + CARD_SIZE / 2.0
+	_area.move_child(_bot_layer, -1)
 	_lines.queue_redraw()
+
+
+## Solo: every scrap of the case. Multiplayer: only the ones found, fakes included.
+func _card_scraps() -> Array:
+	if not Net.in_match:
+		return GameState.scraps()
+	return GameState.board_scraps().filter(func(s: Dictionary) -> bool: return GameState.is_collected(s["id"]))
 
 
 func _make_card(s: Dictionary) -> PanelContainer:
@@ -178,7 +218,32 @@ func _make_card(s: Dictionary) -> PanelContainer:
 	pin.draw.connect(_draw_pin.bind(pin))
 	card.add_child(pin)
 	card.gui_input.connect(_on_card_input.bind(s["id"]))
+	if Net.in_match and found:
+		_add_flag_button(card, s["id"])
 	return card
+
+
+func _add_flag_button(card: PanelContainer, id: String) -> void:
+	var overlay := Control.new()
+	overlay.mouse_filter = MOUSE_FILTER_IGNORE
+	card.add_child(overlay)
+	var b := _small_button("Flag fake", UIStyle.CORAL)
+	b.tooltip_text = "Planted by Minister Vex? Flag it. Right: Panic -10% and Vex's Spin freezes. Wrong: Panic +5%."
+	b.set_anchors_preset(PRESET_TOP_RIGHT)
+	b.offset_left = -112
+	b.offset_right = 8
+	b.offset_top = -8
+	b.pressed.connect(_on_flag.bind(id))
+	overlay.add_child(b)
+
+
+func _small_button(text: String, bg: Color) -> Button:
+	var b := UIStyle.button(text, bg, UIStyle.PAPER, 18)
+	b.add_theme_stylebox_override("normal", UIStyle.box(bg, 14, 5))
+	b.add_theme_stylebox_override("hover", UIStyle.box(bg.lightened(0.12), 14, 5))
+	b.add_theme_stylebox_override("pressed", UIStyle.box(bg.darkened(0.15), 14, 5))
+	b.add_theme_stylebox_override("hover_pressed", UIStyle.box(bg.darkened(0.15), 14, 5))
+	return b
 
 
 func _draw_pin(pin: Control) -> void:
@@ -222,11 +287,19 @@ func _on_card_input(event: InputEvent, id: String) -> void:
 			_say(r["text"], UIStyle.TEAL_DEEP)
 		"again":
 			_say(r["text"], UIStyle.SOFT)
+		"fake":
+			_say(r["text"] + "  Panic +10%.", UIStyle.CORAL)
+			GameState.remove_runtime_scrap(r["id"])
+			_build_cards()
+			_update_footer()
+			link_tried.emit("fake", r["id"])
+			return
 		_:
 			_say(r["text"], UIStyle.CORAL)
 			_bounce = {"a": a, "b": id, "t": 0.9}
 			_shake(_cards[a])
 			_shake(_cards[id])
+			link_tried.emit("wrong", "")
 	_update_footer()
 	_lines.queue_redraw()
 	if GameState.is_solved():
@@ -248,6 +321,61 @@ func _shake(card: Control) -> void:
 	var tw := create_tween()
 	for dx in [14.0, -12.0, 8.0, -5.0, 0.0]:
 		tw.tween_property(card, "position", base + Vector2(dx, 0), 0.05)
+
+
+func _on_flag(id: String) -> void:
+	if GameState.is_solved() or not _cards.has(id):
+		return
+	var correct := GameState.is_fake(id)
+	if correct:
+		_say("Good catch!  " + GameState.scrap(id).get("tell", ""), UIStyle.TEAL_DEEP)
+		GameState.remove_runtime_scrap(id)
+		if _selected == id:
+			_selected = ""
+		_build_cards()
+	else:
+		_say("That scrap is real. Doubting the truth only helps Vex: Panic +5%.", UIStyle.CORAL)
+		_shake(_cards[id])
+	fake_flagged.emit(id, correct)
+
+
+func _spawn_bots() -> void:
+	for line in _bot_queue:
+		var bot := _make_bot(str(line))
+		bot.position = Vector2(randf_range(30.0, AREA_SIZE.x - BOT_SIZE.x - 30.0),
+			randf_range(0.0, AREA_SIZE.y - BOT_SIZE.y))
+		bot.pivot_offset = BOT_SIZE / 2.0
+		bot.scale = Vector2(0.6, 0.6)
+		_bot_layer.add_child(bot)
+		create_tween().tween_property(bot, "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_bot_queue.clear()
+	while _bot_layer.get_child_count() > BOT_LIMIT:
+		var old := _bot_layer.get_child(0)
+		_bot_layer.remove_child(old)
+		old.queue_free()
+
+
+func _make_bot(line: String) -> PanelContainer:
+	var bot := PanelContainer.new()
+	bot.custom_minimum_size = BOT_SIZE
+	bot.size = BOT_SIZE
+	bot.mouse_filter = MOUSE_FILTER_STOP
+	bot.rotation = randf_range(-0.05, 0.05)
+	bot.add_theme_stylebox_override("panel", UIStyle.box(UIStyle.INK, 16, 12, UIStyle.CORAL, 4))
+	var v := VBoxContainer.new()
+	v.mouse_filter = MOUSE_FILTER_IGNORE
+	var head := HBoxContainer.new()
+	var who := UIStyle.label("@user%d  ·  sponsored" % randi_range(1000, 9999), 18, UIStyle.CORAL, true)
+	who.size_flags_horizontal = SIZE_EXPAND_FILL
+	head.add_child(who)
+	var close_button := _small_button("X", UIStyle.CORAL)
+	close_button.tooltip_text = "Close this post"
+	close_button.pressed.connect(bot.queue_free)
+	head.add_child(close_button)
+	v.add_child(head)
+	v.add_child(UIStyle.wrapped(line, 22, UIStyle.PAPER, BOT_SIZE.x - 40.0, true))
+	bot.add_child(v)
+	return bot
 
 
 func _on_close_case() -> void:
