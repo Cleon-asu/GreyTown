@@ -1,12 +1,12 @@
 shader_type spatial;
 render_mode diffuse_toon, specular_disabled;
 
-// The painted forest behind the island: big canopy lumps that look hand-painted like the
+// The painted forest behind the island: big cloud-like clumps (ForestClump) that look hand-painted like the
 // watercolor buildings (wobbly edges, brush-stroke tone, paper grain) and take part in the
 // grey / colour story and the colour waves (it is in the green group).
 //
-// Built on the greyable include. It has no instance uniforms on purpose: the forest is
-// about eighty meshes, and instance uniforms cost slots per mesh (see Building._tag_meshes).
+// Built on the greyable include. It has no instance uniforms on purpose: instance uniforms
+// cost slots per mesh (see Building._tag_meshes).
 #include "res://art/shaders/greyable.gdshaderinc"
 
 // Hand-drawn wobble of the silhouette (metres). The lumps are big, so it is bigger than
