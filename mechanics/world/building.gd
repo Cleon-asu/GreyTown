@@ -19,6 +19,7 @@ const WALL := 0.2
 const LAYER_BUILDING := 1 << 1
 const LAYER_INTERACT := 1 << 3
 const MODEL_NODE := "Model"
+const DOOR_DISABLED := preload("res://art/materials/m_door_disabled.tres")
 const FADE_SHADER := preload("res://art/shaders/greyable_fade.gdshader")
 const WATERCOLOR_SHADER := preload("res://art/shaders/watercolor_building.gdshader")
 const WATERCOLOR_FADE_SHADER := preload("res://art/shaders/watercolor_building_fade.gdshader")
@@ -106,6 +107,9 @@ var _gen: Node3D
 var _pending := false
 var _rng := RandomNumberGenerator.new()
 var _fade_materials := {}
+## The door's meshes, so the door can be greyed out while it is not the lead.
+var _door_meshes: Array[MeshInstance3D] = []
+var _door_enabled := true
 var _roof_base_y := 0.0
 
 
@@ -116,6 +120,20 @@ func _ready() -> void:
 ## Where the spy stands to use the door, in global space.
 func get_door_point() -> Vector3:
 	return to_global(_door_local() + _door_normal() * 1.2)
+
+
+## Just above the door, in global space (where the lead indicator floats).
+func get_door_top() -> Vector3:
+	return to_global(_door_local() + Vector3(0, 3.0, 0) + _door_normal() * 0.4)
+
+
+## A door that is not the next lead looks grey and switched off.
+func set_door_enabled(on: bool) -> void:
+	_door_enabled = on
+	var mat: Material = door_material if on else DOOR_DISABLED
+	for mi in _door_meshes:
+		if is_instance_valid(mi) and mi.mesh:
+			mi.mesh.material = mat
 
 
 func _door_normal() -> Vector3:
@@ -141,6 +159,7 @@ func _rebuild() -> void:
 		remove_child(_gen)
 		_gen.queue_free()
 	# Generated nodes get no owner, so they are never saved into the scene file.
+	_door_meshes.clear()
 	_gen = Node3D.new()
 	_gen.name = "_Generated"
 	add_child(_gen)
@@ -153,6 +172,7 @@ func _rebuild() -> void:
 		_build_greybox()
 	_roof_base_y = roof_node.position.y if roof_node else 0.0
 	_tag_meshes()
+	set_door_enabled(_door_enabled)
 	_build_collision()
 	# Every building has a clickable door: decorative ones answer with closed_line.
 	door_area = _build_door_area()
@@ -359,7 +379,7 @@ func _add_trim() -> void:
 func _add_arched(side: DoorSide, t: float, y: float, w: float, h: float, depth: float, mat: Material) -> void:
 	var rect_h := h - w / 2.0
 	var rect_y := y - h / 2.0 + rect_h / 2.0
-	_box(front_walls, _face_size(side, Vector2(w, rect_h), depth), _face_pos(side, t, rect_y), mat)
+	var rect := _box(front_walls, _face_size(side, Vector2(w, rect_h), depth), _face_pos(side, t, rect_y), mat)
 	var cap := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
 	cm.top_radius = w / 2.0
@@ -372,6 +392,9 @@ func _add_arched(side: DoorSide, t: float, y: float, w: float, h: float, depth: 
 	cap.position = _face_pos(side, t, y - h / 2.0 + rect_h)
 	cap.rotation_degrees = Vector3(90, 0, 0) if side == DoorSide.PLUS_Z else Vector3(0, 0, 90)
 	front_walls.add_child(cap)
+	if mat == door_material:
+		_door_meshes.append(rect)
+		_door_meshes.append(cap)
 
 
 ## Stacked half-round humps along the top of the +Z wall (baroque parapet).

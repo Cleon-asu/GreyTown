@@ -81,6 +81,17 @@ func lead_text() -> String:
 	return current_case().get("lead", "")
 
 
+## True while the lead waits for someone to say where to go: a scrap with an
+## "npc_lines" (a witness) is not talked to yet. Solo only.
+func lead_pending() -> bool:
+	if Net.in_match:
+		return false
+	for s in scraps():
+		if s.has("npc_lines") and not is_collected(s["id"]):
+			return true
+	return false
+
+
 func scraps() -> Array:
 	return current_case().get("scraps", [])
 
