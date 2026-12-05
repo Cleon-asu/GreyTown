@@ -65,7 +65,10 @@ func is_at(p: Vector3, tolerance := 0.35) -> bool:
 var drive := Vector3.ZERO
 
 
-func _physics_process(delta: float) -> void:
+## Runs every rendered frame, not on the 60 Hz physics tick: the camera and the
+## crowd move per frame, so a physics-tick spy would stand still on most frames of
+## a 120/144 Hz screen and judder. It uses no physics bodies, only nav queries.
+func _process(delta: float) -> void:
 	# Keeps turning after a stop, so the body never rests between two facings.
 	visual.rotation.y = wrapf(lerp_angle(visual.rotation.y, facing, 1.0 - exp(-turn_sharpness * delta)), -PI, PI)
 	if drive != Vector3.ZERO:
