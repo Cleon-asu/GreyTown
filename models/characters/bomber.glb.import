@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://wt40pv8jam4v"
-path="res://.godot/imported/bomber.glb-1ae64e4b18bd76536b08dc8a22a2d262.scn"
+path="res://.godot/imported/bomber.glb-7bf4845f3c704727850ff784ae801008.scn"
 
 [deps]
 
 source_file="res://models/characters/bomber.glb"
-dest_files=["res://.godot/imported/bomber.glb-1ae64e4b18bd76536b08dc8a22a2d262.scn"]
+dest_files=["res://.godot/imported/bomber.glb-7bf4845f3c704727850ff784ae801008.scn"]
 
 [params]
 

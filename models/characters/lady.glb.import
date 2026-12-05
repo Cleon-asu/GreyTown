@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://xo61lqsdvg72"
-path="res://.godot/imported/lady.glb-d56f703456f5297ec26c9f8d5d531514.scn"
+path="res://.godot/imported/lady.glb-2c363bbeb509fdc50edd2da4e57951fe.scn"
 
 [deps]
 
 source_file="res://models/characters/lady.glb"
-dest_files=["res://.godot/imported/lady.glb-d56f703456f5297ec26c9f8d5d531514.scn"]
+dest_files=["res://.godot/imported/lady.glb-2c363bbeb509fdc50edd2da4e57951fe.scn"]
 
 [params]
 

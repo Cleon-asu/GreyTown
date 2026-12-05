@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://dtvc4qd22l8n7"
-path="res://.godot/imported/detective.glb-835016e28f568b63351b763a35f0e1ed.scn"
+path="res://.godot/imported/detective.glb-f1cede73176984cbda6c833984ea9241.scn"
 
 [deps]
 
 source_file="res://models/characters/detective.glb"
-dest_files=["res://.godot/imported/detective.glb-835016e28f568b63351b763a35f0e1ed.scn"]
+dest_files=["res://.godot/imported/detective.glb-f1cede73176984cbda6c833984ea9241.scn"]
 
 [params]
 
