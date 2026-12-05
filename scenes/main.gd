@@ -44,6 +44,7 @@ var _t := 0.0
 @onready var interiors: Node3D = $Interiors
 @onready var lens: ColorRect = $UI/Lens
 @onready var hud: Hud = $UI/Hud
+@onready var stick: TouchStick = $UI/TouchStick
 @onready var board: Board = $UI/Board
 @onready var tip: TipCard = $UI/TipCard
 @onready var story: Story = $UI/Story
@@ -79,6 +80,28 @@ func _process(delta: float) -> void:
 
 # --- input --------------------------------------------------------------
 
+## Direct movement: WASD / arrows / gamepad stick, or the touch stick. It takes
+## over from a click path, and works on the island and inside buildings.
+func _physics_process(delta: float) -> void:
+	stick.set_enabled(_can_act())
+	if not _can_act():
+		return
+	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	if stick.output.length_squared() > input.length_squared():
+		input = stick.output
+	if input == Vector2.ZERO:
+		return
+	if spy.walking or not _pending.is_empty():
+		_pending = {}
+		island.marker.hide()
+	# Camera-relative on the ground plane: up is up the screen.
+	var right := camera.global_basis.x
+	right.y = 0.0
+	var forward := -camera.global_basis.z
+	forward.y = 0.0
+	spy.drive(right.normalized() * input.x + forward.normalized() * -input.y, delta)
+
+
 func _input(event: InputEvent) -> void:
 	# The magnifier is held with Space or the right mouse button. Releases are
 	# caught here so a panel opening on top cannot swallow them.
@@ -106,7 +129,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			_mag_mouse = true
 			_refresh_magnifier()
 		elif mb.button_index == MOUSE_BUTTON_LEFT:
-			_click(mb.position)
+			# A touch that starts the stick is also emulated as a click: ignore it.
+			if not stick.owns_point(mb.position):
+				_click(mb.position)
 		return
 	var key := event as InputEventKey
 	if key and key.pressed and not key.echo:

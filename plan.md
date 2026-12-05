@@ -38,6 +38,7 @@ Status legend: `todo` · `in progress` · `done` · `blocked (why)`
 | 2026-12-05 | Entering a building: the camera zooms to the door, the roof and front walls fade out, and a dollhouse interior at the same angle is swapped in mid-zoom. The interior is its own larger room. The spy can walk around inside. |
 | 2026-12-05 | **The island is 3D**, not layered PNGs. Fixed isometric orthographic camera. 3D models come later; until then everything is basic geometry (grey box). This replaces the earlier layered-PNG decision. |
 | 2026-12-05 | Scope: the full game on the storyboard's 2-day plan (opening, four phases, board, tip cards, grey to color, news finale). |
+| 2026-12-05 | Direct movement, imported from branch `25_adrian`, next to click-to-walk: WASD / arrows / gamepad stick on PC, a floating on-screen stick (`TouchStick`, bottom-left of the screen) on touch devices. Movement is camera-relative and kept on the navigation mesh, so it works on the island and inside buildings. Movement only: doors and exits still use click or tap. |
 | 2026-12-05 | Mission placement as in section 4 (question 1). |
 | 2026-12-05 | The player is the storyboard spy: teal coat, coral scarf, dark hat (question 2). |
 | 2026-12-05 | The target art style is the render (third reference image): white walls, terracotta and blue roofs, a forested hill, a sandy beach (question 3). |

@@ -205,9 +205,10 @@ func _build() -> void:
 	_hint.offset_left = 28
 	_hint.offset_top = -76
 	_hint.offset_bottom = -28
-	_hint.add_child(UIStyle.label(
-		"Click: walk / use     Hold Space or right mouse: magnifier     B: board     Wheel: zoom",
-		19, UIStyle.MIST))
+	var hint_text := "Click: walk / use     WASD: move     Hold Space or right mouse: magnifier     B: board     Wheel: zoom"
+	if TouchStick.touch_device():
+		hint_text = "Tap: walk / use     Drag at the bottom left: move"
+	_hint.add_child(UIStyle.label(hint_text, 19, UIStyle.MIST))
 	add_child(_hint)
 
 	# Board and magnifier buttons, bottom right.
