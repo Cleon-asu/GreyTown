@@ -122,7 +122,7 @@
   "decide": {
     "post": "fake_post",
     "prompt": "What do you want to do?",
-    "like_why": "Liking spreads it further, and the grey gets darker. Look again: who really posted it?",
+    "like_why": "Liking spreads it further, and the grey gets darker. Investigate all of this again.",
     "report_done": "Reported. The fake account is gone, and the town breathes again."
   },
   "post": {

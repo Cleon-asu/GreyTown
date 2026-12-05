@@ -250,9 +250,3 @@ position = Vector3(-2.024, 0.95, -3.1)
 script = ExtResource("4_spot")
 scrap_id = "real_photo"
 phase = 2
-
-[node name="Spot_ai_tool" type="Marker3D" parent="Clues"]
-position = Vector3(-3.224, 1, -3.25)
-script = ExtResource("4_spot")
-scrap_id = "ai_tool"
-phase = 2

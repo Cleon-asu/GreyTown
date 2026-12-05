@@ -4,6 +4,9 @@ shader_type canvas_item;
 // with a light ring and a short handle. Multiplayer: jam > 0 fills the lens
 // with static (Minister Vex's Signal Jam); 0 changes nothing.
 
+// The ring and handle come from magnifier_lens.gdshaderinc (shared with the title lens).
+#include "res://art/shaders/magnifier_lens.gdshaderinc"
+
 uniform vec2 lens_uv = vec2(0.5);
 uniform float aspect = 1.7778;
 uniform float radius = 0.15;
@@ -26,11 +29,7 @@ void fragment() {
 		vec4 snow = vec4(vec3(n), (0.32 + 0.3 * band) * jam);
 		c = mix(snow, c, outside);
 	}
-	float ring = 1.0 - smoothstep(0.005, 0.009, abs(d - radius));
-	vec2 dir = normalize(vec2(1.0, 1.0));
-	float along = dot(p, dir);
-	float across = abs(p.x * dir.y - p.y * dir.x);
-	float handle = step(radius, along) * step(along, radius * 1.75)
-		* (1.0 - smoothstep(0.012, 0.016, across));
+	float ring = lens_ring(d, radius, 0.005, 0.009);
+	float handle = lens_handle(p, radius, vec2(1.0, 1.0), 1.75, 0.012, 0.016);
 	COLOR = mix(c, ring_color, max(ring, handle));
 }

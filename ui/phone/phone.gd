@@ -133,9 +133,11 @@ func _show(page: String) -> void:
 
 func _refresh_bar() -> void:
 	# A Like / Report case has nothing to count or post: no bottom bar.
-	_bar.visible = _page != POST_PAGE and not _busy and not GameState.current_case().has("decide")
-	# A case that ends with Like / Report has no "Post the truth".
-	_post_button.visible = not GameState.current_case().has("decide")
+	var c := GameState.current_case()
+	_bar.visible = _page != POST_PAGE and not _busy and not c.has("decide") and not c.has("compare")
+	# A case that ends with Like / Report, or with comparing two photos, has no
+	# "Post the truth".
+	_post_button.visible = not c.has("decide") and not c.has("compare")
 	var can_post := GameState.all_collected()
 	_post_button.disabled = not can_post
 	_post_button.text = "Post the truth" if can_post else "Find every clue to post"
@@ -257,7 +259,7 @@ func _decide_button(text: String, icon_kind: String, bg: Color, fg: Color) -> Bu
 func _on_like(d: Dictionary, why: Label) -> void:
 	if _busy:
 		return
-	why.text = d.get("like_why", "")
+	why.text = d.get("like_why", "Investigate all of this again.")
 	why.visible = true
 	decided.emit("like")
 	var tw := create_tween()

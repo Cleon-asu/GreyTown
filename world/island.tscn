@@ -522,6 +522,12 @@ walk_offset = Vector3(0, 0, 0)
 films = true
 model = ExtResource("38_worker")
 
+[node name="Spot_informant" type="Marker3D" parent="Crowd/Npc4"]
+position = Vector3(0, 1.2, 0)
+script = ExtResource("29_spot")
+scrap_id = "informant"
+phase = 2
+
 [node name="Npc5" type="Node3D" parent="Crowd"]
 position = Vector3(-13.5, 0, 1.3)
 script = ExtResource("23_npc")
