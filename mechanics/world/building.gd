@@ -1,0 +1,496 @@
+@tool
+class_name Building
+extends Node3D
+## A grey-box building generated from a few numbers: walls, windows, door, roof,
+## collision and a navigation obstacle.
+##
+## When the real 3D model arrives, add it as a child named "Model" holding nodes
+## named "BackWalls", "FrontWalls" and "Roof": the grey box is then skipped and
+## the cutaway fades the model's "Roof" and "FrontWalls". Collision, the
+## navigation obstacle and the door still come from `size` and `door_side`.
+##
+## The camera looks from +X +Z, so the +X and +Z walls are the front walls
+## (the ones the cutaway fades).
+
+enum RoofType { HIP, GABLE_X, GABLE_Z, FLAT, SPIRE }
+enum DoorSide { PLUS_X, PLUS_Z }
+
+const WALL := 0.2
+const LAYER_BUILDING := 1 << 1
+const LAYER_INTERACT := 1 << 3
+const MODEL_NODE := "Model"
+const FADE_SHADER := preload("res://art/shaders/greyable_fade.gdshader")
+const LIT_WINDOW := preload("res://art/materials/m_window_lit.tres")
+const PLINTH := preload("res://art/materials/m_wall_plinth.tres")
+const CORNICE := preload("res://art/materials/m_wall_cornice.tres")
+const FADE_PARAMS := ["albedo", "albedo_texture", "color_group", "restore", "roughness",
+	"emission_strength", "grey_tint", "uv_scale", "grain", "paper"]
+## How far the roof lifts while the building opens.
+const ROOF_LIFT := 1.5
+
+@export var building_id := ""
+@export var display_name := ""
+@export var enterable := false
+## Phase that unlocks this building's door (0 = never needed).
+@export var unlock_phase := 0
+## The dollhouse room shown when the spy goes in.
+@export var interior_scene: PackedScene
+## Said when a decorative building's door is clicked.
+@export var closed_line := "Nobody answers. Nothing to see here."
+
+@export_group("Shape")
+@export var size := Vector3(6, 4, 6):
+	set(v):
+		size = v
+		_queue_rebuild()
+@export var roof := RoofType.HIP:
+	set(v):
+		roof = v
+		_queue_rebuild()
+@export var roof_height := 2.0:
+	set(v):
+		roof_height = v
+		_queue_rebuild()
+@export var overhang := 0.3:
+	set(v):
+		overhang = v
+		_queue_rebuild()
+@export var door_side := DoorSide.PLUS_Z:
+	set(v):
+		door_side = v
+		_queue_rebuild()
+## Door position along its wall, from the wall's center.
+@export var door_offset := 0.0:
+	set(v):
+		door_offset = v
+		_queue_rebuild()
+@export var windows := true:
+	set(v):
+		windows = v
+		_queue_rebuild()
+## Share of the windows that glow (picked from the building position, so it is stable).
+@export_range(0.0, 1.0) var lit_windows := 0.15:
+	set(v):
+		lit_windows = v
+		_queue_rebuild()
+## Scalloped baroque parapet on the +Z wall (the chapel).
+@export var scalloped_front := false:
+	set(v):
+		scalloped_front = v
+		_queue_rebuild()
+
+@export_group("Materials")
+@export var wall_material: Material = preload("res://art/materials/m_wall_stucco.tres"):
+	set(v):
+		wall_material = v
+		_queue_rebuild()
+@export var roof_material: Material = preload("res://art/materials/m_roof_terracotta.tres"):
+	set(v):
+		roof_material = v
+		_queue_rebuild()
+@export var window_material: Material = preload("res://art/materials/m_window_night.tres"):
+	set(v):
+		window_material = v
+		_queue_rebuild()
+@export var door_material: Material = preload("res://art/materials/m_door.tres"):
+	set(v):
+		door_material = v
+		_queue_rebuild()
+
+var back_walls: Node3D
+var front_walls: Node3D
+var roof_node: Node3D
+var door_area: Area3D
+
+var _gen: Node3D
+var _pending := false
+var _rng := RandomNumberGenerator.new()
+var _fade_materials := {}
+var _roof_base_y := 0.0
+
+
+func _ready() -> void:
+	_rebuild()
+
+
+## Where the spy stands to use the door, in global space.
+func get_door_point() -> Vector3:
+	return to_global(_door_local() + _door_normal() * 1.2)
+
+
+func _door_normal() -> Vector3:
+	return Vector3.RIGHT if door_side == DoorSide.PLUS_X else Vector3.BACK
+
+
+func _door_local() -> Vector3:
+	if door_side == DoorSide.PLUS_X:
+		return Vector3(size.x / 2.0, 0.0, door_offset)
+	return Vector3(door_offset, 0.0, size.z / 2.0)
+
+
+func _queue_rebuild() -> void:
+	if not is_inside_tree() or _pending:
+		return
+	_pending = true
+	_rebuild.call_deferred()
+
+
+func _rebuild() -> void:
+	_pending = false
+	if _gen:
+		remove_child(_gen)
+		_gen.queue_free()
+	# Generated nodes get no owner, so they are never saved into the scene file.
+	_gen = Node3D.new()
+	_gen.name = "_Generated"
+	add_child(_gen)
+	var model := get_node_or_null(MODEL_NODE)
+	if model:
+		back_walls = model.get_node_or_null("BackWalls")
+		front_walls = model.get_node_or_null("FrontWalls")
+		roof_node = model.get_node_or_null("Roof")
+	else:
+		_build_greybox()
+	_roof_base_y = roof_node.position.y if roof_node else 0.0
+	_build_collision()
+	# Every building has a clickable door: decorative ones answer with closed_line.
+	door_area = _build_door_area()
+
+
+## The point the camera looks at while the building opens.
+func get_focus_point() -> Vector3:
+	return to_global(Vector3(0, size.y * 0.4, 0))
+
+
+## How far to zoom in so the building fills the screen.
+func get_focus_zoom() -> float:
+	return maxf(size.x, size.z) * 1.5 + 2.0
+
+
+## The cutaway: 1 is solid, 0 is roof and front walls gone. While fading, those
+## meshes use a see-through copy of their material; at 1 the originals return.
+func set_cutaway(amount: float) -> void:
+	var opaque := amount >= 0.999
+	for part in [roof_node, front_walls]:
+		if part == null:
+			continue
+		for mi in part.find_children("*", "MeshInstance3D", true, false):
+			_fade_mesh(mi, amount, opaque)
+	if roof_node:
+		roof_node.position.y = _roof_base_y + (1.0 - amount) * ROOF_LIFT
+
+
+## Fades the whole building, for when it stands between the camera and the
+## building being entered. At 0 it is hidden (shadow included).
+func set_ghost(amount: float) -> void:
+	var opaque := amount >= 0.999
+	for part in [back_walls, front_walls, roof_node]:
+		if part == null:
+			continue
+		part.visible = amount > 0.01
+		for mi in part.find_children("*", "MeshInstance3D", true, false):
+			_fade_mesh(mi, amount, opaque)
+
+
+## How far the footprint reaches across the screen, from the center.
+func get_screen_half_width() -> float:
+	return (size.x + size.z) / 2.0 * 0.7072
+
+
+func _fade_mesh(mi: MeshInstance3D, amount: float, opaque: bool) -> void:
+	if mi.mesh == null:
+		return
+	for i in mi.mesh.get_surface_count():
+		if opaque:
+			mi.set_surface_override_material(i, null)
+			continue
+		var fade := _fade_material(mi.mesh.surface_get_material(i))
+		fade.set_shader_parameter("fade", amount)
+		mi.set_surface_override_material(i, fade)
+
+
+func _fade_material(base: Material) -> ShaderMaterial:
+	var fade: ShaderMaterial = _fade_materials.get(base)
+	if fade == null:
+		fade = ShaderMaterial.new()
+		fade.shader = FADE_SHADER
+		_fade_materials[base] = fade
+	if base is ShaderMaterial:
+		for p in FADE_PARAMS:
+			var v = base.get_shader_parameter(p)
+			if v != null:
+				fade.set_shader_parameter(p, v)
+	elif base is StandardMaterial3D:
+		fade.set_shader_parameter("albedo", base.albedo_color)
+	return fade
+
+
+# --- grey box ---------------------------------------------------------------
+
+func _build_greybox() -> void:
+	var w := size.x
+	var h := size.y
+	var d := size.z
+	back_walls = _group("BackWalls")
+	front_walls = _group("FrontWalls")
+	roof_node = _group("Roof")
+	_box(back_walls, Vector3(w, 0.1, d), Vector3(0, 0.05, 0), wall_material)
+	_box(back_walls, Vector3(WALL, h, d), Vector3(-w / 2 + WALL / 2, h / 2, 0), wall_material)
+	_box(back_walls, Vector3(w, h, WALL), Vector3(0, h / 2, -d / 2 + WALL / 2), wall_material)
+	_box(front_walls, Vector3(WALL, h, d), Vector3(w / 2 - WALL / 2, h / 2, 0), wall_material)
+	_box(front_walls, Vector3(w, h, WALL), Vector3(0, h / 2, d / 2 - WALL / 2), wall_material)
+	_add_trim()
+	_rng.seed = hash(Vector2(position.x, position.z))
+	if windows:
+		_add_windows(DoorSide.PLUS_Z)
+		_add_windows(DoorSide.PLUS_X)
+	# Arched door; deep enough to stand proud of the plinth band.
+	_add_arched(DoorSide.PLUS_Z if door_side == DoorSide.PLUS_Z else DoorSide.PLUS_X,
+		door_offset, 1.0, 1.1, 2.0, 0.3, door_material)
+	if scalloped_front:
+		_add_scallops()
+	_add_roof()
+
+
+func _add_windows(side: DoorSide) -> void:
+	var along := size.x if side == DoorSide.PLUS_Z else size.z
+	var floors := maxi(1, int(size.y / 2.6))
+	var count := maxi(1, int((along - 0.8) / 1.6))
+	var spacing := along / float(count + 1)
+	for f in floors:
+		var y := 1.6 + f * 2.6
+		if y + 0.45 > size.y - 0.2:
+			continue
+		for i in count:
+			var t := -along / 2.0 + spacing * (i + 1)
+			if f == 0 and side == door_side and absf(t - door_offset) < 1.0:
+				continue
+			var m: Material = LIT_WINDOW if _rng.randf() < lit_windows else window_material
+			_add_arched(side, t, y, 0.55, 0.85, 0.06, m)
+
+
+## A plinth band at the base and a cornice band under the roof, on all four sides.
+## The back sides go with BackWalls and the front sides with FrontWalls, so the
+## cutaway still fades the right ones.
+func _add_trim() -> void:
+	var w := size.x
+	var d := size.z
+	var h := size.y
+	var pl := 0.16 # how far the plinth stands out
+	var co := 0.24
+	_box(back_walls, Vector3(w + pl, 0.35, pl), Vector3(0, 0.175, -d / 2 - pl / 4), PLINTH)
+	_box(back_walls, Vector3(pl, 0.35, d + pl), Vector3(-w / 2 - pl / 4, 0.175, 0), PLINTH)
+	_box(front_walls, Vector3(pl, 0.35, d + pl), Vector3(w / 2 + pl / 4, 0.175, 0), PLINTH)
+	_box(front_walls, Vector3(w + pl, 0.35, pl), Vector3(0, 0.175, d / 2 + pl / 4), PLINTH)
+	_box(back_walls, Vector3(w + co, 0.22, co), Vector3(0, h - 0.11, -d / 2 - co / 4), CORNICE)
+	_box(back_walls, Vector3(co, 0.22, d + co), Vector3(-w / 2 - co / 4, h - 0.11, 0), CORNICE)
+	_box(front_walls, Vector3(co, 0.22, d + co), Vector3(w / 2 + co / 4, h - 0.11, 0), CORNICE)
+	_box(front_walls, Vector3(w + co, 0.22, co), Vector3(0, h - 0.11, d / 2 + co / 4), CORNICE)
+
+
+## An arched opening (rectangle plus half-round top) centred at height `y`.
+func _add_arched(side: DoorSide, t: float, y: float, w: float, h: float, depth: float, mat: Material) -> void:
+	var rect_h := h - w / 2.0
+	var rect_y := y - h / 2.0 + rect_h / 2.0
+	_box(front_walls, _face_size(side, Vector2(w, rect_h), depth), _face_pos(side, t, rect_y), mat)
+	var cap := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = w / 2.0
+	cm.bottom_radius = w / 2.0
+	cm.height = depth
+	cm.radial_segments = 12
+	cm.rings = 1
+	cm.material = mat
+	cap.mesh = cm
+	cap.position = _face_pos(side, t, y - h / 2.0 + rect_h)
+	cap.rotation_degrees = Vector3(90, 0, 0) if side == DoorSide.PLUS_Z else Vector3(0, 0, 90)
+	front_walls.add_child(cap)
+
+
+## Stacked half-round humps along the top of the +Z wall (baroque parapet).
+func _add_scallops() -> void:
+	var r0 := minf(size.x * 0.25, 1.1)
+	var humps := [[0.0, r0], [-r0 * 1.75, r0 * 0.7], [r0 * 1.75, r0 * 0.7]]
+	for hump in humps:
+		var cm := CylinderMesh.new()
+		cm.top_radius = hump[1]
+		cm.bottom_radius = hump[1]
+		cm.height = 0.5
+		cm.radial_segments = 14
+		cm.rings = 1
+		cm.material = wall_material
+		var mi := MeshInstance3D.new()
+		mi.mesh = cm
+		mi.position = Vector3(hump[0], size.y - 0.1, size.z / 2.0 - 0.2)
+		mi.rotation_degrees = Vector3(90, 0, 0)
+		front_walls.add_child(mi)
+
+
+func _face_size(side: DoorSide, v: Vector2, depth: float) -> Vector3:
+	return Vector3(v.x, v.y, depth) if side == DoorSide.PLUS_Z else Vector3(depth, v.y, v.x)
+
+
+func _face_pos(side: DoorSide, t: float, y: float) -> Vector3:
+	return Vector3(t, y, size.z / 2.0) if side == DoorSide.PLUS_Z else Vector3(size.x / 2.0, y, t)
+
+
+func _add_roof() -> void:
+	var mi := MeshInstance3D.new()
+	mi.name = "RoofMesh"
+	mi.position.y = size.y
+	roof_node.add_child(mi)
+	var o := overhang
+	match roof:
+		RoofType.FLAT:
+			var bm := BoxMesh.new()
+			bm.size = Vector3(size.x + 2 * o, 0.25, size.z + 2 * o)
+			bm.material = roof_material
+			mi.mesh = bm
+			mi.position.y += 0.125
+		RoofType.HIP, RoofType.SPIRE:
+			mi.mesh = _roof_mesh(size.x + 2 * o, size.z + 2 * o, roof_height, false, false)
+		RoofType.GABLE_X:
+			mi.mesh = _roof_mesh(size.x + 0.2, size.z + 2 * o, roof_height, true, true)
+		RoofType.GABLE_Z:
+			mi.mesh = _roof_mesh(size.x + 2 * o, size.z + 0.2, roof_height, true, false)
+
+
+## A hip roof (ridge shorter than the long side, or a pyramid when square), or a
+## gable roof (ridge the full length, triangular ends painted like the walls).
+func _roof_mesh(W: float, D: float, H: float, gable: bool, ridge_x: bool) -> ArrayMesh:
+	var hx := W / 2.0
+	var hz := D / 2.0
+	var a := Vector3(-hx, 0, -hz)
+	var b := Vector3(hx, 0, -hz)
+	var c := Vector3(hx, 0, hz)
+	var e := Vector3(-hx, 0, hz)
+	var along_x := ridge_x if gable else W >= D
+	var p1: Vector3
+	var p2: Vector3
+	if along_x:
+		var r := hx if gable else (W - D) / 2.0
+		p1 = Vector3(-r, H, 0)
+		p2 = Vector3(r, H, 0)
+	else:
+		var q := hz if gable else (D - W) / 2.0
+		p1 = Vector3(0, H, -q)
+		p2 = Vector3(0, H, q)
+
+	var slopes := SurfaceTool.new()
+	slopes.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var ends := SurfaceTool.new()
+	ends.begin(Mesh.PRIMITIVE_TRIANGLES)
+	if along_x:
+		_poly(slopes, [e, c, p2, p1], Vector3.BACK)
+		_poly(slopes, [b, a, p1, p2], Vector3.FORWARD)
+		_poly(ends if gable else slopes, [c, b, p2], Vector3.RIGHT)
+		_poly(ends if gable else slopes, [a, e, p1], Vector3.LEFT)
+	else:
+		_poly(slopes, [c, b, p1, p2], Vector3.RIGHT)
+		_poly(slopes, [a, e, p2, p1], Vector3.LEFT)
+		_poly(ends if gable else slopes, [e, c, p2], Vector3.BACK)
+		_poly(ends if gable else slopes, [b, a, p1], Vector3.FORWARD)
+	_poly(slopes, [a, b, c, e], Vector3.DOWN)
+
+	var mesh := slopes.commit()
+	mesh.surface_set_material(0, roof_material)
+	if gable:
+		ends.commit(mesh)
+		mesh.surface_set_material(1, wall_material)
+	return mesh
+
+
+## Fan-triangulates a convex polygon with one flat normal facing `outward`.
+## Godot draws clockwise triangles as front faces, so each triangle is ordered
+## clockwise as seen from outside.
+static func _poly(st: SurfaceTool, pts: Array, outward: Vector3) -> void:
+	var p0: Vector3 = pts[0]
+	var n := Vector3.ZERO
+	for i in range(1, pts.size() - 1):
+		n = (pts[i] - p0).cross(pts[i + 1] - p0)
+		if n.length_squared() > 1e-8:
+			break
+	n = n.normalized()
+	if n.dot(outward) < 0.0:
+		n = -n
+	for i in range(1, pts.size() - 1):
+		var v1: Vector3 = pts[i]
+		var v2: Vector3 = pts[i + 1]
+		var cr := (v1 - p0).cross(v2 - p0)
+		if cr.length_squared() < 1e-8:
+			continue
+		if cr.dot(n) > 0.0:
+			var t := v1
+			v1 = v2
+			v2 = t
+		for v in [p0, v1, v2]:
+			st.set_normal(n)
+			st.add_vertex(v)
+
+
+# --- collision, navigation, door -------------------------------------------
+
+func _build_collision() -> void:
+	var total_h := size.y + (roof_height if roof != RoofType.FLAT else 0.25)
+	var body := StaticBody3D.new()
+	body.name = "Body"
+	body.collision_layer = LAYER_BUILDING
+	body.collision_mask = 0
+	body.set_meta("building", self)
+	var cs := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(size.x, total_h, size.z)
+	cs.shape = shape
+	cs.position.y = total_h / 2.0
+	body.add_child(cs)
+	_gen.add_child(body)
+
+	# Cuts the building's footprint out of the island's navigation mesh at bake time.
+	var obstacle := NavigationObstacle3D.new()
+	obstacle.name = "NavObstacle"
+	obstacle.avoidance_enabled = false
+	obstacle.affect_navigation_mesh = true
+	obstacle.position.y = -0.5
+	obstacle.height = total_h + 1.0
+	var hx := size.x / 2.0
+	var hz := size.z / 2.0
+	obstacle.vertices = PackedVector3Array([
+		Vector3(-hx, 0, -hz), Vector3(hx, 0, -hz), Vector3(hx, 0, hz), Vector3(-hx, 0, hz)])
+	_gen.add_child(obstacle)
+
+
+func _build_door_area() -> Area3D:
+	var area := Area3D.new()
+	area.name = "Door"
+	area.collision_layer = LAYER_INTERACT
+	area.collision_mask = 0
+	area.monitoring = false
+	area.set_meta("building", self)
+	var cs := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(1.6, 2.4, 1.6)
+	cs.shape = shape
+	area.add_child(cs)
+	area.position = _door_local() + Vector3(0, 1.2, 0) + _door_normal() * 0.3
+	_gen.add_child(area)
+	return area
+
+
+# --- helpers ----------------------------------------------------------------
+
+func _group(group_name: String) -> Node3D:
+	var n := Node3D.new()
+	n.name = group_name
+	_gen.add_child(n)
+	return n
+
+
+func _box(parent: Node3D, box_size: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = box_size
+	bm.material = mat
+	mi.mesh = bm
+	mi.position = pos
+	parent.add_child(mi)
+	return mi

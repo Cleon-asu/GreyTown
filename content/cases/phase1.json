@@ -1,0 +1,154 @@
+{
+  "phase": 1,
+  "case": "The shark alert",
+  "question": "Who posted it?",
+  "building": "townhall",
+  "lead": "Check who really posted the alert: the Town Hall has a notice by its door.",
+  "intro_line": "A man shouts: \"Wait... was this posted by the official Town Hall?\"",
+  "barks": {
+    "Npc1": [
+      "A shark! Did you see the alert?",
+      "My cousin shared it, so it must be true."
+    ],
+    "Npc2": [
+      "Wait... was this posted by the official Town Hall?",
+      "The Town Hall has a notice about alerts, by its door."
+    ],
+    "Npc3": [
+      "Out of the water, everyone!",
+      "I sent it to all my groups. Just in case."
+    ],
+    "Npc4": [
+      "I'm filming everything! This is going viral."
+    ],
+    "Npc5": [
+      "A shark, here? In thirty years I've never seen one."
+    ]
+  },
+  "scraps": [
+    {
+      "id": "fake_post",
+      "title": "The shark alert",
+      "detail": "On the dropped phone, shared 4,200 times",
+      "kind": "post",
+      "open": true,
+      "time": "2 min",
+      "text": "SHARK ALERT! A great white was seen at the marina. Get out of the water NOW and share this with everyone!",
+      "stats": "4,200 shares",
+      "replies": "1.3K",
+      "reposts": "4.2K",
+      "likes": "8.9K",
+      "views": "97K",
+      "account": "fake_account",
+      "hint": "Investigate the account: click its name.",
+      "feed": [
+        {"name": "Ana Costa", "handle": "@ana.surf", "time": "1 min", "text": "Everyone out of the water!! My kids were swimming right there", "replies": "41", "reposts": "312", "likes": "1.1K", "views": "12K"},
+        {"name": "Marina Bar", "handle": "@marinabar_cascais", "time": "4 min", "text": "We are closing the terrace for now. Stay safe everyone.", "replies": "9", "reposts": "88", "likes": "406", "views": "5K"}
+      ],
+      "name": "Cascais Town Hal1",
+      "handle": "@CascaisTownHal1",
+      "verified": false
+    },
+    {
+      "id": "fake_account",
+      "title": "The account",
+      "detail": "@CascaisTownHal1: made today, no check mark",
+      "kind": "profile",
+      "joined": "Joined today",
+      "followers": "12 followers",
+      "posts": "3 posts",
+      "location": "House No. 7, Rua do Farol",
+      "bio": "Official news for Cascais!!! Share everything!!!",
+      "latest": [
+        "SHARK ALERT! A great white was seen at the marina...",
+        "PHOTO proof coming soon!",
+        "Follow us for the real news."
+      ],
+      "name": "Cascais Town Hal1",
+      "handle": "@CascaisTownHal1",
+      "verified": false
+    },
+    {
+      "id": "notice",
+      "title": "Cascais Daily News",
+      "detail": "Only trust the official account",
+      "kind": "newspaper",
+      "open": true,
+      "paper": "CASCAIS DAILY NEWS",
+      "sections": ["THE BIG STORY", "LOCAL", "TOWN HALL", "MARINA", "WEATHER", "MARKET", "SPORT"],
+      "articles": [
+        {
+          "tags": ["PLANET", "PEACE", "WORLD"],
+          "headline": "Fake information is out there",
+          "text": "In an emergency, only trust the [b]official Town Hall account, @CascaisTownHall[/b], with the check mark. We will never ask you to share an alert."
+        },
+        {
+          "headline": "Local weekly market opens",
+          "text": "Starting this Sunday, the weekly market is open again. Browse the stalls every Sunday from [b]10 a.m. to 6 p.m.[/b] Come along, enjoy the atmosphere and see what the market has to offer!"
+        }
+      ],
+      "steps_title": "Got an alert? Check it in three steps",
+      "steps": [
+        ["Who posted it?", "Look at the account name letter by letter."],
+        ["Is it verified?", "Look for the check mark, and ask whether the account is brand new."],
+        ["What does the official channel say?", "If the Town Hall says nothing, it is not real."]
+      ],
+      "steps_footer": "Stay calm. Check first. Then act.",
+      "link": {
+        "label": "Look up @CascaisTownHall",
+        "clue": "real_account"
+      }
+    },
+    {
+      "id": "real_account",
+      "title": "The real Town Hall",
+      "detail": "@CascaisTownHall: nothing about a shark",
+      "kind": "profile",
+      "name": "Cascais Town Hall",
+      "handle": "@CascaisTownHall",
+      "verified": true,
+      "joined": "Joined 2011",
+      "followers": "48,300 followers",
+      "posts": "2,140 posts",
+      "location": "Town Hall, Cascais",
+      "bio": "The official account of Cascais Town Hall.",
+      "latest": [
+        "Lovely evening at the marina. Sunset at 20:41.",
+        "Lifeguards on the beach until 19:00.",
+        "No alerts today."
+      ]
+    }
+  ],
+  "decide": {
+    "post": "fake_post",
+    "prompt": "What do you want to do?",
+    "like_why": "Liking spreads it further, and the grey gets darker. Look again: who really posted it?",
+    "report_done": "Reported. The fake account is gone, and the town breathes again."
+  },
+  "post": {
+    "prompt": "Everyone is sharing the shark alert. What do you post?",
+    "choices": [
+      {
+        "text": "Y'all, this is a fake account! It's @CascaisTownHal1, with a number one, made today. The real @CascaisTownHall posted nothing about a shark.",
+        "right": true
+      },
+      {
+        "text": "SHARK AT THE MARINA!! Share this with everyone!!",
+        "why": "Sharing it spreads the scare. You already know who really posted it: look at your clues."
+      },
+      {
+        "text": "The Town Hall posted it, so it must be true.",
+        "why": "Look at the name again: TownHal1 ends in a number one, has no check mark, and was made today."
+      }
+    ]
+  },
+  "verdict": "Fake account exposed",
+  "skill": "Check who posted it",
+  "habit": "Find the official account: the exact name, the check mark, and when it was made.",
+  "result": {
+    "eyebrow": "YOU DID THE RIGHT THING",
+    "title": "You checked the account and reported it",
+    "text": "@CascaisTownHal1 was a fake: a number one in the name, no check mark, made today. You reported it instead of liking it, so the panic stops spreading and the town gets brighter.",
+    "tip": "Next time: check who posted it before you like or share."
+  }
+}

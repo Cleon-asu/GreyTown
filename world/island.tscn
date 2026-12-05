@@ -1,0 +1,564 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://mechanics/world/island.gd" id="1_island"]
+[ext_resource type="PackedScene" path="res://mechanics/world/building.tscn" id="2_building"]
+[ext_resource type="PackedScene" path="res://mechanics/actors/spy.tscn" id="3_spy"]
+[ext_resource type="Script" path="res://mechanics/camera/camera_rig.gd" id="4_rig"]
+[ext_resource type="Script" path="res://mechanics/world/click_marker.gd" id="5_marker"]
+[ext_resource type="Material" path="res://art/materials/m_paving.tres" id="10_paving"]
+[ext_resource type="Material" path="res://art/materials/m_stone.tres" id="11_stone"]
+[ext_resource type="Material" path="res://art/materials/m_promenade.tres" id="12_promenade"]
+[ext_resource type="Material" path="res://art/materials/m_sand.tres" id="13_sand"]
+[ext_resource type="Material" path="res://art/materials/m_sea.tres" id="14_sea"]
+[ext_resource type="Material" path="res://art/materials/m_forest.tres" id="15_forest"]
+[ext_resource type="Material" path="res://art/materials/m_bush.tres" id="16_bush"]
+[ext_resource type="Material" path="res://art/materials/m_dark.tres" id="17_dark"]
+[ext_resource type="Material" path="res://art/materials/m_lamp_glow.tres" id="18_glow"]
+[ext_resource type="Material" path="res://art/materials/m_roof_blue.tres" id="19_roof_blue"]
+[ext_resource type="Material" path="res://art/materials/m_marker.tres" id="20_marker"]
+[ext_resource type="Material" path="res://art/materials/m_siren.tres" id="21_siren"]
+[ext_resource type="Script" path="res://mechanics/clues/lead_marker.gd" id="22_lead"]
+[ext_resource type="Script" path="res://mechanics/actors/npc.gd" id="23_npc"]
+[ext_resource type="Material" path="res://art/materials/m_npc_red.tres" id="24_npc_red"]
+[ext_resource type="Material" path="res://art/materials/m_npc_blue.tres" id="25_npc_blue"]
+[ext_resource type="Material" path="res://art/materials/m_npc_yellow.tres" id="26_npc_yellow"]
+[ext_resource type="Material" path="res://art/materials/m_npc_green.tres" id="27_npc_green"]
+[ext_resource type="Script" path="res://mechanics/world/prop.gd" id="28_prop"]
+[ext_resource type="Script" path="res://mechanics/clues/hidden_spot.gd" id="29_spot"]
+[ext_resource type="Material" path="res://art/materials/m_phone.tres" id="30_phone"]
+[ext_resource type="Material" path="res://art/materials/m_paper.tres" id="35_paper"]
+[ext_resource type="PackedScene" path="res://world/interiors/townhall.tscn" id="31_int_townhall"]
+[ext_resource type="PackedScene" path="res://world/interiors/house_no7.tscn" id="32_int_cafe"]
+[ext_resource type="PackedScene" path="res://world/interiors/computer_centre.tscn" id="33_int_laundromat"]
+[ext_resource type="PackedScene" path="res://world/interiors/hotel.tscn" id="34_int_hotel"]
+[ext_resource type="PackedScene" path="res://models/characters/lady.glb" id="35_lady"]
+[ext_resource type="PackedScene" path="res://models/characters/bomber.glb" id="36_bomber"]
+
+[ext_resource type="Script" path="res://mechanics/world/lamp_light.gd" id="35_lamp_light"]
+
+[sub_resource type="Environment" id="Env"]
+background_mode = 1
+background_color = Color(0.039, 0.071, 0.118, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.42, 0.52, 0.82, 1)
+ambient_light_energy = 0.32
+tonemap_mode = 2
+glow_enabled = true
+glow_intensity = 1.0
+glow_bloom = 0.12
+glow_hdr_threshold = 0.7
+fog_enabled = true
+fog_light_color = Color(0.13, 0.19, 0.27, 1)
+fog_density = 0.005
+adjustment_enabled = true
+adjustment_saturation = 0.9
+
+[sub_resource type="NavigationMesh" id="NavMesh"]
+geometry_parsed_geometry_type = 1
+geometry_collision_mask = 1
+cell_size = 0.25
+cell_height = 0.25
+agent_height = 1.5
+agent_radius = 0.5
+agent_max_climb = 0.25
+
+[sub_resource type="PlaneMesh" id="SeaMesh"]
+material = ExtResource("14_sea")
+size = Vector2(400, 400)
+
+[sub_resource type="SphereMesh" id="HillMesh"]
+material = ExtResource("15_forest")
+radial_segments = 24
+rings = 12
+
+[sub_resource type="BoxMesh" id="HillBaseBack"]
+material = ExtResource("15_forest")
+size = Vector3(50, 1.4, 16)
+
+[sub_resource type="BoxMesh" id="HillBaseSide"]
+material = ExtResource("15_forest")
+size = Vector3(16, 1.4, 31)
+
+[sub_resource type="BoxShape3D" id="GroundShape"]
+size = Vector3(30, 1.2, 30)
+
+[sub_resource type="BoxMesh" id="SeaWallMesh"]
+material = ExtResource("11_stone")
+size = Vector3(30, 1.2, 30)
+
+[sub_resource type="BoxMesh" id="PavingMesh"]
+material = ExtResource("10_paving")
+size = Vector3(29.2, 0.1, 29.2)
+
+[sub_resource type="BoxMesh" id="PromenadeMesh"]
+material = ExtResource("12_promenade")
+size = Vector3(29.2, 0.01, 3)
+
+[sub_resource type="BoxShape3D" id="BeachShape"]
+size = Vector3(7.2, 0.6, 21)
+
+[sub_resource type="BoxMesh" id="BeachMesh"]
+material = ExtResource("13_sand")
+size = Vector3(7.2, 0.6, 21)
+
+[sub_resource type="SphereMesh" id="BushMesh"]
+material = ExtResource("16_bush")
+radius = 0.6
+height = 1.0
+radial_segments = 12
+rings = 6
+
+[sub_resource type="CylinderMesh" id="PoleMesh"]
+material = ExtResource("17_dark")
+top_radius = 0.06
+bottom_radius = 0.09
+height = 3.0
+radial_segments = 8
+
+[sub_resource type="BoxMesh" id="LanternMesh"]
+material = ExtResource("18_glow")
+size = Vector3(0.35, 0.45, 0.35)
+
+[sub_resource type="SphereMesh" id="SirenMesh"]
+material = ExtResource("21_siren")
+radius = 0.4
+height = 0.8
+radial_segments = 16
+rings = 8
+
+[sub_resource type="TorusMesh" id="MarkerMesh"]
+material = ExtResource("20_marker")
+inner_radius = 0.32
+outer_radius = 0.45
+rings = 24
+ring_segments = 6
+
+[node name="Island" type="Node3D"]
+script = ExtResource("1_island")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Env")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-50, -25, 0)
+light_color = Color(0.62, 0.76, 1, 1)
+light_energy = 0.75
+shadow_enabled = true
+shadow_blur = 0.0
+directional_shadow_max_distance = 120.0
+
+[node name="Sea" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.9, 0)
+rotation_degrees = Vector3(0, -45, 0)
+mesh = SubResource("SeaMesh")
+
+[node name="Hill" type="Node3D" parent="."]
+
+[node name="Clump1" type="MeshInstance3D" parent="Hill"]
+position = Vector3(-26, 0, -26)
+scale = Vector3(9, 12, 9)
+mesh = SubResource("HillMesh")
+
+[node name="Clump2" type="MeshInstance3D" parent="Hill"]
+position = Vector3(-16, 0, -25)
+scale = Vector3(8, 10, 8)
+mesh = SubResource("HillMesh")
+
+[node name="Clump3" type="MeshInstance3D" parent="Hill"]
+position = Vector3(-6, 0, -24)
+scale = Vector3(8, 9, 8)
+mesh = SubResource("HillMesh")
+
+[node name="Clump4" type="MeshInstance3D" parent="Hill"]
+position = Vector3(4, 0, -23.5)
+scale = Vector3(7, 8, 7)
+mesh = SubResource("HillMesh")
+
+[node name="Clump5" type="MeshInstance3D" parent="Hill"]
+position = Vector3(12, 0, -22.5)
+scale = Vector3(6, 6.5, 6)
+mesh = SubResource("HillMesh")
+
+[node name="Clump6" type="MeshInstance3D" parent="Hill"]
+position = Vector3(18, 0, -20.5)
+scale = Vector3(5, 5, 5)
+mesh = SubResource("HillMesh")
+
+[node name="Clump7" type="MeshInstance3D" parent="Hill"]
+position = Vector3(-25, 0, -14)
+scale = Vector3(8, 10, 8)
+mesh = SubResource("HillMesh")
+
+[node name="Clump8" type="MeshInstance3D" parent="Hill"]
+position = Vector3(-24, 0, -3)
+scale = Vector3(7, 8, 7)
+mesh = SubResource("HillMesh")
+
+[node name="Clump9" type="MeshInstance3D" parent="Hill"]
+position = Vector3(-23, 0, 6)
+scale = Vector3(6, 6, 6)
+mesh = SubResource("HillMesh")
+
+[node name="Clump10" type="MeshInstance3D" parent="Hill"]
+position = Vector3(-21.5, 0, 13)
+scale = Vector3(4.5, 4, 4.5)
+mesh = SubResource("HillMesh")
+
+[node name="BaseBack" type="MeshInstance3D" parent="Hill"]
+position = Vector3(-5, -0.4, -23)
+mesh = SubResource("HillBaseBack")
+
+[node name="BaseSide" type="MeshInstance3D" parent="Hill"]
+position = Vector3(-23, -0.4, 0.5)
+mesh = SubResource("HillBaseSide")
+
+[node name="Clump11" type="MeshInstance3D" parent="Hill"]
+position = Vector3(-20, 0, -20)
+scale = Vector3(7, 9, 7)
+mesh = SubResource("HillMesh")
+
+[node name="Clump12" type="MeshInstance3D" parent="Hill"]
+position = Vector3(-10, 0, -19.5)
+scale = Vector3(6, 7, 4.5)
+mesh = SubResource("HillMesh")
+
+[node name="Clump13" type="MeshInstance3D" parent="Hill"]
+position = Vector3(0, 0, -19.5)
+scale = Vector3(6, 6.5, 4.5)
+mesh = SubResource("HillMesh")
+
+[node name="Clump14" type="MeshInstance3D" parent="Hill"]
+position = Vector3(9, 0, -19.5)
+scale = Vector3(5, 5.5, 4.5)
+mesh = SubResource("HillMesh")
+
+[node name="Clump15" type="MeshInstance3D" parent="Hill"]
+position = Vector3(-19.5, 0, -9)
+scale = Vector3(4.5, 7, 6)
+mesh = SubResource("HillMesh")
+
+[node name="Clump16" type="MeshInstance3D" parent="Hill"]
+position = Vector3(-19.5, 0, 1)
+scale = Vector3(4.5, 6, 5.5)
+mesh = SubResource("HillMesh")
+
+[node name="Clump17" type="MeshInstance3D" parent="Hill"]
+position = Vector3(-19.5, 0, 10)
+scale = Vector3(4.5, 4.5, 4.5)
+mesh = SubResource("HillMesh")
+
+[node name="NavRegion" type="NavigationRegion3D" parent="."]
+navigation_mesh = SubResource("NavMesh")
+
+[node name="Ground" type="StaticBody3D" parent="NavRegion"]
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="NavRegion/Ground"]
+position = Vector3(0, -0.6, 0)
+shape = SubResource("GroundShape")
+
+[node name="SeaWall" type="MeshInstance3D" parent="NavRegion/Ground"]
+position = Vector3(0, -0.65, 0)
+mesh = SubResource("SeaWallMesh")
+
+[node name="Paving" type="MeshInstance3D" parent="NavRegion/Ground"]
+position = Vector3(0, -0.05, 0)
+mesh = SubResource("PavingMesh")
+
+[node name="Promenade" type="MeshInstance3D" parent="NavRegion/Ground"]
+position = Vector3(0, 0.005, 12.9)
+mesh = SubResource("PromenadeMesh")
+
+[node name="Beach" type="StaticBody3D" parent="NavRegion"]
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="NavRegion/Beach"]
+position = Vector3(18.55, -0.5, 4.5)
+shape = SubResource("BeachShape")
+
+[node name="Sand" type="MeshInstance3D" parent="NavRegion/Beach"]
+position = Vector3(18.55, -0.5, 4.5)
+mesh = SubResource("BeachMesh")
+
+[node name="Buildings" type="Node3D" parent="NavRegion"]
+
+[node name="B1_TownHall" parent="NavRegion/Buildings" instance=ExtResource("2_building")]
+position = Vector3(3, 0, -9)
+building_id = "townhall"
+display_name = "Town Hall"
+unlock_phase = 1
+interior_scene = ExtResource("31_int_townhall")
+closed_line = "Closed for the evening. A notice is pinned by the door."
+size = Vector3(9, 4.5, 5)
+roof = 1
+roof_height = 2.2
+roof_material = ExtResource("19_roof_blue")
+door_offset = -2.0
+
+[node name="B2_Cafe" parent="NavRegion/Buildings" instance=ExtResource("2_building")]
+position = Vector3(2, 0, 7)
+building_id = "cafe"
+display_name = "House No. 7"
+closed_line = "House No. 7, Rua do Farol. Locked."
+enterable = true
+unlock_phase = 2
+interior_scene = ExtResource("32_int_cafe")
+size = Vector3(7, 4.5, 6)
+roof_height = 2.4
+door_offset = 1.0
+
+[node name="B2_CafeAnnex" parent="NavRegion/Buildings" instance=ExtResource("2_building")]
+position = Vector3(-3.5, 0, 5)
+building_id = "cafe_annex"
+closed_line = "A storeroom. Locked."
+size = Vector3(4, 4, 6)
+roof = 2
+
+[node name="B3_HouseA" parent="NavRegion/Buildings" instance=ExtResource("2_building")]
+position = Vector3(-11.5, 0, -2)
+building_id = "house_a"
+closed_line = "Nobody answers. Everyone is out, staring at their phones."
+size = Vector3(3.6, 4.6, 5)
+roof = 2
+roof_height = 2.2
+
+[node name="B3_Laundromat" parent="NavRegion/Buildings" instance=ExtResource("2_building")]
+position = Vector3(-7.5, 0, -2)
+building_id = "laundromat"
+display_name = "Computer centre"
+enterable = true
+unlock_phase = 3
+interior_scene = ExtResource("33_int_laundromat")
+size = Vector3(3.6, 4.2, 5)
+roof = 2
+roof_height = 2.2
+
+[node name="B3_HouseB" parent="NavRegion/Buildings" instance=ExtResource("2_building")]
+position = Vector3(-3.5, 0, -2)
+building_id = "house_b"
+closed_line = "Nobody answers. A dog barks somewhere inside."
+size = Vector3(3.6, 3.8, 5)
+roof = 2
+
+[node name="B4_Hotel" parent="NavRegion/Buildings" instance=ExtResource("2_building")]
+position = Vector3(-8, 0, -9)
+building_id = "hotel"
+display_name = "Old hotel"
+closed_line = "The old hotel is closed for the season."
+unlock_phase = 4
+interior_scene = ExtResource("34_int_hotel")
+size = Vector3(6, 8, 6)
+roof_height = 2.8
+door_side = 0
+
+[node name="B5_BellTower" parent="NavRegion/Buildings" instance=ExtResource("2_building")]
+position = Vector3(8, 0, -2.5)
+building_id = "bell_tower"
+closed_line = "The bell tower is locked. The siren up top won't stop."
+size = Vector3(2.6, 10, 2.6)
+roof = 4
+roof_height = 4.5
+roof_material = ExtResource("19_roof_blue")
+
+[node name="B5_Chapel" parent="NavRegion/Buildings" instance=ExtResource("2_building")]
+position = Vector3(11.5, 0, -8)
+building_id = "chapel"
+closed_line = "The chapel is quiet. Nobody inside."
+size = Vector3(4, 5, 6)
+roof = 2
+roof_height = 2.2
+roof_material = ExtResource("19_roof_blue")
+door_side = 0
+scalloped_front = true
+
+[node name="B6_Newspaper" parent="NavRegion/Buildings" instance=ExtResource("2_building")]
+position = Vector3(-11, 0, 9)
+building_id = "newspaper"
+display_name = "The Daily Tide"
+enterable = true
+unlock_phase = 5
+size = Vector3(5, 3.6, 4.5)
+
+[node name="B7_Tower" parent="NavRegion/Buildings" instance=ExtResource("2_building")]
+position = Vector3(-6.5, 0, 8)
+building_id = "tower"
+closed_line = "An old water tower. Nothing to see here."
+size = Vector3(1.8, 7.5, 1.8)
+
+[node name="Props" type="Node3D" parent="."]
+
+[node name="Lamp1" type="Node3D" parent="Props"]
+position = Vector3(6.5, 0, 11.6)
+
+[node name="Pole" type="MeshInstance3D" parent="Props/Lamp1"]
+position = Vector3(0, 1.5, 0)
+mesh = SubResource("PoleMesh")
+
+[node name="Lantern" type="MeshInstance3D" parent="Props/Lamp1"]
+position = Vector3(0, 3.2, 0)
+mesh = SubResource("LanternMesh")
+
+[node name="Light" type="OmniLight3D" parent="Props/Lamp1"]
+position = Vector3(0, 3.1, 0)
+light_energy = 2.0
+omni_range = 10.0
+omni_attenuation = 1.3
+script = ExtResource("35_lamp_light")
+
+[node name="Lamp2" type="Node3D" parent="Props"]
+position = Vector3(13.6, 0, -2)
+
+[node name="Pole" type="MeshInstance3D" parent="Props/Lamp2"]
+position = Vector3(0, 1.5, 0)
+mesh = SubResource("PoleMesh")
+
+[node name="Lantern" type="MeshInstance3D" parent="Props/Lamp2"]
+position = Vector3(0, 3.2, 0)
+mesh = SubResource("LanternMesh")
+
+[node name="Light" type="OmniLight3D" parent="Props/Lamp2"]
+position = Vector3(0, 3.1, 0)
+light_energy = 2.0
+omni_range = 10.0
+omni_attenuation = 1.3
+script = ExtResource("35_lamp_light")
+
+[node name="Bush1" type="MeshInstance3D" parent="Props"]
+position = Vector3(-13, 0.3, 12.4)
+mesh = SubResource("BushMesh")
+
+[node name="Bush2" type="MeshInstance3D" parent="Props"]
+position = Vector3(-11.8, 0.3, 12.4)
+mesh = SubResource("BushMesh")
+
+[node name="Bush3" type="MeshInstance3D" parent="Props"]
+position = Vector3(-10.6, 0.3, 12.4)
+mesh = SubResource("BushMesh")
+
+[node name="Bush4" type="MeshInstance3D" parent="Props"]
+position = Vector3(-9.4, 0.3, 12.4)
+mesh = SubResource("BushMesh")
+
+[node name="Spy" parent="." instance=ExtResource("3_spy")]
+position = Vector3(9, 0, 12.5)
+
+[node name="CameraRig" type="Node3D" parent="."]
+rotation_degrees = Vector3(0, 45, 0)
+script = ExtResource("4_rig")
+target_path = NodePath("../Spy")
+
+[node name="Pitch" type="Node3D" parent="CameraRig"]
+rotation_degrees = Vector3(-27.8, 0, 0)
+
+[node name="Camera3D" type="Camera3D" parent="CameraRig/Pitch"]
+position = Vector3(0, 0, 60)
+projection = 1
+current = true
+size = 20.0
+near = 0.5
+far = 200.0
+
+[node name="ClickMarker" type="MeshInstance3D" parent="."]
+mesh = SubResource("MarkerMesh")
+script = ExtResource("5_marker")
+
+[node name="LeadMarker" type="Node3D" parent="."]
+script = ExtResource("22_lead")
+
+[node name="Siren" type="Node3D" parent="."]
+position = Vector3(8, 15, -2.5)
+
+[node name="Bulb" type="MeshInstance3D" parent="Siren"]
+mesh = SubResource("SirenMesh")
+
+[node name="Light" type="OmniLight3D" parent="Siren"]
+light_color = Color(0.95, 0.38, 0.28, 1)
+light_energy = 0.5
+omni_range = 18.0
+
+[node name="Crowd" type="Node3D" parent="."]
+
+[node name="Npc1" type="Node3D" parent="Crowd"]
+position = Vector3(-6, 0, 12.6)
+script = ExtResource("23_npc")
+coat_material = ExtResource("24_npc_red")
+walk_offset = Vector3(9, 0, 0)
+model = ExtResource("35_lady")
+
+[node name="Npc2" type="Node3D" parent="Crowd"]
+position = Vector3(8, 0, 13.4)
+script = ExtResource("23_npc")
+coat_material = ExtResource("25_npc_blue")
+walk_offset = Vector3(-5, 0, 0)
+model = ExtResource("36_bomber")
+
+[node name="Npc3" type="Node3D" parent="Crowd"]
+position = Vector3(2, 0, 1.5)
+script = ExtResource("23_npc")
+coat_material = ExtResource("26_npc_yellow")
+walk_offset = Vector3(4, 0, -3)
+model = ExtResource("35_lady")
+
+[node name="Npc4" type="Node3D" parent="Crowd"]
+position = Vector3(17.5, -0.2, 9)
+script = ExtResource("23_npc")
+coat_material = ExtResource("27_npc_green")
+walk_offset = Vector3(0, 0, 0)
+films = true
+model = ExtResource("36_bomber")
+
+[node name="Npc5" type="Node3D" parent="Crowd"]
+position = Vector3(-13.5, 0, 1.3)
+script = ExtResource("23_npc")
+coat_material = ExtResource("25_npc_blue")
+walk_offset = Vector3(8, 0, 0)
+model = ExtResource("35_lady")
+
+[node name="Clues" type="Node3D" parent="."]
+
+[node name="DroppedPhone" type="Node3D" parent="Clues"]
+visible = false
+position = Vector3(6.6, 0, 13.4)
+rotation_degrees = Vector3(0, 30, 0)
+script = ExtResource("28_prop")
+size = Vector3(0.18, 0.03, 0.32)
+material = ExtResource("30_phone")
+blocks_path = false
+
+[node name="Spot_phone" type="Marker3D" parent="Clues"]
+visible = false
+position = Vector3(6.6, 0.1, 13.4)
+script = ExtResource("29_spot")
+scrap_id = "fake_post"
+obvious = true
+
+[node name="NoticeBoard" type="Node3D" parent="Clues"]
+position = Vector3(-0.85, 1.0, -6.48)
+script = ExtResource("28_prop")
+size = Vector3(0.98, 0.78, 0.03)
+blocks_path = false
+
+[node name="Notice" type="Node3D" parent="Clues"]
+position = Vector3(-0.85, 1.06, -6.45)
+script = ExtResource("28_prop")
+size = Vector3(0.88, 0.66, 0.04)
+material = ExtResource("35_paper")
+blocks_path = false
+
+[node name="NoticeText" type="Label3D" parent="Clues/Notice"]
+position = Vector3(0, 0.42, 0.025)
+pixel_size = 0.0014
+modulate = Color(0.12, 0.17, 0.22, 1)
+outline_size = 0
+text = "TOWN HALL NOTICE
+
+Official alerts come
+ONLY from our account
+@CascaisTownHall
+(with the check mark)"
+font_size = 30
+
+[node name="Spot_notice" type="Marker3D" parent="Clues"]
+position = Vector3(-0.85, 1.45, -6.38)
+script = ExtResource("29_spot")
+scrap_id = "notice"

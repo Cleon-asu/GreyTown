@@ -1,0 +1,115 @@
+{
+  "phase": 2,
+  "case": "The shark photo",
+  "question": "Does it look real?",
+  "building": "cafe",
+  "lead": "A news page, Cascais News 24, now posts the alert with a photo. Its location: House No. 7. Search the house.",
+  "alert": {
+    "kicker": "NEW POST",
+    "text": "SHARK ALERT, now with PHOTO PROOF: a great white at the marina!",
+    "from": "Cascais News 24  ·  @cascaisnews24"
+  },
+  "intro_line": "The shark alert is back, now with a photo, from a news page. Look at it on your phone.",
+  "barks": {
+    "Npc1": [
+      "There's a PHOTO now. It has to be real!"
+    ],
+    "Npc2": [
+      "Cascais News 24 says it's at House No. 7. Strange address for a newspaper."
+    ],
+    "Npc3": [
+      "That fin looks... odd. Doesn't it?"
+    ],
+    "Npc4": [
+      "I zoomed in on the photo. Something's off with the fin."
+    ],
+    "Npc5": [
+      "I fished here my whole life. That's no shark I know."
+    ]
+  },
+  "scraps": [
+    {
+      "id": "shark_post",
+      "start": true,
+      "title": "The shark photo",
+      "detail": "Posted by @cascaisnews24",
+      "kind": "post",
+      "time": "1 min",
+      "text": "SHARK ALERT! A great white was seen at the marina. PHOTO PROOF below. Get out of the water NOW and share this with everyone!",
+      "stats": "9,800 shares", "replies": "2.4K", "reposts": "9.8K", "likes": "21K", "views": "310K",
+      "photo": "shark_fake",
+      "spots": [
+        {
+          "at": [
+            0.625,
+            0.54
+          ],
+          "clue": "fingers",
+          "label": "The fin has fingers!"
+        },
+        {
+          "at": [
+            0.83,
+            0.776
+          ],
+          "label": "The sign says MARNIA DE CASACIS. AI tools often scramble letters."
+        }
+      ],
+      "hint": "Click the photo to look at it with your magnifier.",
+      "name": "Cascais News 24",
+      "handle": "@cascaisnews24",
+      "verified": false
+    },
+    {
+      "id": "fingers",
+      "title": "The fin",
+      "detail": "The shark has fingers",
+      "kind": "note",
+      "heading": "LOOK CLOSER",
+      "lines": [
+        "The shark's fin has five fingers.",
+        "Sharks don't have hands. AI image tools often get hands, fins and small details wrong."
+      ]
+    },
+    {
+      "id": "real_photo",
+      "title": "The original photo",
+      "detail": "Same marina, same boats, no shark",
+      "kind": "photo",
+      "art": "marina_real",
+      "caption": "A print on the desk: \"Marina de Cascais, by @ana.photos, last August.\" The same boats, the same pier. No shark."
+    },
+    {
+      "id": "ai_tool",
+      "title": "The laptop",
+      "detail": "An AI image tool, still open",
+      "kind": "note",
+      "heading": "LAPTOP SCREEN",
+      "lines": [
+        "AI image maker  ·  last prompt:",
+        "\"great white shark at Cascais marina, realistic photo, scary\"",
+        "Saved: shark_marina_final.png"
+      ]
+    }
+  ],
+  "post": {
+    "prompt": "The shark photo is everywhere. What do you post?",
+    "choices": [
+      {
+        "text": "This picture is fake: the shark has fingers, and here's the real photo of the marina. No shark.",
+        "right": true
+      },
+      {
+        "text": "Look at this photo! The shark is real!",
+        "why": "Zoom in on the fin. And you found the original photo of the marina."
+      },
+      {
+        "text": "Not sure if it's real, but share it just in case.",
+        "why": "\"Just in case\" is how a scare spreads. You have proof that it's fake."
+      }
+    ]
+  },
+  "verdict": "Fake photo exposed",
+  "skill": "Spot AI-made images",
+  "habit": "Zoom in on hands, fins, text and shadows, and look for the original photo."
+}

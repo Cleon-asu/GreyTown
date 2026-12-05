@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://7dtjwyq4u74q"]
+
+[ext_resource type="Shader" uid="uid://6ic5gyuixboc" path="res://art/shaders/greyable.gdshader" id="1_shader"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/albedo = Color(0.25, 0.36, 0.37, 1)
+shader_parameter/color_group = 5
+shader_parameter/restore = 1.0
+shader_parameter/roughness = 0.9
+shader_parameter/emission_strength = 0.0
+shader_parameter/grey_tint = Color(0.72, 0.75, 0.76, 1)

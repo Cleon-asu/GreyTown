@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grey Town · UI exchange</title>
+<!-- Template: ui/tools/capture_screens.tscn fills in the screenshots and writes ui/mockups/asset_exchange.html. Edit this file, not the output. -->
+<style>
+  :root {
+    --ink: #14282B; --paper: #F5F1E8; --card: #FBF9F3; --line: #E3DDCB;
+    --teal: #2F7F79; --teal-deep: #1F5F5A; --teal-tint: #DCEBE6;
+    --coral: #E4694F; --coral-deep: #C4513A; --coral-tint: #F7D3C8;
+    --soft: #4B5F5E; --mist: #A9C4BF;
+    --radius: 16px;
+    font-family: "Open Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: var(--ink);
+    background: var(--paper);
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; padding-bottom: 96px; }
+  code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 0.85em;
+         background: var(--teal-tint); color: var(--teal-deep); padding: 1px 6px; border-radius: 6px; }
+  button { font: inherit; cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
+
+  header.top { background: var(--ink); color: var(--paper); }
+  .top-inner { max-width: 1320px; margin: 0 auto; padding: 22px 28px; display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; }
+  .top h1 { margin: 0; font-size: 22px; letter-spacing: 0.02em; }
+  .top h1 span { color: var(--mist); font-weight: 600; }
+  .top .captured { color: var(--mist); font-size: 14px; margin-left: auto; }
+
+  main { max-width: 1320px; margin: 0 auto; padding: 0 28px; }
+  .intro { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 28px 0 8px; }
+  .step { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; }
+  .step b { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
+            background: var(--teal); color: var(--paper); font-size: 14px; margin-right: 8px; }
+  .step h3 { margin: 0 0 6px; font-size: 16px; display: flex; align-items: center; }
+  .step p { margin: 0; color: var(--soft); font-size: 14px; line-height: 1.5; }
+
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; margin: 22px 0 18px; position: sticky; top: 0;
+             background: var(--paper); padding: 10px 0; z-index: 5; }
+  .chip { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px;
+          padding: 7px 14px; font-size: 14px; font-weight: 600; }
+  .chip[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .chip .n { color: var(--coral); margin-left: 4px; }
+  .chip[aria-pressed="true"] .n { color: var(--coral-tint); }
+
+  .screen { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr); gap: 22px;
+            background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+            padding: 18px; margin-bottom: 18px; scroll-margin-top: 70px; }
+  .screen.has-files { border-color: var(--coral); box-shadow: 0 0 0 1px var(--coral); }
+  .shot-btn { display: block; width: 100%; padding: 0; border: 1px solid var(--line); border-radius: 12px;
+              overflow: hidden; background: var(--ink); aspect-ratio: 16 / 9; position: relative; }
+  .shot-btn img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .shot-btn .zoom { position: absolute; right: 10px; bottom: 10px; background: rgba(20, 40, 43, 0.82); color: var(--paper);
+                    font-size: 13px; font-weight: 600; padding: 5px 10px; border-radius: 999px; }
+  .shot-missing { display: grid; place-items: center; color: var(--mist); font-size: 14px; height: 100%; padding: 20px; text-align: center; }
+  .side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .group { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--teal); }
+  .side h2 { margin: 2px 0 0; font-size: 20px; }
+  .what { margin: 0; color: var(--ink); font-size: 15px; line-height: 1.5; }
+  .tip { margin: 0; color: var(--soft); font-size: 14px; line-height: 1.5; }
+  dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; font-size: 13px; color: var(--soft); }
+  dt { font-weight: 600; } dd { margin: 0; overflow-wrap: anywhere; }
+
+  .drop { border: 2px dashed var(--mist); border-radius: 12px; padding: 18px; text-align: center; color: var(--soft);
+          background: var(--paper); transition: background 0.15s, border-color 0.15s; }
+  .drop strong { display: block; color: var(--teal-deep); font-size: 15px; }
+  .drop small { font-size: 13px; }
+  .drop:hover, .drop.over { border-color: var(--teal); background: var(--teal-tint); }
+  .files { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .file { display: grid; grid-template-columns: 72px 1fr auto; gap: 10px; align-items: center;
+          border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 6px; }
+  .thumb { width: 72px; height: 44px; border-radius: 6px; background: var(--paper) center / contain no-repeat;
+           border: 1px solid var(--line); padding: 0; }
+  .file .name { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .file .info { font-size: 12px; color: var(--soft); }
+  .remove { border: 0; background: transparent; color: var(--soft); font-size: 20px; width: 32px; height: 32px; border-radius: 8px; }
+  .remove:hover { background: var(--coral-tint); color: var(--coral-deep); }
+  textarea { font: inherit; font-size: 14px; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;
+             min-height: 64px; resize: vertical; background: #fff; color: var(--ink); }
+
+  .team { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 22px;
+          margin: 26px 0; color: var(--soft); font-size: 14px; line-height: 1.6; }
+  .team h3 { margin: 0 0 6px; color: var(--ink); font-size: 16px; }
+
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--ink); color: var(--paper); z-index: 10; }
+  .bar-inner { max-width: 1320px; margin: 0 auto; padding: 14px 28px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .status { font-size: 14px; margin-right: auto; }
+  .status .saved { color: var(--mist); margin-left: 8px; }
+  .btn { border: 0; border-radius: 999px; padding: 11px 20px; font-weight: 700; font-size: 15px; }
+  .btn.primary { background: var(--coral); color: #fff; }
+  .btn.primary:hover { background: var(--coral-deep); }
+  .btn.secondary { background: var(--teal-tint); color: var(--teal-deep); }
+  .btn.quiet { background: transparent; color: var(--mist); }
+  .btn:disabled { opacity: 0.45; cursor: default; }
+
+  dialog { border: 0; border-radius: var(--radius); padding: 0; width: min(1400px, 94vw); background: var(--ink); color: var(--paper); }
+  dialog::backdrop { background: rgba(10, 20, 22, 0.75); }
+  .dlg-head { display: flex; align-items: center; gap: 12px; padding: 12px 16px; flex-wrap: wrap; }
+  .dlg-head h3 { margin: 0; font-size: 16px; margin-right: auto; }
+  .seg { display: inline-flex; background: rgba(255, 255, 255, 0.08); border-radius: 999px; padding: 3px; }
+  .seg button { border: 0; background: transparent; color: var(--mist); padding: 6px 14px; border-radius: 999px; font-weight: 600; font-size: 14px; }
+  .seg button[aria-pressed="true"] { background: var(--paper); color: var(--ink); }
+  .close { border: 0; background: rgba(255, 255, 255, 0.1); color: var(--paper); border-radius: 999px; width: 36px; height: 36px; font-size: 20px; }
+  .stage { padding: 0 16px 16px; }
+  .compare { position: relative; aspect-ratio: 16 / 9; background: #000; border-radius: 10px; overflow: hidden; user-select: none; }
+  .compare img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  .compare .after { clip-path: inset(0 0 0 50%); }
+  .compare .divider { position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; background: var(--coral); pointer-events: none; }
+  .compare .tag { position: absolute; top: 10px; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+                  background: rgba(20, 40, 43, 0.85); }
+  .compare .tag.l { left: 10px; } .compare .tag.r { right: 10px; background: var(--coral); }
+  .slider { width: 100%; margin-top: 10px; accent-color: var(--coral); }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .pair figure { margin: 0; } .pair figcaption { font-size: 13px; color: var(--mist); margin-top: 6px; }
+  .pair img { width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: #000; border-radius: 10px; display: block; }
+  .single img { width: 100%; max-height: 80vh; object-fit: contain; display: block; border-radius: 10px; background: #000; }
+
+  .toast { position: fixed; left: 50%; bottom: 92px; transform: translateX(-50%); background: var(--teal-deep); color: var(--paper);
+           padding: 10px 18px; border-radius: 999px; font-size: 14px; font-weight: 600; opacity: 0; transition: opacity 0.2s; pointer-events: none; z-index: 20; }
+  .toast.on { opacity: 1; }
+
+  @media (max-width: 900px) {
+    .intro { grid-template-columns: 1fr; }
+    .screen { grid-template-columns: 1fr; }
+    .pair { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-inner">
+    <h1>Grey Town <span>· UI exchange</span></h1>
+    <div class="captured">Screens captured __CAPTURED__</div>
+  </div>
+</header>
+
+<main>
+  <section class="intro" aria-label="How it works">
+    <div class="step"><h3><b>1</b>Look at a screen</h3><p>Each card shows a screen as the game draws it today. Click a screenshot to see it full size.</p></div>
+    <div class="step"><h3><b>2</b>Drop your version</h3><p>Drop a PNG on the box next to it, or click the box, or paste with Ctrl+V. Draw full screens at 1920 × 1080. Icons, frames and other pieces go in the same box as transparent PNGs.</p></div>
+    <div class="step"><h3><b>3</b>Send it</h3><p>Click <strong>Download package</strong> and send the .zip to the team. Your files stay in this browser until you remove them, so you can come back later.</p></div>
+  </section>
+
+  <nav class="filters" id="filters" aria-label="Filter screens"></nav>
+  <div id="list"></div>
+
+  <section class="team">
+    <h3>For the team</h3>
+    Got a package? Unzip it into <code>ui/mockups/</code> in the project: each screen gets a folder, and each delivery a dated folder inside it, with the designer's notes in <code>notes.md</code>.
+    In Chrome or Edge, <strong>Save into project folder</strong> writes the same files straight into a folder you pick (pick <code>ui/mockups</code>).
+    To refresh the screenshots on this page after the UI changes, run <code>ui/tools/capture_screens.tscn</code> in Godot.
+  </section>
+</main>
+
+<div class="bar">
+  <div class="bar-inner">
+    <div class="status" id="status" aria-live="polite">No new files yet</div>
+    <button class="btn quiet" id="clear" disabled>Clear all</button>
+    <button class="btn secondary" id="save-dir" hidden disabled>Save into project folder</button>
+    <button class="btn primary" id="download" disabled>Download package</button>
+  </div>
+</div>
+
+<dialog id="viewer" aria-label="Screen viewer">
+  <div class="dlg-head">
+    <h3 id="viewer-title"></h3>
+    <div class="seg" id="viewer-modes" role="group" aria-label="View"></div>
+    <button class="close" id="viewer-close" aria-label="Close">×</button>
+  </div>
+  <div class="stage" id="viewer-stage"></div>
+</dialog>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+"use strict";
+// Filled in by ui/tools/capture_screens.gd: screen id -> data URI.
+const SHOTS = "__SHOTS__";
+const shotsData = typeof SHOTS === "object" ? SHOTS : {};
+
+const GROUPS = ["Phone", "Story & news", "HUD", "Photos"];
+const SCREENS = [
+  { id: "phone_case_file", group: "Phone", title: "Phone · case file",
+    what: "The case, the clues found so far, and where the rest are. Pages that still lead to a clue are marked NEW LEAD.",
+    tip: "The phone is 700 × 1010 at the game's 1920 × 1080 size. The bottom bar holds the clue count and the Post button.",
+    code: "ui/phone/phone.gd" },
+  { id: "phone_post", group: "Phone", title: "Phone · a post",
+    what: "A social post: avatar, name, handle (a button that opens the account), text, share count, and a hint.",
+    code: "ui/phone/phone.gd" },
+  { id: "phone_profile", group: "Phone", title: "Phone · an account",
+    what: "Name, check mark (or the warning that there is none), bio, join date, followers, location, latest posts.",
+    code: "ui/phone/phone.gd" },
+  { id: "phone_note", group: "Phone", title: "Phone · a notice",
+    what: "Something found in town, with a button to the next clue. The button is coral until the player follows it.",
+    code: "ui/phone/phone.gd" },
+  { id: "phone_photo", group: "Phone", title: "Phone · photo under the magnifier",
+    what: "Players move a lens over the photo and click odd details; what they find shows below.",
+    code: "ui/phone/phone.gd · ui/phone/photo_art.gd" },
+  { id: "phone_list", group: "Phone", title: "Phone · a list",
+    what: "A table with a heading and a footer; here, the bot accounts of case 3.",
+    code: "ui/phone/phone.gd" },
+  { id: "phone_reply", group: "Phone", title: "Phone · pick the reply",
+    what: "Each case ends with two or three posts to choose from. A wrong pick explains why in coral.",
+    code: "ui/phone/phone.gd" },
+  { id: "phone_posted", group: "Phone", title: "Phone · posted",
+    what: "The spy's post going out, before the tip card.",
+    code: "ui/phone/phone.gd" },
+  { id: "title", group: "Story & news", title: "Title screen",
+    what: "The game's name, the tagline and Start, over the island in color.",
+    code: "ui/story/story.gd (show_title)" },
+  { id: "alert_card", group: "Story & news", title: "Emergency alert",
+    what: "The fake alert that buzzes every phone in town, with the caption bar at the bottom.",
+    code: "ui/story/story.gd (show_alert_card, caption)" },
+  { id: "tip_card", group: "Story & news", title: "Tip card",
+    what: "After each case: the skill learned, one habit, and the color that comes back.",
+    code: "ui/tip_card/tip_card.gd" },
+  { id: "news_front_page", group: "Story & news", title: "The Daily Tide · front page",
+    what: "The finale: the newspaper with one headline per case.",
+    code: "ui/story/story.gd (show_front_page)" },
+  { id: "skills", group: "Story & news", title: "The four skills",
+    what: "The end screen: four skill badges in the colors that came back, and Play again.",
+    code: "ui/story/story.gd (show_skills)" },
+  { id: "calm_walk", group: "HUD", title: "Opening walk",
+    what: "Before the alert: only the message bubble and the hint bar.",
+    code: "ui/hud/hud.gd" },
+  { id: "hud", group: "HUD", title: "HUD in play",
+    what: "Alert badge, lead banner, clue counter, the marker on a clue to click, message bubble, hint bar, the Phone and magnifier buttons.",
+    code: "ui/hud/hud.gd" },
+  { id: "magnifier", group: "HUD", title: "Magnifier close-up",
+    what: "Holding the magnifier swoops into the spy's eyes. Clues glow inside the lens.",
+    code: "mechanics/camera/magnifier_view.gd · art/shaders/magnifier_lens.gdshader" },
+  { id: "hud_inside", group: "HUD", title: "Inside a room",
+    what: "The place name and the Leave button.",
+    code: "ui/hud/hud.gd" },
+  { id: "photo_shark_fake", group: "Photos", title: "Photo · the AI shark",
+    what: "Drawn in code until a real picture arrives. It must look like an AI fake with two tells: a fin ending in a hand with five fingers, and the sign reading MARNIA DE CASACIS.",
+    tip: "Players click the tells, so keep them where they are (fingers about 55% across and 73% down, the sign about 18% across and 41% down), or tell the team the new positions. 16:9, 1600 × 900 or larger.",
+    code: "goes to content/photos/shark_fake.png" },
+  { id: "photo_marina_real", group: "Photos", title: "Photo · the real marina",
+    what: "The real evening at the marina, the same view without a shark, sign spelled MARINA DE CASCAIS.",
+    tip: "16:9, 1600 × 900 or larger.",
+    code: "goes to content/photos/marina_real.png" },
+];
+
+// ---- state (kept in this browser with IndexedDB) ---------------------------
+const files = {};   // screen id -> [{key, name, type, size, w, h, blob, url}]
+const notes = {};   // screen id -> text
+let db = null;
+let filter = "All";
+
+function openDb() {
+  return new Promise((resolve) => {
+    let req;
+    try { req = indexedDB.open("greytown-ui-exchange", 1); } catch (e) { resolve(null); return; }
+    req.onupgradeneeded = () => {
+      const d = req.result;
+      d.createObjectStore("files", { keyPath: "key", autoIncrement: true });
+      d.createObjectStore("notes", { keyPath: "id" });
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => resolve(null);
+  });
+}
+function tx(store, mode, fn) {
+  if (!db) return Promise.resolve();
+  return new Promise((resolve) => {
+    const t = db.transaction(store, mode);
+    const out = fn(t.objectStore(store));
+    t.oncomplete = () => resolve(out && out.result);
+    t.onerror = () => resolve(null);
+  });
+}
+async function loadSaved() {
+  if (!db) return;
+  const all = await new Promise((resolve) => {
+    const req = db.transaction("files").objectStore("files").getAll();
+    req.onsuccess = () => resolve(req.result || []);
+    req.onerror = () => resolve([]);
+  });
+  for (const f of all) {
+    if (!SCREENS.some((s) => s.id === f.screen)) continue;
+    f.url = URL.createObjectURL(f.blob);
+    (files[f.screen] ||= []).push(f);
+  }
+  const ns = await new Promise((resolve) => {
+    const req = db.transaction("notes").objectStore("notes").getAll();
+    req.onsuccess = () => resolve(req.result || []);
+    req.onerror = () => resolve([]);
+  });
+  for (const n of ns) notes[n.id] = n.text;
+}
+
+// ---- building the page ------------------------------------------------------
+const $ = (sel, root = document) => root.querySelector(sel);
+function el(tag, props = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === "class") e.className = v;
+    else if (k === "text") e.textContent = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (v === true) e.setAttribute(k, "");
+    else if (v !== false && v != null) e.setAttribute(k, v);
+  }
+  for (const k of kids) if (k != null) e.append(k);
+  return e;
+}
+
+function buildFilters() {
+  const nav = $("#filters");
+  nav.replaceChildren();
+  for (const g of ["All", ...GROUPS, "With new files"]) {
+    const n = g === "All" ? SCREENS.length
+      : g === "With new files" ? SCREENS.filter((s) => (files[s.id] || []).length).length
+      : SCREENS.filter((s) => s.group === g).length;
+    const chip = el("button", { class: "chip", "aria-pressed": String(filter === g),
+      onclick: () => { filter = g; buildFilters(); applyFilter(); } }, g, el("span", { class: "n", text: String(n) }));
+    nav.append(chip);
+  }
+}
+function applyFilter() {
+  for (const s of SCREENS) {
+    const card = document.getElementById("s-" + s.id);
+    const show = filter === "All" || s.group === filter || (filter === "With new files" && (files[s.id] || []).length);
+    card.hidden = !show;
+  }
+}
+
+function buildList() {
+  const list = $("#list");
+  for (const s of SCREENS) {
+    const shot = shotsData[s.id];
+    const img = shot ? el("img", { src: shot, alt: "Current " + s.title, loading: "lazy" })
+                     : el("div", { class: "shot-missing", text: "No screenshot yet. Run ui/tools/capture_screens.tscn in Godot." });
+    const shotBtn = el("button", { class: "shot-btn", "aria-label": "View " + s.title + " full size",
+      onclick: () => openViewer(s.id) }, img, shot ? el("span", { class: "zoom", text: "View" }) : null);
+    const input = el("input", { type: "file", multiple: true, hidden: true,
+      onchange: (e) => { addFiles(s.id, e.target.files); e.target.value = ""; } });
+    const drop = el("div", { class: "drop", role: "button", tabindex: "0",
+      "aria-label": "Add new files for " + s.title,
+      onclick: () => input.click(),
+      onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); input.click(); } } },
+      el("strong", { text: "Drop your new version here" }),
+      el("small", { text: "or click to choose · Ctrl+V to paste" }), input);
+    const notesBox = el("textarea", { placeholder: "Notes for the team (optional): what changed, fonts, colors, states…",
+      "aria-label": "Notes for " + s.title,
+      oninput: (e) => saveNote(s.id, e.target.value) });
+    notesBox.value = notes[s.id] || "";
+    const dl = el("dl", {},
+      el("dt", { text: "Code" }), el("dd", {}, el("code", { text: s.code })),
+      el("dt", { text: "Files go to" }), el("dd", {}, el("code", { text: "ui/mockups/" + s.id + "/" })));
+    const card = el("article", { class: "screen", id: "s-" + s.id, tabindex: "-1" },
+      el("div", { class: "shot" }, shotBtn),
+      el("div", { class: "side" },
+        el("div", {}, el("div", { class: "group", text: s.group }), el("h2", { text: s.title })),
+        el("p", { class: "what", text: s.what }),
+        s.tip ? el("p", { class: "tip", text: s.tip }) : null,
+        dl, drop, el("ul", { class: "files", "aria-label": "New files" }), notesBox));
+    for (const target of [card, drop]) {
+      target.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });
+      target.addEventListener("dragleave", (e) => { if (!card.contains(e.relatedTarget)) drop.classList.remove("over"); });
+      target.addEventListener("drop", (e) => {
+        e.preventDefault(); e.stopPropagation(); drop.classList.remove("over");
+        addFiles(s.id, e.dataTransfer.files);
+      });
+    }
+    card.addEventListener("focusin", () => { lastFocused = s.id; });
+    card.addEventListener("pointerdown", () => { lastFocused = s.id; });
+    list.append(card);
+    renderFiles(s.id);
+  }
+}
+
+let lastFocused = null;
+document.addEventListener("paste", (e) => {
+  if (!lastFocused || document.activeElement?.tagName === "TEXTAREA") return;
+  const pasted = [...(e.clipboardData?.files || [])];
+  if (!pasted.length) return;
+  e.preventDefault();
+  addFiles(lastFocused, pasted);
+});
+// Dropping outside a card should not open the file in the tab.
+window.addEventListener("dragover", (e) => e.preventDefault());
+window.addEventListener("drop", (e) => { e.preventDefault(); toast("Drop it on a screen's box"); });
+
+function imageSize(blob) {
+  return new Promise((resolve) => {
+    if (!blob.type.startsWith("image/")) { resolve([0, 0]); return; }
+    const url = URL.createObjectURL(blob);
+    const im = new Image();
+    im.onload = () => { resolve([im.naturalWidth, im.naturalHeight]); URL.revokeObjectURL(url); };
+    im.onerror = () => { resolve([0, 0]); URL.revokeObjectURL(url); };
+    im.src = url;
+  });
+}
+
+async function addFiles(id, list) {
+  const added = [...list];
+  if (!added.length) return;
+  for (const file of added) {
+    const [w, h] = await imageSize(file);
+    const name = file.name && file.name !== "image.png" ? file.name : "pasted-" + stamp() + ".png";
+    const rec = { screen: id, name, type: file.type, size: file.size, w, h, blob: file, added: Date.now() };
+    const key = await tx("files", "readwrite", (st) => st.add(rec));
+    rec.key = key;
+    rec.url = URL.createObjectURL(file);
+    (files[id] ||= []).push(rec);
+  }
+  renderFiles(id);
+  updateBar();
+  toast(added.length === 1 ? "Added to " + titleOf(id) : added.length + " files added to " + titleOf(id));
+}
+
+async function removeFile(id, rec) {
+  files[id] = (files[id] || []).filter((f) => f !== rec);
+  URL.revokeObjectURL(rec.url);
+  if (rec.key != null) await tx("files", "readwrite", (st) => st.delete(rec.key));
+  renderFiles(id);
+  updateBar();
+}
+
+let noteTimer = {};
+function saveNote(id, text) {
+  notes[id] = text;
+  clearTimeout(noteTimer[id]);
+  noteTimer[id] = setTimeout(() => {
+    tx("notes", "readwrite", (st) => st.put({ id, text }));
+    updateBar();
+  }, 300);
+}
+
+function renderFiles(id) {
+  const card = document.getElementById("s-" + id);
+  const ul = $(".files", card);
+  ul.replaceChildren();
+  const list = files[id] || [];
+  card.classList.toggle("has-files", list.length > 0);
+  for (const rec of list) {
+    const isImage = rec.type.startsWith("image/");
+    const thumb = el("button", { class: "thumb", "aria-label": "Compare " + rec.name + " with the current screen",
+      onclick: () => openViewer(id, rec) });
+    if (isImage) thumb.style.backgroundImage = "url(\"" + rec.url + "\")";
+    else thumb.textContent = "file";
+    const dims = rec.w ? rec.w + " × " + rec.h : (rec.type || "file");
+    ul.append(el("li", { class: "file" }, thumb,
+      el("div", { style: "min-width:0" }, el("div", { class: "name", text: rec.name, title: rec.name }),
+        el("div", { class: "info", text: dims + " · " + formatSize(rec.size) })),
+      el("button", { class: "remove", "aria-label": "Remove " + rec.name, title: "Remove",
+        onclick: () => removeFile(id, rec) }, "×")));
+  }
+}
+
+function updateBar() {
+  const screens = SCREENS.filter((s) => (files[s.id] || []).length || (notes[s.id] || "").trim());
+  const count = SCREENS.reduce((n, s) => n + (files[s.id] || []).length, 0);
+  const any = screens.length > 0;
+  const status = $("#status");
+  const parts = [any ? (count + (count === 1 ? " file" : " files") + " for " + screens.length + (screens.length === 1 ? " screen" : " screens"))
+                     : "No new files yet"];
+  if (db && any) parts.push(el("span", { class: "saved", text: "· kept in this browser" }));
+  status.replaceChildren(...parts);
+  $("#download").disabled = !any;
+  $("#save-dir").disabled = !any;
+  $("#clear").disabled = !any;
+  buildFilters();
+  if (filter === "With new files") applyFilter();
+}
+
+// ---- viewer: current screen, or current vs new --------------------------------
+let viewerMode = "slider";
+function openViewer(id, rec) {
+  const s = SCREENS.find((x) => x.id === id);
+  const current = shotsData[id];
+  const newer = rec || (files[id] || []).find((f) => f.type.startsWith("image/"));
+  $("#viewer-title").textContent = s.title + (newer ? " · " + newer.name : "");
+  const modes = $("#viewer-modes");
+  modes.replaceChildren();
+  const stage = $("#viewer-stage");
+  const draw = () => {
+    stage.replaceChildren();
+    if (!newer || !current) {
+      const src = newer ? newer.url : current;
+      stage.append(src ? el("div", { class: "single" }, el("img", { src, alt: s.title }))
+                       : el("p", { text: "No screenshot yet." }));
+      return;
+    }
+    if (viewerMode === "slider") {
+      const after = el("img", { class: "after", src: newer.url, alt: "New version" });
+      const divider = el("div", { class: "divider" });
+      const box = el("div", { class: "compare" }, el("img", { src: current, alt: "Current screen" }), after, divider,
+        el("span", { class: "tag l", text: "Now" }), el("span", { class: "tag r", text: "New" }));
+      const range = el("input", { type: "range", min: "0", max: "100", value: "50", class: "slider",
+        "aria-label": "Slide between the current screen and the new version",
+        oninput: (e) => { after.style.clipPath = "inset(0 0 0 " + e.target.value + "%)"; divider.style.left = e.target.value + "%"; } });
+      stage.append(box, range);
+    } else {
+      stage.append(el("div", { class: "pair" },
+        el("figure", {}, el("img", { src: current, alt: "Current screen" }), el("figcaption", { text: "Now (captured __CAPTURED__)" })),
+        el("figure", {}, el("img", { src: newer.url, alt: "New version" }), el("figcaption", { text: "New: " + newer.name }))));
+    }
+  };
+  if (newer && current) {
+    for (const [mode, label] of [["slider", "Slider"], ["side", "Side by side"]]) {
+      const btn = el("button", { "aria-pressed": String(viewerMode === mode) }, label);
+      btn.addEventListener("click", () => {
+        viewerMode = mode;
+        for (const x of modes.children) x.setAttribute("aria-pressed", String(x === btn));
+        draw();
+      });
+      modes.append(btn);
+    }
+  }
+  draw();
+  $("#viewer").showModal();
+}
+$("#viewer-close").addEventListener("click", () => $("#viewer").close());
+$("#viewer").addEventListener("click", (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+
+// ---- the package ------------------------------------------------------------------
+function stamp() {
+  const d = new Date(), p = (n) => String(n).padStart(2, "0");
+  return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + "_" + p(d.getHours()) + p(d.getMinutes());
+}
+function safeName(name) {
+  return name.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "-").replace(/^\.+/, "").trim() || "file";
+}
+
+// Every file to deliver: [{path, data: Uint8Array}], paths relative to ui/mockups/.
+async function packageEntries() {
+  const when = stamp();
+  const enc = new TextEncoder();
+  const entries = [];
+  const manifest = { game: "Grey Town", made: new Date().toISOString(), screens_captured: "__CAPTURED__", screens: [] };
+  for (const s of SCREENS) {
+    const list = files[s.id] || [];
+    const note = (notes[s.id] || "").trim();
+    if (!list.length && !note) continue;
+    const dir = s.id + "/" + when + "/";
+    const used = new Set();
+    const names = [];
+    for (const rec of list) {
+      let name = safeName(rec.name), base = name.replace(/(\.[^.]*)?$/, ""), ext = name.slice(base.length), n = 2;
+      while (used.has(name.toLowerCase())) name = base + "-" + n++ + ext;
+      used.add(name.toLowerCase());
+      names.push(name);
+      entries.push({ path: dir + name, data: new Uint8Array(await rec.blob.arrayBuffer()) });
+    }
+    if (note) {
+      entries.push({ path: dir + "notes.md", data: enc.encode("# " + s.title + "\n\n" + note + "\n\nCode: " + s.code + "\n") });
+    }
+    manifest.screens.push({ id: s.id, title: s.title, code: s.code, folder: dir, files: names, notes: note });
+  }
+  entries.push({ path: "package-" + when + ".json", data: enc.encode(JSON.stringify(manifest, null, 2)) });
+  return { entries, when };
+}
+
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1;
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+function crc32(buf) {
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < buf.length; i++) c = CRC_TABLE[(c ^ buf[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+// A plain ZIP (stored, no compression: PNGs are compressed already).
+function makeZip(entries) {
+  const enc = new TextEncoder();
+  const d = new Date();
+  const time = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
+  const date = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  const parts = [], central = [];
+  let offset = 0;
+  for (const e of entries) {
+    const name = enc.encode(e.path), crc = crc32(e.data), size = e.data.length;
+    const local = new DataView(new ArrayBuffer(30));
+    local.setUint32(0, 0x04034b50, true); local.setUint16(4, 20, true); local.setUint16(6, 0x0800, true);
+    local.setUint16(8, 0, true); local.setUint16(10, time, true); local.setUint16(12, date, true);
+    local.setUint32(14, crc, true); local.setUint32(18, size, true); local.setUint32(22, size, true);
+    local.setUint16(26, name.length, true); local.setUint16(28, 0, true);
+    parts.push(new Uint8Array(local.buffer), name, e.data);
+    const head = new DataView(new ArrayBuffer(46));
+    head.setUint32(0, 0x02014b50, true); head.setUint16(4, 20, true); head.setUint16(6, 20, true);
+    head.setUint16(8, 0x0800, true); head.setUint16(10, 0, true); head.setUint16(12, time, true);
+    head.setUint16(14, date, true); head.setUint32(16, crc, true); head.setUint32(20, size, true);
+    head.setUint32(24, size, true); head.setUint16(28, name.length, true);
+    head.setUint32(42, offset, true);
+    central.push(new Uint8Array(head.buffer), name);
+    offset += 30 + name.length + size;
+  }
+  const centralSize = central.reduce((n, b) => n + b.length, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, entries.length, true); end.setUint16(10, entries.length, true);
+  end.setUint32(12, centralSize, true); end.setUint32(16, offset, true);
+  return new Blob([...parts, ...central, new Uint8Array(end.buffer)], { type: "application/zip" });
+}
+
+$("#download").addEventListener("click", async () => {
+  const { entries, when } = await packageEntries();
+  entries.push({ path: "README.txt", data: new TextEncoder().encode(
+    "Grey Town UI package, " + when + ".\r\nUnzip into ui/mockups/ in the Grey Town project.\r\n" +
+    "Each screen has its own folder; this delivery is in a folder named " + when + " inside it, with notes.md where there are notes.\r\n") });
+  const blob = makeZip(entries);
+  const a = el("a", { href: URL.createObjectURL(blob), download: "greytown-ui-" + when + ".zip" });
+  document.body.append(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  toast("Package downloaded. Send the .zip to the team.");
+});
+
+if ("showDirectoryPicker" in window) {
+  $("#save-dir").hidden = false;
+  $("#save-dir").addEventListener("click", async () => {
+    let root;
+    try { root = await window.showDirectoryPicker({ id: "greytown-mockups", mode: "readwrite" }); }
+    catch (e) { return; }
+    if (root.name !== "mockups" && !confirm("You picked the folder “" + root.name + "”. The team expects ui/mockups in the project. Save into “" + root.name + "” anyway?")) return;
+    const { entries } = await packageEntries();
+    try {
+      for (const e of entries) {
+        const segs = e.path.split("/");
+        let dir = root;
+        for (const seg of segs.slice(0, -1)) dir = await dir.getDirectoryHandle(seg, { create: true });
+        const fh = await dir.getFileHandle(segs[segs.length - 1], { create: true });
+        const w = await fh.createWritable();
+        await w.write(e.data);
+        await w.close();
+      }
+      toast(entries.length + " files saved into " + root.name);
+    } catch (e) {
+      toast("Could not save: " + (e && e.message ? e.message : e));
+    }
+  });
+}
+
+$("#clear").addEventListener("click", async () => {
+  if (!confirm("Remove every new file and note from this page? They are deleted from this browser.")) return;
+  for (const id of Object.keys(files)) for (const rec of files[id]) URL.revokeObjectURL(rec.url);
+  for (const id of Object.keys(files)) delete files[id];
+  for (const id of Object.keys(notes)) delete notes[id];
+  await tx("files", "readwrite", (st) => st.clear());
+  await tx("notes", "readwrite", (st) => st.clear());
+  for (const s of SCREENS) { renderFiles(s.id); $("textarea", document.getElementById("s-" + s.id)).value = ""; }
+  updateBar();
+});
+
+// ---- helpers ---------------------------------------------------------------------
+function titleOf(id) { return SCREENS.find((s) => s.id === id).title; }
+function formatSize(n) { return n > 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB"; }
+let toastTimer;
+function toast(text) {
+  const t = $("#toast");
+  t.textContent = text;
+  t.classList.add("on");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("on"), 2400);
+}
+
+(async () => {
+  db = await openDb();
+  await loadSaved();
+  buildFilters();
+  buildList();
+  updateBar();
+})();
+</script>
+</body>
+</html>
