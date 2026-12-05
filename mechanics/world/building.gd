@@ -93,10 +93,29 @@ const ROOF_LIFT := 1.5
 	set(v):
 		windows = v
 		_queue_rebuild()
+## Windows per floor on each side (0 = as many as fit).
+@export_range(0, 12) var window_columns := 0:
+	set(v):
+		window_columns = v
+		_queue_rebuild()
 ## Share of the windows that glow (picked from the building position, so it is stable).
+## Not used when lit_window_list has any entries.
 @export_range(0.0, 1.0) var lit_windows := 0.15:
 	set(v):
 		lit_windows = v
+		_queue_rebuild()
+## Exactly which windows glow, by number. Windows are numbered from 0: first the +Z
+## wall (the one facing the sea front), ground floor up, left to right; then the +X
+## wall the same way. Windows left out beside the door get no number.
+@export var lit_window_list: PackedInt32Array = PackedInt32Array():
+	set(v):
+		lit_window_list = v
+		_queue_rebuild()
+## Windows left out (a blank wall instead), by the same numbers. They keep their
+## number, so the others do not move.
+@export var skipped_window_list: PackedInt32Array = PackedInt32Array():
+	set(v):
+		skipped_window_list = v
 		_queue_rebuild()
 ## Scalloped baroque parapet on the +Z wall (the chapel).
 @export var scalloped_front := false:
@@ -130,6 +149,8 @@ var door_area: Area3D
 var _gen: Node3D
 var _pending := false
 var _rng := RandomNumberGenerator.new()
+# Number of the next window made (see lit_window_list).
+var _window_index := 0
 var _fade_materials := {}
 ## The door's meshes, so the door can be greyed out while it is not the lead.
 var _door_meshes: Array[MeshInstance3D] = []
@@ -352,6 +373,7 @@ func _build_greybox() -> void:
 	_box(front_walls, Vector3(w, h, WALL), Vector3(0, h / 2, d / 2 - WALL / 2), wall_material)
 	_add_trim()
 	_rng.seed = hash(Vector2(position.x, position.z))
+	_window_index = 0
 	if windows:
 		_add_windows(DoorSide.PLUS_Z)
 		_add_windows(DoorSide.PLUS_X)
@@ -366,7 +388,7 @@ func _build_greybox() -> void:
 func _add_windows(side: DoorSide) -> void:
 	var along := size.x if side == DoorSide.PLUS_Z else size.z
 	var floors := maxi(1, int(size.y / 2.6))
-	var count := maxi(1, int((along - 0.8) / 1.6))
+	var count := window_columns if window_columns > 0 else maxi(1, int((along - 0.8) / 1.6))
 	var spacing := along / float(count + 1)
 	# Ground-floor windows closer than this (centre to centre) to the door are left out.
 	var door_clear := (DOOR_WIDTH + WINDOW_WIDTH) / 2.0 + DOOR_WINDOW_GAP
@@ -378,8 +400,14 @@ func _add_windows(side: DoorSide) -> void:
 			var t := -along / 2.0 + spacing * (i + 1)
 			if f == 0 and side == door_side and absf(t - door_offset) < door_clear:
 				continue
-			var m: Material = LIT_WINDOW if _rng.randf() < lit_windows else window_material
-			_add_arched(side, t, y, WINDOW_WIDTH, 0.85, 0.06, m)
+			var lit := _rng.randf() < lit_windows
+			if not lit_window_list.is_empty():
+				lit = _window_index in lit_window_list
+			var skipped := _window_index in skipped_window_list
+			_window_index += 1
+			if skipped:
+				continue
+			_add_arched(side, t, y, WINDOW_WIDTH, 0.85, 0.06, LIT_WINDOW if lit else window_material)
 
 
 ## A plinth band at the base and a cornice band under the roof, on all four sides.
