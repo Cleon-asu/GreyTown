@@ -74,11 +74,12 @@ func set_restored(group: Group, on: bool, duration := 1.5) -> void:
 	create_tween().tween_method(_set_value.bind(group), float(_restore[group]), to, duration)
 
 
-## Lightens the grey: every color group comes back by `amount` (0..1).
-func lift(amount: float, duration := 1.5) -> void:
+## Lightens the grey: the given color groups (all four by default) come back by
+## `amount` (0..1). The others stay as they are.
+func lift(amount: float, duration := 1.5, groups: Array = GROUPS) -> void:
 	_finish_wave()
-	_set_colourful(GROUPS.all(func(g): return float(_restore[g]) + amount >= 1.0), duration)
-	for g in _restore.keys():
+	_set_colourful(GROUPS.all(func(g): return float(_restore[g]) + (amount if g in groups else 0.0) >= 1.0), duration)
+	for g in groups:
 		var to := minf(1.0, float(_restore[g]) + amount)
 		create_tween().tween_method(_set_value.bind(g), float(_restore[g]), to, duration)
 

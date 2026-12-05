@@ -730,11 +730,13 @@ func _is_paper_clue(clue_id: String) -> bool:
 	return kind in ["newspaper", "photo"] or clue_id in ["receipt", "flyer"]
 
 
-## Like or Report under the fake post. Reporting lightens the grey; the phone
-## then closes the case (posted), as a right post did.
+## Like or Report under the fake post. Reporting brings this case's color a little
+## way back (only that one: the others stay grey until their own case); the phone
+## then closes the case (posted), as a right post did, and the wave brings the rest.
 func _on_decided(choice: String) -> void:
-	if choice == "report":
-		ColorFX.lift(0.35, 2.0)
+	var group: int = GameState.phase_color()["group"]
+	if choice == "report" and group in ColorFX.GROUPS:
+		ColorFX.lift(0.35, 2.0, [group])
 
 
 ## The paper on the Town Hall wall shows the same front page as the clue
