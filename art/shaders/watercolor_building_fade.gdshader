@@ -12,7 +12,7 @@ void fragment() {
 	float debug;
 	vec3 shown = watercolor_color(UV, FRAGCOORD.xy, wc_world, wc_local, n_world, debug);
 	ALBEDO = shown * (1.0 - debug);
-	EMISSION = mix(shown * emission_strength, shown, debug);
+	EMISSION = mix(shown * emission_strength, shown, debug) + greyable_wave_rim(wc_world);
 	ROUGHNESS = roughness;
 	ALPHA = fade;
 }

@@ -14,6 +14,9 @@ signal leave_pressed
 
 const BAR_HEIGHT := 92.0
 
+const TITLE_FONT := preload("res://art/fonts/PlaywritePT.ttf")
+const WRITE_ON := preload("res://ui/story/write_on.gdshader")
+
 var _layer: Control
 var _bar_top: ColorRect
 var _bar_bottom: ColorRect
@@ -36,8 +39,7 @@ func _ready() -> void:
 func show_title() -> void:
 	var layer := _new_layer(0.12)
 	var col := _column(layer, Vector2(1200, 560), 26)
-	var title := UIStyle.label("GREY TOWN", 168, UIStyle.PAPER, true)
-	_outline(title, 22)
+	var title := _script_title("Greytown", 150)
 	col.add_child(title)
 	var tag := UIStyle.label(GameState.opening.get("tagline", "A chain of lies. One spy."), 38, UIStyle.PAPER, true)
 	_outline(tag, 12)
@@ -48,6 +50,15 @@ func show_title() -> void:
 	start.size_flags_horizontal = SIZE_SHRINK_CENTER
 	start.pressed.connect(_on_start)
 	col.add_child(start)
+	# The name writes itself from left to right, like a pen; then the line
+	# under it and the button come in.
+	tag.modulate.a = 0.0
+	start.modulate.a = 0.0
+	_write_on.call_deferred(title, 2.2)
+	var tw := create_tween()
+	tw.tween_interval(2.0)
+	tw.tween_property(tag, "modulate:a", 1.0, 0.5)
+	tw.tween_property(start, "modulate:a", 1.0, 0.4)
 	# Multiplayer (1v1) is hidden while the story changes: its button emitted
 	# multiplayer_pressed. See multiplayer_plan.md.
 
@@ -394,6 +405,37 @@ func _spacer(h: float) -> Control:
 	c.custom_minimum_size = Vector2(0, h)
 	c.mouse_filter = MOUSE_FILTER_IGNORE
 	return c
+
+
+## A title in the handwritten Playwrite PT, hidden until _write_on.
+func _script_title(text: String, size: int) -> Label:
+	var font := FontVariation.new()
+	font.base_font = TITLE_FONT
+	font.variation_opentype = {"wght": 400}
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_override("font", font)
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", UIStyle.PAPER)
+	_outline(l, 18)
+	var mat := ShaderMaterial.new()
+	mat.shader = WRITE_ON
+	mat.set_shader_parameter("reveal", -1000.0)
+	l.material = mat
+	return l
+
+
+## Wipes the title in from left to right with a soft pen edge.
+func _write_on(l: Label, duration: float) -> void:
+	var font := l.get_theme_font("font")
+	var size := l.get_theme_font_size("font_size")
+	var w := font.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var from := (l.size.x - w) / 2.0 - 40.0
+	var to := from + w + 80.0
+	var mat := l.material as ShaderMaterial
+	mat.set_shader_parameter("reveal", from)
+	var tw := l.create_tween()
+	tw.tween_method(func(x: float): mat.set_shader_parameter("reveal", x), from, to, duration) 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
 func _outline(l: Label, size: int) -> void:

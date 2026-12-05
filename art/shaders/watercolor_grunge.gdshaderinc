@@ -217,6 +217,8 @@ float wc_streaks(vec3 local, vec2 suv, float brush, vec3 n_world) {
 // The full look. `debug` is set to 1 when a debug view replaces the result.
 vec3 watercolor_color(vec2 uv, vec2 screen_pixel, vec3 world, vec3 local, vec3 n_world, out float debug) {
 	debug = 0.0;
+	// How much colour is back here (ColorFX groups and waves).
+	float restore = greyable_restore_at(world);
 	vec3 base = albedo.rgb * texture(albedo_texture, uv).rgb;
 
 	float var_n = wc_noise(world * variation_scale + noise_offset + 50.0);

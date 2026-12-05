@@ -207,7 +207,7 @@ func set_greyout(on: bool, alpha := 0.35) -> void:
 				continue
 			var grey := _fade_material(m.mesh.surface_get_material(i))
 			grey.set_shader_parameter("fade", alpha)
-			grey.set_shader_parameter("restore", 0.0)
+			grey.set_shader_parameter("force_grey", 1.0)
 			m.set_surface_override_material(i, grey)
 
 
@@ -246,8 +246,8 @@ func _fade_material(base: Material) -> ShaderMaterial:
 		var watercolor: bool = base is ShaderMaterial and base.shader == WATERCOLOR_SHADER
 		fade.shader = WATERCOLOR_FADE_SHADER if watercolor else FADE_SHADER
 		_fade_materials[base] = fade
-	# Full color unless the base says otherwise (set_greyout turns it down).
-	fade.set_shader_parameter("restore", 1.0)
+	# The surrounding-town view turns this on after the base settings are copied.
+	fade.set_shader_parameter("force_grey", 0.0)
 	if base is ShaderMaterial and base.shader:
 		# Copy every setting (colour state, grime, wobble) so the fade matches.
 		for u in base.shader.get_shader_uniform_list():
