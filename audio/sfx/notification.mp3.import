@@ -3,12 +3,12 @@
 importer="mp3"
 type="AudioStreamMP3"
 uid="uid://i4ftawciuiqq"
-path="res://.godot/imported/notification.mp3-dce60044f94759726644c61c8f8ef2cd.mp3str"
+path="res://.godot/imported/notification.mp3-fa8fea2255ec2dd693886cc51a9db186.mp3str"
 
 [deps]
 
-source_file="res://sounds/notification.mp3"
-dest_files=["res://.godot/imported/notification.mp3-dce60044f94759726644c61c8f8ef2cd.mp3str"]
+source_file="res://audio/sfx/notification.mp3"
+dest_files=["res://.godot/imported/notification.mp3-fa8fea2255ec2dd693886cc51a9db186.mp3str"]
 
 [params]
 

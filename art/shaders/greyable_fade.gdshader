@@ -3,7 +3,7 @@ render_mode diffuse_burley, specular_disabled;
 
 // Same look as greyable.gdshader but see-through, for the building cutaway.
 // Only used briefly as a surface override while a building opens or closes.
-#include "res://shaders/greyable.gdshaderinc"
+#include "res://art/shaders/greyable.gdshaderinc"
 
 uniform float fade : hint_range(0.0, 1.0) = 1.0;
 

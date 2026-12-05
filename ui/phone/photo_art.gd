@@ -1,6 +1,6 @@
 class_name PhotoArt
 extends Control
-## A photo on the spy's phone. Shows res://images/<art>.png when that file
+## A photo on the spy's phone. Shows res://content/photos/<art>.png when that file
 ## exists; until then it draws a placeholder of the marina ("marina_real", or
 ## "shark_fake" with the AI shark and its tells). With inspect on, a magnifier
 ## lens follows the pointer and odd details (spots) light up inside it;
@@ -8,7 +8,7 @@ extends Control
 
 signal spot_picked(index: int)
 
-const LENS_SHADER := preload("res://shaders/magnifier_lens.gdshader")
+const LENS_SHADER := preload("res://art/shaders/magnifier_lens.gdshader")
 ## Lens radius, as a fraction of the photo's height.
 const LENS_RADIUS := 0.2
 
@@ -28,7 +28,7 @@ func setup(art_id: String, spot_list := [], can_inspect := false) -> void:
 	art = art_id
 	spots = spot_list
 	inspect = can_inspect
-	var path := "res://images/%s.png" % art
+	var path := "res://content/photos/%s.png" % art
 	_tex = load(path) as Texture2D if ResourceLoader.exists(path) else null
 	mouse_filter = MOUSE_FILTER_STOP if inspect else MOUSE_FILTER_IGNORE
 	if inspect:

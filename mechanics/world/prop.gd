@@ -15,7 +15,7 @@ enum Shape { BOX, CYLINDER, SPHERE }
 	set(v):
 		shape = v
 		_queue_rebuild()
-@export var material: Material = preload("res://materials/m_wood.tres"):
+@export var material: Material = preload("res://art/materials/m_wood.tres"):
 	set(v):
 		material = v
 		_queue_rebuild()

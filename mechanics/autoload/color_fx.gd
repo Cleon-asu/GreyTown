@@ -1,11 +1,11 @@
 extends Node
-## Grey to color. Every material in res://materials uses greyable.gdshader with a
+## Grey to color. Every material in res://art/materials uses greyable.gdshader with a
 ## color_group; this autoload sets each one's `restore` (0 grey, 1 full color).
 ## Neutral surfaces (white walls, paving) follow the average of the four colors.
 
 enum Group { NEUTRAL, BLUE, YELLOW, GREEN, RED, ALWAYS }
 
-const MATERIAL_DIR := "res://materials/"
+const MATERIAL_DIR := "res://art/materials/"
 
 var _materials: Array[ShaderMaterial] = []
 var _restore := {Group.BLUE: 0.0, Group.YELLOW: 0.0, Group.GREEN: 0.0, Group.RED: 0.0}
@@ -16,7 +16,7 @@ func _ready() -> void:
 	_apply()
 
 
-## Adds a material created outside res://materials (for example by a model import).
+## Adds a material created outside res://art/materials (for example by a model import).
 func register(mat: ShaderMaterial) -> void:
 	if mat and not _materials.has(mat):
 		_materials.append(mat)

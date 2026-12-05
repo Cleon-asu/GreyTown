@@ -2,7 +2,7 @@ class_name LeadMarker
 extends Node3D
 ## The next lead: a coral pin floating over a building and a ring at its door.
 
-const MAT := preload("res://materials/m_marker.tres")
+const MAT := preload("res://art/materials/m_marker.tres")
 
 var _pin: Node3D
 var _ring: MeshInstance3D

@@ -3,12 +3,12 @@
 importer="mp3"
 type="AudioStreamMP3"
 uid="uid://bnpxe65hqq7dn"
-path="res://.godot/imported/transition.mp3-060ad63534b7ea404700c5e0f3e980aa.mp3str"
+path="res://.godot/imported/transition.mp3-3038bb08545c3ef96afad6a819f3054c.mp3str"
 
 [deps]
 
-source_file="res://sounds/transition.mp3"
-dest_files=["res://.godot/imported/transition.mp3-060ad63534b7ea404700c5e0f3e980aa.mp3str"]
+source_file="res://audio/sfx/transition.mp3"
+dest_files=["res://.godot/imported/transition.mp3-3038bb08545c3ef96afad6a819f3054c.mp3str"]
 
 [params]
 

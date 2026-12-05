@@ -49,7 +49,7 @@ Status legend: `todo` · `in progress` · `done` · `blocked (why)`
 
 Because 3D models (`.glb`), props, interiors and case files will keep changing on `main`, multiplayer follows five strict rules:
 
-1. **No scene or data forks.** Multiplayer runs directly on `island.tscn`, `interiors/*.tscn`, `materials/`, `ColorFX`, `GameState`, and `data/cases/phase*.json`. Never create `island_mp.tscn` or duplicate interiors.
+1. **No scene or data forks.** Multiplayer runs directly on `island.tscn`, `interiors/*.tscn`, `art/materials/`, `ColorFX`, `GameState`, and `content/cases/phase*.json`. Never create `island_mp.tscn` or duplicate interiors.
 2. **Program against stable contracts, never grey-box internals.**
    - *Buildings:* only call `building_id`, `get_door_point()`, `get_focus_point()`, `get_focus_zoom()`, `set_cutaway()`, `set_ghost()`. Never reference grey-box child meshes—when `Model` `.glb` nodes arrive, multiplayer works unchanged.
    - *Clues:* read active spots from the `"hidden_spots"` group (`scrap_id`, `phase`, `global_position`) and `GameState`. Never hardcode room coordinates or scrap IDs in multiplayer code.
@@ -57,7 +57,7 @@ Because 3D models (`.glb`), props, interiors and case files will keep changing o
    - *Visuals:* reuse `ColorFX`, `island.set_alert()`, `island.set_crowd_mode()`, and `UIStyle` so both modes share one look and feel.
 3. **Solo mode is a strict no-op path.** Every hook in existing scripts checks `Net.in_match`. When `false`, zero multiplayer logic runs and zero multiplayer UI is shown.
 4. **Transport survives scene reloads.** `TubeClient` lives inside the `Net` autoload, not inside `main.tscn`, so `get_tree().reload_current_scene()` on rematch keeps both players connected.
-5. **Keep it small and data-driven.** Only 4 Vex abilities, ~10 explicit RPCs, and Vex's fake-clue text lives in `data/multiplayer/vex_decoys.json` (same pattern as `data/cases/`).
+5. **Keep it small and data-driven.** Only 4 Vex abilities, ~10 explicit RPCs, and Vex's fake-clue text lives in `content/multiplayer/vex_decoys.json` (same pattern as `content/cases/`).
 
 ---
 
@@ -123,19 +123,20 @@ Vex has a **Spin** resource (**0–100**, starts at **50**, regenerates **8/s**;
 
 ```
 res://
-  resources/
-    tube_context.tres                 TubeContext: 15-char app_id, readable code charset, WSS trackers, STUN
-  data/multiplayer/
+  content/multiplayer/
     vex_decoys.json                   Phase-themed fake scraps for Fake Drop + bot spam lines for Bot Flood
-  scripts/
-    autoload/net.gd                   Autoload "Net": owns TubeClient, TURN fetch, Host/Join/Leave, role state
-    multiplayer/match_director.gd     Child of Main (dormant in Solo): Panic, Spin, pings, 4 abilities, RPCs
-  scenes/ui/
+  mechanics/autoload/
+    net.gd                            Autoload "Net": owns TubeClient, TURN fetch, Host/Join/Leave, role state
+  mechanics/multiplayer/
+    tube_context.tres                 TubeContext: 15-char app_id, readable code charset, WSS trackers, STUN
+    match_director.gd                 Child of Main (dormant in Solo): Panic, Spin, pings, 4 abilities, RPCs
+    dev_bot.gd                        Debug only ("--mp-bot"): plays this player's side so one person can test both
+  ui/multiplayer/
     lobby.gd                          Host/Join room code overlay, role swap, Quick/Full toggle, status/errors
     vex_hud.gd                        Vex HUD: Panic & Spin bars, 4 ability slots, Peek Inside toggle, ping badge
+    board.gd                          The evidence board (multiplayer only since the new story)
+  ui/common/
     meter.gd                          Labeled bar used for Panic (both players) and Spin (Vex)
-  scripts/multiplayer/
-    dev_bot.gd                        Debug only ("--mp-bot"): plays this player's side so one person can test both
 ```
 
 ### Minimal hooks in existing files
@@ -143,16 +144,16 @@ res://
 | Existing file | Change (all guarded by `Net.in_match`) | Impact on Solo |
 |---|---|---|
 | `project.godot` | Enable `addons/tube/plugin.cfg`; add `Net` autoload | None |
-| `scenes/main.tscn` | Add `MatchDirector` (child of Main), `UI/VexHud` and `UI/Lobby` (both hidden) | None |
-| `scenes/actors/npc.gd` | Add `surge(point, seconds)`: run to the point, then walk back | Never called in Solo |
-| `scenes/actors/spy.tscn` | `path_desired_distance` 0.5 → 1.0 (fixes the spy stalling on the beach; a Solo bug too) | Fix applies to both |
-| `.gitignore` | `addons/*` + `!addons/tube/` so teammates receive Tube (`godot_ai` and `webrtc_native` stay ignored) | None |
-| `scenes/ui/story.gd` | Add `"Multiplayer (1v1)"` button on title; add Vex-win front page & rematch buttons | One extra button on title |
-| `scenes/main.gd` | ~5 narrow hooks: route Vex camera/clicks to `MatchDirector`; check building Curfew in `_use_door()`; include Vex decoys in `_update_magnifier()` & Jammer beacons in `_click()`; notify `MatchDirector` on pings/pickups/door/solve; fast start & fast case advance | Zero behavior change |
-| `scripts/autoload/game_state.gd` | Add `add_runtime_scrap(data)`, `remove_runtime_scrap(id)`, `is_fake(id)`, `board_scraps()`, `found_count()` (runtime scraps cleared in `reset()` / `start_phase()`); `try_link` returns `"fake"` with the decoy's tell | Zero behavior change |
-| `scenes/ui/board.gd` | In multiplayer only: add **Flag Fake** button/right-click on cards + render Bot Flood spam overlays | Hidden in Solo |
-| `scenes/ui/hud.gd` | Add compact top Panic bar (shown only when `Net.in_match`) | Hidden in Solo |
-| `shaders/magnifier_lens.gdshader` | Add `uniform float jam = 0.0;` (static grain & lens shrink when `> 0`) | `0.0` default = no-op |
+| `mechanics/main.tscn` | Add `MatchDirector` (child of Main), `UI/VexHud` and `UI/Lobby` (both hidden) | None |
+| `mechanics/actors/npc.gd` | Add `surge(point, seconds)`: run to the point, then walk back | Never called in Solo |
+| `mechanics/actors/spy.tscn` | `path_desired_distance` 0.5 → 1.0 (fixes the spy stalling on the beach; a Solo bug too) | Fix applies to both |
+| `.gitignore` | `addons/*` + `!addons/tube/` so teammates receive Tube. Since the team folders: `webrtc_native` is committed too (desktop libraries only); `godot_ai` stays ignored | None |
+| `ui/story/story.gd` | Add `"Multiplayer (1v1)"` button on title; add Vex-win front page & rematch buttons | One extra button on title |
+| `mechanics/main.gd` | ~5 narrow hooks: route Vex camera/clicks to `MatchDirector`; check building Curfew in `_use_door()`; include Vex decoys in `_update_magnifier()` & Jammer beacons in `_click()`; notify `MatchDirector` on pings/pickups/door/solve; fast start & fast case advance | Zero behavior change |
+| `mechanics/autoload/game_state.gd` | Add `add_runtime_scrap(data)`, `remove_runtime_scrap(id)`, `is_fake(id)`, `board_scraps()`, `found_count()` (runtime scraps cleared in `reset()` / `start_phase()`); `try_link` returns `"fake"` with the decoy's tell | Zero behavior change |
+| `ui/multiplayer/board.gd` | In multiplayer only: add **Flag Fake** button/right-click on cards + render Bot Flood spam overlays | Hidden in Solo |
+| `ui/hud/hud.gd` | Add compact top Panic bar (shown only when `Net.in_match`) | Hidden in Solo |
+| `art/shaders/magnifier_lens.gdshader` | Add `uniform float jam = 0.0;` (static grain & lens shrink when `> 0`) | `0.0` default = no-op |
 
 ### RPC contract (host-authoritative, 9 RPCs, all in `Net`)
 
@@ -183,7 +184,7 @@ All gameplay rules are validated on **Peer 1 (Host)** so state can never diverge
   `ABCDEFGHJKLMNPQRSTUVWXYZ23456789` (uppercase + digits, excluding `0/O/1/I`). Auto-uppercase input on Join.
 - **Multiple trackers:** Configure several `wss://` trackers from `addons/tube/README.md` (`tracker.androodev.com`, `tracker.openwebtorrent.com`, `tracker.files.fm:7073/announce`, `tracker.btorrent.xyz`, `tracker.ghostchu-services.top:443/announce`) so a single offline tracker does not block sessions.
 - **STUN + TURN fallback:** Configure Google & Cloudflare STUN servers, plus fetch ephemeral TURN credentials on session start (e.g., via `https://api.androodev.com/turn` as documented in `addons/tube/README.md`, with graceful fallback if unavailable) so players behind symmetric NAT or venue/campus Wi-Fi can still connect.
-- **Web export checklist:** When creating the Web preset (M9 in `plan.md`), set **Filters to export non-resource files** to include both `data/cases/*.json` and `data/multiplayer/*.json`.
+- **Web export checklist:** When creating the Web preset (M9 in `docs/plan.md`), set **Filters to export non-resource files** to include both `content/cases/*.json` and `content/multiplayer/*.json`.
 
 ### Local multiplayer & dev testing
 
@@ -223,11 +224,11 @@ Typical run: start a second instance with the Godot console exe, `--path <projec
 
 ## 7. Implementation order
 
-1. **MP0 (15–30 min):** Enable `tube`, create `resources/tube_context.tres`, verify `webrtc-native` (or browser build) with a tiny Host/Join + ping RPC test in Godot 4.7.2. Catch any engine/WebRTC compatibility issues *before* building gameplay.
-2. **MP1:** Build `scripts/autoload/net.gd` and `scenes/ui/lobby.gd`; wire the `"Multiplayer (1v1)"` button on `story.gd`.
-3. **MP2:** Build `scripts/multiplayer/match_director.gd` and `scenes/ui/vex_hud.gd` (shell: Panic bar, Spin bar, Vex free-pan camera + Peek Inside, fast-paced Spy flow, end screens & Rematch).
+1. **MP0 (15–30 min):** Enable `tube`, create `mechanics/multiplayer/tube_context.tres`, verify `webrtc-native` (or browser build) with a tiny Host/Join + ping RPC test in Godot 4.7.2. Catch any engine/WebRTC compatibility issues *before* building gameplay.
+2. **MP1:** Build `mechanics/autoload/net.gd` and `ui/multiplayer/lobby.gd`; wire the `"Multiplayer (1v1)"` button on `story.gd`.
+3. **MP2:** Build `mechanics/multiplayer/match_director.gd` and `ui/multiplayer/vex_hud.gd` (shell: Panic bar, Spin bar, Vex free-pan camera + Peek Inside, fast-paced Spy flow, end screens & Rematch).
 4. **MP3:** Add Spy stealth + 3s Signal Pings (magnifier, pickup, door). Playtest the core tension even before spells!
-5. **MP4:** Add `data/multiplayer/vex_decoys.json`, **Fake Drop** + Board **Flag Fake**, and **Signal Jam** + `magnifier_lens.gdshader` `jam` effect.
+5. **MP4:** Add `content/multiplayer/vex_decoys.json`, **Fake Drop** + Board **Flag Fake**, and **Signal Jam** + `magnifier_lens.gdshader` `jam` effect.
 6. **MP5:** Add **Curfew / Crowd Surge** and **Bot Flood** (Board spam pop-ups).
 7. **MP6:** Export Web build to itch.io, test across two machines/networks, and verify Solo mode plays identically from Title to Finale.
 8. **MP7:** Playtest balance (Panic creep, Spin regen, cooldowns, Quick match length) and add audio/visual polish.
@@ -251,7 +252,7 @@ Still open (using sensible defaults until changed):
 ## 9. Log
 
 - **2026-12-05:** Plan created on `feature/multiplayer`. Chosen mode: fast-paced asymmetric 1v1 cat-and-mouse (**The Spy vs. Minister Vex**) using `addons/tube`, aligned with `main` via zero-fork architecture and guarded hooks.
-- **2026-12-05:** Confirmed decisions: un-ignore `addons/tube/` in `.gitignore`, test via Web export template (two browser tabs), Quick mode = 2 random phases from 1–4. Started MP0: enabled Tube in `project.godot`, created `resources/tube_context.tres` (5 WSS trackers + Google/Cloudflare STUN + unambiguous 5-char room code charset), verified clean load in Godot 4.7.2. Web export templates still need to be installed in Godot (`Editor > Manage Export Templates`) for two-tab WebRTC testing.
-- **2026-12-05:** MP0 to MP5 done. Built `Net` (Tube + debug ENet room), the Lobby, `MatchDirector`, the Vex HUD, Signal Pings, all four abilities, Flag Fake and bot cards on the Board, the jam static in the lens, end screens with Rematch / Swap roles / Leave room. Tested with two instances on one PC: a real Tube room over `webrtc_native`, the `LOCAL` ENet room through the Lobby, both roles (Vex by hand and by bot, Spy by bot), every ability by key and by click, Peek Inside with the spy in the café, a Spy win (2 cases in 0:39) and a Vex win, Swap roles & rematch, Leave room, and killing the host mid-match. Solo regression: no Panic bar, no Flag buttons, "Scraps 1 / 4". No errors in the game log. Fixed along the way: the spy stalling on the beach (`path_desired_distance` 1.0, a Solo bug too). Next: MP6 needs the web export templates, a Web preset (with `data/cases/*.json` and `data/multiplayer/*.json` in the non-resource filter) and a TURN fetch.
-- **2026-12-05:** The Spy's magnifier now opens the first-person close-up (see `plan.md`). It is local to the Spy's screen: Signal Pings, the jam (smaller lens with static) and Vex's view work as before. Checked in a bot match.
+- **2026-12-05:** Confirmed decisions: un-ignore `addons/tube/` in `.gitignore`, test via Web export template (two browser tabs), Quick mode = 2 random phases from 1–4. Started MP0: enabled Tube in `project.godot`, created `mechanics/multiplayer/tube_context.tres` (5 WSS trackers + Google/Cloudflare STUN + unambiguous 5-char room code charset), verified clean load in Godot 4.7.2. Web export templates still need to be installed in Godot (`Editor > Manage Export Templates`) for two-tab WebRTC testing.
+- **2026-12-05:** MP0 to MP5 done. Built `Net` (Tube + debug ENet room), the Lobby, `MatchDirector`, the Vex HUD, Signal Pings, all four abilities, Flag Fake and bot cards on the Board, the jam static in the lens, end screens with Rematch / Swap roles / Leave room. Tested with two instances on one PC: a real Tube room over `webrtc_native`, the `LOCAL` ENet room through the Lobby, both roles (Vex by hand and by bot, Spy by bot), every ability by key and by click, Peek Inside with the spy in the café, a Spy win (2 cases in 0:39) and a Vex win, Swap roles & rematch, Leave room, and killing the host mid-match. Solo regression: no Panic bar, no Flag buttons, "Scraps 1 / 4". No errors in the game log. Fixed along the way: the spy stalling on the beach (`path_desired_distance` 1.0, a Solo bug too). Next: MP6 needs the web export templates, a Web preset (with `content/cases/*.json` and `content/multiplayer/*.json` in the non-resource filter) and a TURN fetch.
+- **2026-12-05:** The Spy's magnifier now opens the first-person close-up (see `docs/plan.md`). It is local to the Spy's screen: Signal Pings, the jam (smaller lens with static) and Vex's view work as before. Checked in a bot match.
 - **2026-12-05:** Solo moved to a new story (see the S1 entry in [plan.md](plan.md)). **Multiplayer is hidden:** the title has no Multiplayer button (`story.gd` keeps the `multiplayer_pressed` signal and `main.gd` its hooks, so it still compiles and runs). It is not adapted yet (MP8): the board needs `links` that the new cases no longer have, the Spy uses the board, not the phone, Vex's decoys (`vex_decoys.json`) are about the old flood story, and some old spots (the alert phone, the crowd footage, the Town Hall and hotel rooms) are gone. The multiplayer scripts still load with the main scene without errors; a match was not run.

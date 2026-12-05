@@ -1,6 +1,6 @@
 extends Node
 ## The story's progress: which case is open and which clues ("scraps") are
-## found. Case content lives in res://data/cases/phaseN.json, the calm walk and
+## found. Case content lives in res://content/cases/phaseN.json, the calm walk and
 ## the first alert in opening.json. Links are only used by multiplayer's board.
 
 signal phase_started(phase: int)
@@ -10,8 +10,8 @@ signal case_solved(phase: int)
 const LAST_CASE := 4
 ## After the last case: take the evidence to the newspaper.
 const FINALE := 5
-const CASE_PATH := "res://data/cases/phase%d.json"
-const OPENING_PATH := "res://data/cases/opening.json"
+const CASE_PATH := "res://content/cases/phase%d.json"
+const OPENING_PATH := "res://content/cases/opening.json"
 const FINALE_BUILDING := "newspaper"
 const FINALE_LEAD := "The trail ends at Minister Vex. Take the evidence to The Daily Tide."
 

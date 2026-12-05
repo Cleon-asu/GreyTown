@@ -1,11 +1,11 @@
 [gd_scene load_steps=14 format=3]
 
-[ext_resource type="Script" path="res://scenes/actors/spy.gd" id="1_script"]
-[ext_resource type="Material" path="res://materials/m_spy_coat.tres" id="2_coat"]
-[ext_resource type="Material" path="res://materials/m_spy_legs.tres" id="3_legs"]
-[ext_resource type="Material" path="res://materials/m_spy_scarf.tres" id="4_scarf"]
-[ext_resource type="Material" path="res://materials/m_spy_skin.tres" id="5_skin"]
-[ext_resource type="Material" path="res://materials/m_spy_hat.tres" id="6_hat"]
+[ext_resource type="Script" path="res://mechanics/actors/spy.gd" id="1_script"]
+[ext_resource type="Material" path="res://art/materials/m_spy_coat.tres" id="2_coat"]
+[ext_resource type="Material" path="res://art/materials/m_spy_legs.tres" id="3_legs"]
+[ext_resource type="Material" path="res://art/materials/m_spy_scarf.tres" id="4_scarf"]
+[ext_resource type="Material" path="res://art/materials/m_spy_skin.tres" id="5_skin"]
+[ext_resource type="Material" path="res://art/materials/m_spy_hat.tres" id="6_hat"]
 
 [sub_resource type="CapsuleMesh" id="Leg"]
 material = ExtResource("3_legs")

@@ -7,12 +7,12 @@ extends Node3D
 enum Mode { CALM, PHONES, PANIC }
 
 const LAYER_INTERACT := 1 << 3
-const SKIN := preload("res://materials/m_npc_skin.tres")
-const LEGS := preload("res://materials/m_npc_legs.tres")
-const HAIR := preload("res://materials/m_npc_hair.tres")
-const PHONE := preload("res://materials/m_phone.tres")
+const SKIN := preload("res://art/materials/m_npc_skin.tres")
+const LEGS := preload("res://art/materials/m_npc_legs.tres")
+const HAIR := preload("res://art/materials/m_npc_hair.tres")
+const PHONE := preload("res://art/materials/m_phone.tres")
 
-@export var coat_material: Material = preload("res://materials/m_npc_red.tres")
+@export var coat_material: Material = preload("res://art/materials/m_npc_red.tres")
 ## The far end of this person's walk, relative to where they stand.
 @export var walk_offset := Vector3(6, 0, 0)
 ## Stands and films instead of running.

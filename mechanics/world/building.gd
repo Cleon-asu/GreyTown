@@ -19,7 +19,7 @@ const WALL := 0.2
 const LAYER_BUILDING := 1 << 1
 const LAYER_INTERACT := 1 << 3
 const MODEL_NODE := "Model"
-const FADE_SHADER := preload("res://shaders/greyable_fade.gdshader")
+const FADE_SHADER := preload("res://art/shaders/greyable_fade.gdshader")
 const FADE_PARAMS := ["albedo", "albedo_texture", "color_group", "restore", "roughness",
 	"emission_strength", "grey_tint"]
 ## How far the roof lifts while the building opens.
@@ -67,19 +67,19 @@ const ROOF_LIFT := 1.5
 		_queue_rebuild()
 
 @export_group("Materials")
-@export var wall_material: Material = preload("res://materials/m_wall_white.tres"):
+@export var wall_material: Material = preload("res://art/materials/m_wall_white.tres"):
 	set(v):
 		wall_material = v
 		_queue_rebuild()
-@export var roof_material: Material = preload("res://materials/m_roof_terracotta.tres"):
+@export var roof_material: Material = preload("res://art/materials/m_roof_terracotta.tres"):
 	set(v):
 		roof_material = v
 		_queue_rebuild()
-@export var window_material: Material = preload("res://materials/m_window.tres"):
+@export var window_material: Material = preload("res://art/materials/m_window.tres"):
 	set(v):
 		window_material = v
 		_queue_rebuild()
-@export var door_material: Material = preload("res://materials/m_door.tres"):
+@export var door_material: Material = preload("res://art/materials/m_door.tres"):
 	set(v):
 		door_material = v
 		_queue_rebuild()

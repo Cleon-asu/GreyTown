@@ -20,7 +20,7 @@ signal match_over(winner: String, stats: Dictionary)
 
 enum Role { SPY, VEX }
 
-const CONTEXT := preload("res://resources/tube_context.tres")
+const CONTEXT := preload("res://mechanics/multiplayer/tube_context.tres")
 const QUICK_PHASES := 2
 ## Debug builds only: the room code LOCAL uses ENet on this computer, for
 ## testing two instances without WebRTC.

@@ -1,6 +1,6 @@
 # Grey Town: game plan and status
 
-**Last updated:** 2026-12-05 (new story: the shark scare, the phone, the playable opening)
+**Last updated:** 2026-12-05 (team folders: the project split by who works on it)
 **Engine:** Godot 4.7.2, GDScript, GL Compatibility renderer
 **Target:** web build on itch.io, played in a desktop browser
 **Multiplayer:** 1v1 mode (The Spy vs. Minister Vex), tracked in [multiplayer_plan.md](multiplayer_plan.md). Hidden for now: its button is off the title until it is adapted to the new story.
@@ -28,6 +28,7 @@ Status legend: `todo` · `in progress` · `done` · `blocked (why)`
 | ART | Swap the grey-box buildings for the real 3D models | blocked (models not delivered yet) |
 | MP | Multiplayer 1v1 (see [multiplayer_plan.md](multiplayer_plan.md)) | hidden (MP0 to MP5 done; needs adapting to the new cases and the phone) |
 | S1 | New story: playable opening at the marina, shark alert, the spy's phone, four new cases, House No. 7 and the computer centre | **done** |
+| T1 | Team folders: mechanics, ui, world, models, art, content, audio, docs; a team guide (`README.md`) and a note per folder | **done** |
 
 ---
 
@@ -49,7 +50,7 @@ Status legend: `todo` · `in progress` · `done` · `blocked (why)`
 | 2026-12-05 | **The opening is playable.** No cutscene, no skip: after Start the spy walks the marina on a calm evening, in full color, with no lead and no magnifier. After 16 s, or 10 m of walking, the shark alert fires on every phone, the crowd panics, the colors drain, and a passer-by drops a phone next to the spy. The magnifier comes with the first case. |
 | 2026-12-05 | **Phase 1 is a text alert** from the lookalike `@CascaisTownHal1`. Phase 2 is the same scare with AI "photo proof" (a shark with fingers). The fake account's location leads to House No. 7. |
 | 2026-12-05 | **The buildings change roles.** The Town Hall stays closed, with a notice by its door. The café is House No. 7 (case 2). The laundromat is the computer centre (cases 3 and 4). The old hotel is closed for the season. The finale stays at The Daily Tide. |
-| 2026-12-05 | The title stays **Grey Town**; the story text calls the town Cascais. Skills, habits, NPC lines and tip cards are short and in English, in the case files. Photos are drawn in game until real images go in `res://images/<art>.png`. |
+| 2026-12-05 | The title stays **Grey Town**; the story text calls the town Cascais. Skills, habits, NPC lines and tip cards are short and in English, in the case files. Photos are drawn in game until real images go in `res://content/photos/<art>.png`. |
 | 2026-12-05 | Mission placement as in section 4 (question 1). |
 | 2026-12-05 | The player is the storyboard spy: teal coat, coral scarf, dark hat (question 2). |
 | 2026-12-05 | The target art style is the render (third reference image): white walls, terracotta and blue roofs, a forested hill, a sandy beach (question 3). |
@@ -62,6 +63,9 @@ Status legend: `todo` · `in progress` · `done` · `blocked (why)`
 | 2026-12-05 | The magnifier is held with Space or the right mouse button, or switched on and off with the HUD button. Clues show only inside the lens. Clicking a clue walks the spy to it and collects it. |
 | 2026-12-05 | Clicking anywhere on a building the spy may enter takes the spy to its door and inside. Clicking near its door does the same. |
 | 2026-12-05 | After a case: tip card, the spy steps out, the camera pulls back, the color fades in over the island, then the camera shows the next lead. |
+| 2026-12-05 | **Folders by team** (section 7): `mechanics/` code, `ui/` screens and the designer's mockups, `world/` the island and rooms, `models/` the .glb files, `art/` materials, shaders and textures, `content/` case text and phone photos, `audio/`, `docs/`. The team guide is the root `README.md`. |
+| 2026-12-05 | **The UI stays built in code.** The designer draws PNG mockups (`ui/mockups/`, 1920×1080); a programmer builds them in the screen's folder. |
+| 2026-12-05 | **Addons in the repo:** `tube` and `webrtc_native` (Windows, Linux and macOS libraries only; the web build uses the browser's WebRTC). `godot_ai` stays out of the repo (question 13): teammates see a harmless missing-plugin and missing-autoload error, and must not commit the removal of its lines from `project.godot` (README, Getting started). |
 
 **Assumed until you say otherwise:**
 
@@ -75,9 +79,9 @@ Status legend: `todo` · `in progress` · `done` · `blocked (why)`
 ## 3. Godot setup
 
 - **godot-ai MCP: active.** Server and plugin 4.4.2, connected to the editor session `great-town` (Godot 4.7.2-stable, official build).
-- **Project settings (done):** main scene `res://scenes/main.tscn`, autoload `ColorFX`, base resolution 1920×1080 (a 1280×720 window when run from the editor), 2× MSAA, GL Compatibility renderer (the right one for web).
+- **Project settings (done):** main scene `res://mechanics/main.tscn`, autoload `ColorFX`, base resolution 1920×1080 (a 1280×720 window when run from the editor), 2× MSAA, GL Compatibility renderer (the right one for web).
 - **Missing: web export templates.** None are installed for 4.7.2. In the editor: Editor > Manage Export Templates > Download and Install. Then add a Web export preset (Project > Export).
-- **Risk: the `addons/` folder is in `.gitignore`**, but `project.godot` enables the godot_ai plugin and its `_mcp_game_helper` autoload. A teammate who clones the repo gets a missing-autoload error. Either commit the addon or have every developer install it (question 13). Leave the helper autoload out of the release web build.
+- **Addons:** `tube` and `webrtc_native` are committed, so a clone runs multiplayer. **`godot_ai` stays out of the repo (decided)**, but `project.godot` enables it and its `_mcp_game_helper` autoload, and the plugin writes that autoload back every time the editor starts with it. A teammate who clones the repo gets a missing-plugin and missing-autoload error; it is harmless and the README says to ignore it. Teammates must not commit a `project.godot` that drops those lines. If one slips through, the godot-ai MCP stops connecting after a pull: turn the plugin back on in Project > Project Settings > Plugins. Its export plugin leaves the helper autoload out of exported builds.
 - **Web export settings to use:** Thread Support off (no SharedArrayBuffer needed), itch.io embed at 1280×720 with a fullscreen button.
 
 ---
@@ -142,16 +146,16 @@ The spy and UI markers are always in color.
 
 | Scene | Shows | Status |
 |---|---|---|
-| Main (`scenes/main.tscn` + `main.gd`) | Island, interiors, UI layer; runs the whole flow | done |
-| Island (`scenes/island/island.tscn`) | Grey-box island, spy, camera, click marker, lead marker, siren, crowd of 5, outdoor clues | done |
-| Title (`ui/story.gd`) | "GREY TOWN" over the island in color | done |
-| Opening (`main.gd` + `ui/story.gd`) | Playable: the calm walk at the marina, the shark alert card, panic, colors drain, the dropped phone | done |
-| Interiors (`scenes/interiors/`) | House No. 7 (`cafe.tscn`) and the computer centre (`laundromat.tscn`): dollhouse rooms with furniture and clues. `townhall.tscn` and `hotel.tscn` are unused for now | done (grey box) |
-| HUD (`ui/hud.gd`) | Alert badge, lead, clue counter, messages, phone and magnifier buttons, place name and Leave | done |
-| Phone (`ui/phone.gd`, `ui/photo_art.gd`) | Case file, one page per clue, photos to search with a lens, the reply to post | done |
-| Board (`ui/board.gd`) | Multiplayer only: scrap cards, locked lines, wrong links bounce with their reason | done |
-| Tip card (`ui/tip_card.gd`) | The skill, one habit, "<Color> returns" | done |
-| Finale (`main.gd` + `ui/story.gd`) | The Daily Tide front page, the town in full color, four skill badges, Play again | done |
+| Main (`mechanics/main.tscn` + `main.gd`) | Island, interiors, UI layer; runs the whole flow | done |
+| Island (`world/island.tscn`) | Grey-box island, spy, camera, click marker, lead marker, siren, crowd of 5, outdoor clues | done |
+| Title (`ui/story/story.gd`) | "GREY TOWN" over the island in color | done |
+| Opening (`main.gd` + `ui/story/story.gd`) | Playable: the calm walk at the marina, the shark alert card, panic, colors drain, the dropped phone | done |
+| Interiors (`world/interiors/`) | House No. 7 (`house_no7.tscn`) and the computer centre (`computer_centre.tscn`): dollhouse rooms with furniture and clues. `townhall.tscn` and `hotel.tscn` are unused for now | done (grey box) |
+| HUD (`ui/hud/hud.gd`) | Alert badge, lead, clue counter, messages, phone and magnifier buttons, place name and Leave | done |
+| Phone (`ui/phone/phone.gd`, `ui/phone/photo_art.gd`) | Case file, one page per clue, photos to search with a lens, the reply to post | done |
+| Board (`ui/multiplayer/board.gd`) | Multiplayer only: scrap cards, locked lines, wrong links bounce with their reason | done |
+| Tip card (`ui/tip_card/tip_card.gd`) | The skill, one habit, "<Color> returns" | done |
+| Finale (`main.gd` + `ui/story/story.gd`) | The Daily Tide front page, the town in full color, four skill badges, Play again | done |
 
 ---
 
@@ -159,34 +163,39 @@ The spy and UI markers are always in color.
 
 ### Folders
 
+Split by who works on it; the team guide (root `README.md`) says who edits what and how to avoid merge conflicts. Each art and content folder has its own `README.md`.
+
 ```
 res://
-  scenes/
-    main.tscn                   root: Island + UI layer
-    main.gd                     game flow: title, calm walk and alert, cases, finale, input, phone, transitions
-    island/island.tscn          sea, hill, ground, buildings, props, spy, camera rig, crowd, siren, clues
-    island/island.gd            bakes navigation, siren, crowd mode, lead marker
-    island/building.tscn/.gd    @tool grey-box building (see below)
-    island/camera_rig.gd        iso camera follow and zoom
-    island/click_marker.gd      pulsing ring at the walk target
-    actors/spy.tscn/.gd         the player
-    actors/npc.gd               a townsperson: stroll, stare at phone, panic; one-line remarks
-    interiors/room.gd           @tool dollhouse room: floor, back walls, doormat exit, walkable area
-    interiors/interior.gd       root of an interior scene (camera zoom, welcome line)
-    interiors/*.tscn            townhall, cafe, laundromat, hotel
-    props/prop.gd               @tool grey-box object (box, cylinder, sphere)
-    props/hidden_spot.gd        where a clue is found (scrap_id, phase; obvious ones show without the lens)
-    props/lead_marker.gd        coral pin and door ring over the next lead
-    ui/                         ui_style, hud, phone, photo_art, board (multiplayer), tip_card, story
-  scripts/autoload/color_fx.gd  grey to color
-  scripts/autoload/game_state.gd  phase, scraps found, links found, case data
-  shaders/greyable.gdshader(inc)  every material uses it; greyable_fade for the cutaway
-  shaders/magnifier_lens.gdshader the lens overlay
-  materials/                    one shared material per palette color (m_*.tres)
-  data/cases/                   opening.json, phase1.json ... phase4.json
-  images/                       (optional) real photos for the phone, <art>.png
-  models/                       (ART) the delivered .glb files
-  audio/  fonts/
+  README.md                     team guide: folders, owners, rules for working together
+  mechanics/                    PROGRAMMERS: the game code
+    main.tscn, main.gd          root scene (Island + UI layer) and the game flow: title, calm walk and alert, cases, finale, input, phone, transitions
+    autoload/                   color_fx.gd (grey to color), game_state.gd (phase, clues, case data), net.gd (multiplayer)
+    actors/                     spy.tscn/.gd (the player), npc.gd (stroll, stare at phone, panic, one-line remarks)
+    camera/                     camera_rig.gd (iso follow and zoom), magnifier_view.gd (the close-up)
+    world/                      island.gd (navigation, siren, crowd, lead marker), building.tscn/.gd (@tool grey-box building),
+                                prop.gd (@tool grey-box object), room.gd (@tool dollhouse room), interior.gd (room root), click_marker.gd
+    clues/                      hidden_spot.gd (where a clue is found), lead_marker.gd (coral pin over the next lead)
+    multiplayer/                match_director.gd, dev_bot.gd, tube_context.tres
+  ui/                           UI DESIGNER (mockups) + PROGRAMMERS (code); see ui/README.md
+    mockups/                    the designer's PNGs, 1920x1080
+    common/                     ui_style.gd (palette, fonts, buttons), meter.gd
+    hud/  phone/  story/  tip_card/  multiplayer/   one folder per screen (story = title, alert cards, front page, skills)
+  world/                        LEVEL DESIGN
+    island.tscn                 sea, hill, ground, buildings, props, spy, camera rig, crowd, siren, clues
+    interiors/                  house_no7.tscn, computer_centre.tscn, townhall.tscn, hotel.tscn
+  models/                       3D ARTISTS: .glb files in buildings/, characters/, props/, interiors/; see models/README.md
+  art/                          ARTISTS
+    materials/                  one shared material per palette color (m_*.tres), each with a color group
+    shaders/                    greyable(.gdshaderinc), greyable_fade (cutaway), magnifier_lens
+    textures/
+  content/                      WRITERS: no Godot needed
+    cases/                      opening.json, phase1.json ... phase4.json
+    photos/                     (optional) real photos for the phone, <art>.png
+    multiplayer/                vex_decoys.json
+  audio/                        sfx/ (alert, big_alert, door, closed_door, grabbing, notification, transition), music/
+  docs/                         plan.md (this file), multiplayer_plan.md
+  addons/                       tube, webrtc_native (committed); godot_ai (local only)
 ```
 
 ### How the pieces work
@@ -196,13 +205,13 @@ res://
 - **Building (`building.gd`, `@tool`):** generates its walls, windows, door, hip, gable, flat or spire roof, a collision box (layer 2) and a `NavigationObstacle3D` that cuts its footprint out of the navigation mesh. It exposes `building_id`, `display_name`, `enterable`, `unlock_phase`, `door_side` and `door_offset`, and `get_door_point()`. Enterable buildings also get a `Door` `Area3D` on layer 4, ready for M2. The generated nodes are never saved into the scene.
 - **Spy (`spy.gd`):** a `Node3D` with a `NavigationAgent3D`. It moves along the path, snaps its feet to the ground, turns to face where it walks, and bobs. It emits `arrived`.
 - **Physics layers:** 1 ground (walkable), 2 buildings, 4 interactables (doors, the interior doormat, people). Hidden spots are not physics objects: each frame of play `main.gd` projects each active `HiddenSpot` to the screen and the HUD draws a clickable marker for the ones inside the lens (and for obvious ones, like the dropped phone, without it).
-- **Grey to color (`greyable.gdshader` and `ColorFX`):** every material is a `ShaderMaterial` with `albedo` and `color_group` (0 neutral, 1 blue, 2 yellow, 3 green, 4 red, 5 always in color). `ColorFX` loads everything in `res://materials/` and sets each material's `restore` from 0 (grey, slightly dark and cool) to 1 (full color). Call `ColorFX.set_restored(ColorFX.Group.BLUE, true)` to fade a color in. Neutral surfaces follow the average of the four colors. In the editor `restore` defaults to 1, so you see real colors while editing.
+- **Grey to color (`greyable.gdshader` and `ColorFX`):** every material is a `ShaderMaterial` with `albedo` and `color_group` (0 neutral, 1 blue, 2 yellow, 3 green, 4 red, 5 always in color). `ColorFX` loads everything in `res://art/materials/` and sets each material's `restore` from 0 (grey, slightly dark and cool) to 1 (full color). Call `ColorFX.set_restored(ColorFX.Group.BLUE, true)` to fade a color in. Neutral surfaces follow the average of the four colors. In the editor `restore` defaults to 1, so you see real colors while editing.
 - **Cutaway:** the camera tweens to the building and zooms in while the `Roof` lifts and the `Roof` and `FrontWalls` fade (`Building.set_cutaway`). `GeometryInstance3D.transparency` does nothing in the Compatibility renderer, so fading swaps in a see-through copy of each material (`greyable_fade.gdshader`) and restores the original at full opacity. Buildings in front of it fade out completely (`Building.set_ghost`). Then a quick fade to dark, the interior scene is placed far from the island (z = 400) and the camera keeps zooming in. Leaving plays it backwards.
 - **Interiors:** an `Interior` root, a `Room` (`NavigationRegion3D` that builds the floor, the two back walls, back-wall windows, the coral doormat exit and a backdrop, and bakes its walkable area at runtime), `Prop` furniture (children of the `Room`, cut out of the walkable area) and `HiddenSpot` clues. Each enterable `Building` points at its interior with `interior_scene`.
 - **Game state:** the `GameState` autoload holds the phase (0 the calm walk, 1 to 4 cases, 5 finale) and the clues found, and loads `opening.json` and the case files. Clues marked `start` are found when the case starts (the post that arrives on the phone). The links are kept for multiplayer. No saving.
 - **Flow (`main.gd`):** states TITLE, CUTSCENE, PLAY, INSIDE, BOARD (the phone, or the board in multiplayer), TRANSITION, VEX. It turns clicks into walking plus an action on arrival (door, clue, doormat), runs the magnifier, opens the phone, and plays the calm walk, the alert, the after-case sequence (color back, the next alert card, the next lead) and the finale with tweens. Each part of the story gives the passers-by new lines (`barks` in the case files, by NPC node name).
-- **Phone (`phone.gd`):** opens on the case file or on one clue. Pages by `kind`: `post` (its account opens as a clue, its photo can be searched), `profile`, `note` (an optional `link` to another clue), `photo`, `list`. `PhotoArt` draws a placeholder picture (or loads `res://images/<art>.png`) and, on the photo page, a lens that lights up the `spots` in a photo; a spot with a `clue` collects it. The post page shows the case's `post.choices`; the right one emits `posted`.
-- **Case data:** one JSON file per phase in `data/cases/`. Hidden spots in the scenes reference scrap ids.
+- **Phone (`phone.gd`):** opens on the case file or on one clue. Pages by `kind`: `post` (its account opens as a clue, its photo can be searched), `profile`, `note` (an optional `link` to another clue), `photo`, `list`. `PhotoArt` draws a placeholder picture (or loads `res://content/photos/<art>.png`) and, on the photo page, a lens that lights up the `spots` in a photo; a spot with a `clue` collects it. The post page shows the case's `post.choices`; the right one emits `posted`.
+- **Case data:** one JSON file per phase in `content/cases/`. Hidden spots in the scenes reference scrap ids.
 
 ```json
 {
@@ -251,7 +260,7 @@ res://
 - **Low poly:** this runs in a browser. Aim for under about 5k triangles per building and under about 100k for the whole island.
 - **Interiors:** one dollhouse room per enterable building, same angle, floor plus the two back walls, furniture as separate objects. Each hidden clue object separate and named `spot_<id>` (for example `spot_alert`).
 - **Characters:** the spy and 2 or 3 crowd people, rigged, with idle and walk (crowd: a panic loop). Until then the grey-box spy stands in.
-- **Dropping a model in:** put the `.glb` in `res://models/`, instance it as a child named `Model` of the matching building node in `island.tscn`. The grey box disappears and collision, navigation and the door keep working.
+- **Dropping a model in:** put the `.glb` in `res://models/` (`buildings/`, `characters/`, `props/` or `interiors/`; the same spec, shorter, is in `models/README.md`), instance it as a child named `Model` of the matching building node in `island.tscn`. The grey box disappears and collision, navigation and the door keep working.
 
 ---
 
@@ -285,7 +294,7 @@ Questions 1 to 7 are answered (section 2). Still open; each has a default I use 
 10. **Minister Vex.** Keep the name and the cartoonish tone? *Default: keep.*
 11. **Language.** English only, or Portuguese too? *Default: English only.*
 12. **Sound.** Siren, footsteps, music: who provides them? *Default: free CC0 sounds on Day 2.*
-13. **Team and Git.** How many people work in Godot at the same time? Commit the godot_ai addon or not? *No default: needed before a teammate clones the repo.*
+13. ~~**Team and Git.**~~ Answered: folders by team (section 7), `tube` and `webrtc_native` committed, `godot_ai` left out (section 3).
 14. **Hackathon.** Dates, demo time and judging criteria? *No default.*
 15. **Models.** When will the first `.glb` arrive, and who exports them? *No default.*
 
@@ -297,7 +306,8 @@ Questions 1 to 7 are answered (section 2). Still open; each has a default I use 
 - **2026-12-05:** Questions 1 to 7 answered. Switched from layered PNGs to a 3D island with an orthographic iso camera and grey-box geometry until the models arrive.
 - **2026-12-05:** M1 done. Grey-box island of 11 buildings laid out like the sketch, the spy walks by click with pathfinding around buildings, the beach is reachable, the camera follows and zooms. Grey-to-color shader and `ColorFX` working; tested grey and full color in the running game.
 - **2026-12-05:** M2 to M8 done and played through in the running game: title, opening (and Skip), phase 1 outdoors and in the Town Hall, the magnifier (Space, right mouse, HUD button), clue pickup with walking, the board (wrong link bounces with its reason, right links lock), tip card, color return, leads for phases 2 to 4, all four interiors, the finale (front page, skills, Play again). No errors in the game log.
-- **2026-12-05:** Not done yet: **M9 web export** (templates missing). When adding the Web preset, add `data/cases/*.json` and `data/multiplayer/*.json` to "Filters to export non-resource files", or the cases will not load in the browser. Also not done: sound (M10), the repository commit (not made; the work is on `main`, so a branch comes first).
+- **2026-12-05:** Not done yet: **M9 web export** (templates missing). When adding the Web preset, add `content/cases/*.json` and `content/multiplayer/*.json` to "Filters to export non-resource files", or the cases will not load in the browser. Also not done: sound (M10), the repository commit (not made; the work is on `main`, so a branch comes first).
 - **2026-12-05:** On `feature/multiplayer`: 1v1 multiplayer MP0 to MP5 built and tested on desktop (details in [multiplayer_plan.md](multiplayer_plan.md)). Solo plays as before. Fixed a Solo bug: the spy could stall on the beach because the next path point sat 0.5 m higher and never counted as reached; `path_desired_distance` on the spy's NavigationAgent3D is now 1.0. The web export (M9) is still the blocker for testing multiplayer in browsers.
-- **2026-12-05:** Magnifier close-up built (`scenes/island/magnifier_view.gd`, a `MagnifierView` camera in `main.tscn`). Dollhouse rooms now have one-sided front walls, a door and a ceiling that face in, so the close-up inside sees a closed room while the dollhouse camera outside still looks through. Tested in a separate game instance: the swoop in and out, turning, zoom, a clue collected from the close-up, walking in it, inside the Town Hall, the board cutting back, and a multiplayer bot match (the Spy's pings and Vex's view unchanged). No errors.
-- **2026-12-05:** New story built (S1). Solo now starts with a playable calm walk at the marina; the shark alert fires after 16 s or 10 m, the crowd panics, colors drain, and a passer-by runs past and drops a phone by the spy. The phone (`ui/phone.gd`, `ui/photo_art.gd`) replaces the board in solo: case file, clue pages, the shark photo searched with a lens (the fin has fingers), and posting the right reply. New case files (`opening.json`, `phase1..4.json`) with alerts, intro lines and lines for each passer-by. Town Hall closed with a notice by its door; the café rebuilt as House No. 7; the laundromat rebuilt as the computer centre for cases 3 and 4; the hotel closed. The title loses the Multiplayer button. Played through in a separate game instance, title to skills: the walk, the alert, the dropped phone, the notice through the close-up lens, the account links, wrong and right posts, every tip card and color, the alert cards for cases 2 and 3, both rooms, the front page and the skills. No errors. Fixed along the way: the bell tower hid the notice from the camera (moved left of the door, on a wooden board), the fingers were too small to see, and props overlapped room windows.
+- **2026-12-05:** Magnifier close-up built (`mechanics/camera/magnifier_view.gd`, a `MagnifierView` camera in `main.tscn`). Dollhouse rooms now have one-sided front walls, a door and a ceiling that face in, so the close-up inside sees a closed room while the dollhouse camera outside still looks through. Tested in a separate game instance: the swoop in and out, turning, zoom, a clue collected from the close-up, walking in it, inside the Town Hall, the board cutting back, and a multiplayer bot match (the Spy's pings and Vex's view unchanged). No errors.
+- **2026-12-05:** New story built (S1). Solo now starts with a playable calm walk at the marina; the shark alert fires after 16 s or 10 m, the crowd panics, colors drain, and a passer-by runs past and drops a phone by the spy. The phone (`ui/phone/phone.gd`, `ui/phone/photo_art.gd`) replaces the board in solo: case file, clue pages, the shark photo searched with a lens (the fin has fingers), and posting the right reply. New case files (`opening.json`, `phase1..4.json`) with alerts, intro lines and lines for each passer-by. Town Hall closed with a notice by its door; the café rebuilt as House No. 7; the laundromat rebuilt as the computer centre for cases 3 and 4; the hotel closed. The title loses the Multiplayer button. Played through in a separate game instance, title to skills: the walk, the alert, the dropped phone, the notice through the close-up lens, the account links, wrong and right posts, every tip card and color, the alert cards for cases 2 and 3, both rooms, the front page and the skills. No errors. Fixed along the way: the bell tower hid the notice from the camera (moved left of the door, on a wooden board), the fingers were too small to see, and props overlapped room windows.
+- **2026-12-05:** Project split into team folders (T1): `mechanics/`, `ui/`, `world/`, `models/`, `art/`, `content/`, `audio/`, `docs/` (section 7). Moved with `git mv` so history follows each file, and every `res://` path rewritten; the room scenes are renamed to `house_no7.tscn` and `computer_centre.tscn`. Added the team guide (`README.md`) and notes for `ui/`, `models/`, `art/` and `content/`, plus empty folders for mockups, models, textures and music. `.gitignore` now lets `addons/webrtc_native/` in (desktop libraries only). Played the whole story again in a separate headless instance after the move: the same results as before the move, title to skills, no load or script errors. Decided afterwards: `godot_ai` stays out of the repo; the README tells teammates the missing-plugin error is expected and not to commit its removal from `project.godot`.

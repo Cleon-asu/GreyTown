@@ -38,7 +38,7 @@ const SURGE_SLOW := 0.6
 const SURGE_REACH := 18.0
 const PAN_SPEED := 24.0
 const PAN_LIMIT := 32.0
-const DECOYS_PATH := "res://data/multiplayer/vex_decoys.json"
+const DECOYS_PATH := "res://content/multiplayer/vex_decoys.json"
 const PING_REASONS := {
 	"magnifier": "is searching with the magnifier",
 	"pickup": "picked up a clue",
@@ -121,7 +121,7 @@ func begin() -> void:
 		_start_vex()
 	_refresh_ui()
 	if Net.dev_flag("--mp-bot"):
-		add_child(preload("res://scripts/multiplayer/dev_bot.gd").new())
+		add_child(preload("res://mechanics/multiplayer/dev_bot.gd").new())
 
 
 func _process(delta: float) -> void:

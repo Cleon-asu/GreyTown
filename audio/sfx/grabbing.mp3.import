@@ -3,12 +3,12 @@
 importer="mp3"
 type="AudioStreamMP3"
 uid="uid://ibnlecqim4sx"
-path="res://.godot/imported/grabbing.mp3-b439b7f2214656d09a55ef5f995a9855.mp3str"
+path="res://.godot/imported/grabbing.mp3-39e41b3d9ea3680def261b80b1e0c8ed.mp3str"
 
 [deps]
 
-source_file="res://sounds/grabbing.mp3"
-dest_files=["res://.godot/imported/grabbing.mp3-b439b7f2214656d09a55ef5f995a9855.mp3str"]
+source_file="res://audio/sfx/grabbing.mp3"
+dest_files=["res://.godot/imported/grabbing.mp3-39e41b3d9ea3680def261b80b1e0c8ed.mp3str"]
 
 [params]
 
