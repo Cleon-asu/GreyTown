@@ -499,6 +499,13 @@ func _collect(spot: HiddenSpot) -> void:
 		return
 	_pop_label(spot.global_position, s.get("title", ""))
 	_refresh_hud()
+	var compare: Dictionary = GameState.current_case().get("compare", {})
+	if not Net.in_match and spot.scrap_id == compare.get("original", "-"):
+		_start_compare(compare)
+		return
+	if s.has("npc_lines"):
+		_witness_talks(s["npc_lines"])
+		return
 	if Net.in_match:
 		director.spy_collected(spot)
 		hud.pulse_board(true)
@@ -526,6 +533,48 @@ func _collect(spot: HiddenSpot) -> void:
 	else:
 		hud.say("Found: %s  ·  %s" % [s.get("title", ""), s.get("detail", "")])
 	_found_any = true
+
+
+## The original photo is picked up: the room says what it seems to be, then the
+## two photos (the original and the posted one) come up side by side. Picking
+## the real one closes the case and the story goes on to the next phase.
+func _start_compare(compare: Dictionary) -> void:
+	_board_return = state
+	_set_state(State.BOARD)
+	_pending = {}
+	spy.stop()
+	island.marker.hide()
+	rig.zoom_enabled = false
+	hud.say(compare.get("found_line", "This seems to be the original photo."), 3.0)
+	await _wait(2.2)
+	var cmp := PhotoCompare.new()
+	phone.get_parent().add_child(cmp)
+	var post_spots: Array = GameState.scrap("shark_post").get("spots", [])
+	cmp.open(compare, post_spots)
+	cmp.solved.connect(func():
+		cmp.queue_free()
+		_on_case_closed())
+
+
+## The witness points the way. He talks for a few lines (bottom message line);
+## on the last one the camera swings to the house he means and the flower
+## appears on its door, then the camera comes back.
+func _witness_talks(lines: Array) -> void:
+	_set_state(State.CUTSCENE)
+	_pending = {}
+	spy.stop()
+	island.marker.hide()
+	for i in lines.size():
+		hud.say(lines[i], 5.5)
+		if i < lines.size() - 1:
+			await _wait(5.8)
+	island.show_lead(GameState.lead_building())
+	var b := island.get_building(GameState.lead_building())
+	if b:
+		await _tween_camera(b.get_focus_point(), 22.0, 1.4).finished
+	await _wait(3.6)
+	await _tween_camera(spy.global_position, PLAY_ZOOM, 1.0).finished
+	_resume_play()
 
 
 func _pop_label(pos: Vector3, text: String) -> void:
@@ -947,6 +996,8 @@ func _refresh_inventory() -> void:
 		if spot == phone_spot:
 			continue
 		var s := GameState.scrap(spot.scrap_id)
+		if s.has("npc_lines"):
+			continue
 		items.append({"id": spot.scrap_id, "title": s.get("title", ""), "kind": s.get("kind", "")})
 	hud.set_inventory(items, found, total)
 	# Every object of a Like/Report case found: the feed asks what to do.

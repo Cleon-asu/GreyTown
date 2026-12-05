@@ -3,13 +3,13 @@
   "case": "The shark photo",
   "question": "Does it look real?",
   "building": "cafe",
-  "lead": "A news page, Cascais News 24, now posts the alert with a photo. Its location: House No. 7. Search the house.",
+  "lead": "A news page, Cascais News 24, now posts the alert with a photo. Explore the city with your magnifier and find out where the photo came from.",
   "alert": {
     "kicker": "NEW POST",
     "text": "SHARK ALERT, now with PHOTO PROOF: a great white at the marina!",
     "from": "Cascais News 24  ·  @cascaisnews24"
   },
-  "intro_line": "The shark alert is back, now with a photo, from a news page. Look at it on your phone.",
+  "intro_line": "The shark alert is back, now with a photo, from a news page. Look at it on your phone, then explore the city with your magnifier.",
   "barks": {
     "Npc1": [
       "There's a PHOTO now. It has to be real!"
@@ -61,6 +61,17 @@
       "verified": false
     },
     {
+      "id": "informant",
+      "title": "The man by the marina",
+      "detail": "He saw where the post was sent from",
+      "kind": "note",
+      "npc_lines": [
+        "Man by the marina:  That photo was posted from House No. 7, the house right over there. Go and take a look inside."
+      ],
+      "heading": "WITNESS",
+      "lines": ["The message was sent from House No. 7."]
+    },
+    {
       "id": "fingers",
       "title": "The fin",
       "detail": "The shark has fingers",
@@ -78,20 +89,20 @@
       "kind": "photo",
       "art": "marina_real",
       "caption": "A print on the desk: \"Marina de Cascais, by @ana.photos, last August.\" The same boats, the same pier. No shark."
-    },
-    {
-      "id": "ai_tool",
-      "title": "The laptop",
-      "detail": "An AI image tool, still open",
-      "kind": "note",
-      "heading": "LAPTOP SCREEN",
-      "lines": [
-        "AI image maker  ·  last prompt:",
-        "\"great white shark at Cascais marina, realistic photo, scary\"",
-        "Saved: shark_marina_final.png"
-      ]
     }
   ],
+  "compare": {
+    "original": "real_photo",
+    "found_line": "This seems to be the original photo.",
+    "title": "Spot the difference",
+    "prompt": "Two photos of the marina. Which one is the real one?",
+    "button": "This one is real",
+    "real": "left",
+    "left": {"art": "marina_real", "label": "Photo 1"},
+    "right": {"art": "shark_fake", "label": "Photo 2", "with_spots": true},
+    "right_line": "Right: Photo 1 is real. Photo 2 was made by an AI: the fin has fingers and the sign is scrambled.",
+    "wrong_line": "Look again. Check the fin, the sign and the shapes in the water."
+  },
   "post": {
     "prompt": "The shark photo is everywhere. What do you post?",
     "choices": [

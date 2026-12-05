@@ -16,10 +16,6 @@ const BAR_HEIGHT := 92.0
 
 const TITLE_FONT := preload("res://art/fonts/PlaywritePT.ttf")
 const WRITE_ON := preload("res://ui/story/write_on.gdshader")
-## The azulejo tile pattern that fills the letters of the Greytown name.
-const TITLE_PATTERN := preload("res://ui/story/azulejo_tiles.png")
-## How much bigger than the image's own pixels the pattern is drawn in the name.
-const TITLE_PATTERN_SCALE := 1.5
 
 var _layer: Control
 var _bar_top: ColorRect
@@ -425,10 +421,6 @@ func _script_title(text: String, size: int) -> Label:
 	var mat := ShaderMaterial.new()
 	mat.shader = WRITE_ON
 	mat.set_shader_parameter("reveal", -1000.0)
-	mat.set_shader_parameter("pattern", TITLE_PATTERN)
-	mat.set_shader_parameter("use_pattern", true)
-	mat.set_shader_parameter("pattern_size",
-		Vector2(TITLE_PATTERN.get_size()) * TITLE_PATTERN_SCALE * size / 150.0)
 	l.material = mat
 	return l
 

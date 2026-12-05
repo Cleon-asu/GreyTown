@@ -38,6 +38,8 @@ var _spot_root: Control
 var _spot_buttons: Array[Button] = []
 var _spot_targets: Array[HiddenSpot] = []
 var _message_time := 0.0
+## The lead already said in the bottom line (phase 3), so it is said once.
+var _bottom_lead := ""
 var _t := 0.0
 var _board_pulse := false
 var _magnifier_on := false
@@ -118,9 +120,16 @@ func close_inventory() -> void:
 
 
 func set_lead(text: String) -> void:
-	# Phase 2 (solo) has no "Lead:" banner at the top.
-	_lead_panel.visible = text != "" and not (GameState.phase == 2 and not Net.in_match)
+	# Solo: phase 2 has no "Lead:" banner at all, and in phase 3 the lead is
+	# said in the bottom message line instead of the top.
+	var solo := not Net.in_match
+	_lead_panel.visible = text != "" and not (solo and GameState.phase in [2, 3])
 	_lead_label.text = "Lead:  " + text
+	if text == "":
+		_bottom_lead = ""
+	elif solo and GameState.phase == 3 and text != _bottom_lead:
+		_bottom_lead = text
+		say(text, 9.0)
 
 
 func set_alert(on: bool) -> void:

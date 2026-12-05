@@ -95,13 +95,16 @@ func show_lead(building_id: String) -> void:
 	var b := get_building(building_id)
 	# The flower sits on a door only when the spy can really go in. A lead that is
 	# only a place to look at (the Town Hall notice) has no door indicator.
-	var enterable := b != null and b.enterable and b.interior_scene != null
+	# While a witness has not said where to go, the door shows nothing yet.
+	var waiting := GameState.lead_pending()
+	var enterable := b != null and b.enterable and b.interior_scene != null and not waiting
 	if enterable:
 		lead_marker.show_for(b)
 	else:
 		lead_marker.hide_marker()
 	# Only a usable lead door looks open; every other door is grey.
-	_set_doors(b, enterable)
+	# Before the witness has spoken, the doors look as they always did.
+	_set_doors(null if waiting else b, enterable)
 
 
 func hide_lead() -> void:
