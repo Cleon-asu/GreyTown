@@ -1,0 +1,31 @@
+{
+  "tagline": "Cascais. A chain of lies. One spy.",
+  "walk_line": "A calm evening at the marina. Click the ground to take a walk.",
+  "alert": {
+    "kicker": "EMERGENCY ALERT",
+    "text": "SHARK at the marina! A great white was seen by the boats. Get out of the water NOW and share this with everyone!",
+    "from": "Cascais Town Hal1  ·  @CascaisTownHal1"
+  },
+  "panic_line": "Every phone in town buzzes at once. People run from the water.",
+  "drop_line": "Someone dropped their phone in the panic. Click it to pick it up.",
+  "magnifier_line": "You're the spy, and you have a magnifier. Hold Space or the right mouse button to find hidden clues.",
+  "barks": {
+    "Npc1": [
+      "What a sunset tonight.",
+      "The water is warm this evening."
+    ],
+    "Npc2": [
+      "Ice cream by the marina? Good idea.",
+      "Look at all the boats coming in."
+    ],
+    "Npc3": [
+      "Quiet evening. Just how I like it."
+    ],
+    "Npc4": [
+      "Filming the sunset for my followers!"
+    ],
+    "Npc5": [
+      "Ever noticed the computer centre is open all night?"
+    ]
+  }
+}

@@ -1,9 +1,10 @@
 class_name Main
 extends Node
-## Runs the game: title, opening, the four cases and the finale. Turns clicks
-## into walking and actions, holds the magnifier, and plays the transitions into
-## and out of buildings. Multiplayer (Net.in_match) reuses all of it for the Spy
-## through a few guarded hooks; MatchDirector runs the rest and Minister Vex.
+## Runs the game: title, the calm walk and the shark alert, the four cases and
+## the finale. Turns clicks into walking and actions, holds the magnifier and the
+## phone, and plays the transitions into and out of buildings. Multiplayer
+## (Net.in_match, hidden for now) reuses it for the Spy through a few guarded
+## hooks and the evidence board; MatchDirector runs the rest and Minister Vex.
 
 enum State { TITLE, CUTSCENE, PLAY, INSIDE, BOARD, TRANSITION, VEX }
 
@@ -21,6 +22,11 @@ const REACH := 2.4
 const LENS_RADIUS := 0.17
 ## ColorFX groups: blue, yellow, green, red.
 const COLOR_GROUPS := [1, 2, 3, 4]
+## The calm walk lasts this long, or until the spy has walked this far.
+const CALM_TIME := 16.0
+const CALM_WALK := 10.0
+const HINT_WALK := "Click: walk / talk     Wheel: zoom"
+const HINT_FULL := "Click: walk / use     Hold Space or right mouse: magnifier     P: phone     Wheel: zoom"
 
 var state := State.TITLE
 var magnifier := false
@@ -35,7 +41,6 @@ var _interior: Interior
 var _ghosts: Array[Building] = []
 var _return_zoom := PLAY_ZOOM
 var _board_return := State.PLAY
-var _opening := 0
 var _cam_tween: Tween
 var _found_any := false
 ## Last pointer position from input events (also right for simulated input).
@@ -44,12 +49,20 @@ var _t := 0.0
 ## Multiplayer: the match is over, only the end screen is left.
 var _match_ended := false
 var _close_up_told := false
+## The calm walk before the alert is on.
+var _calm := false
+var _calm_time := 0.0
+var _calm_from := Vector3.ZERO
+## Phase 1's intro line waits until the spy has read the dropped phone.
+var _intro_pending := false
+var _magnifier_told := false
 
 @onready var island: Island = $Island
 @onready var interiors: Node3D = $Interiors
 @onready var lens: ColorRect = $UI/Lens
 @onready var hud: Hud = $UI/Hud
 @onready var board: Board = $UI/Board
+@onready var phone: Phone = $UI/Phone
 @onready var tip: TipCard = $UI/TipCard
 @onready var story: Story = $UI/Story
 @onready var fade: ColorRect = $UI/Fade
@@ -66,14 +79,16 @@ var _close_up_told := false
 func _ready() -> void:
 	spy.arrived.connect(_on_spy_arrived)
 	hud.magnifier_pressed.connect(_on_magnifier_button)
-	hud.board_pressed.connect(_open_board)
+	hud.phone_pressed.connect(_open_board)
 	hud.leave_pressed.connect(_leave)
 	hud.spot_clicked.connect(_on_spot_clicked)
 	board.closed.connect(_on_board_closed)
 	board.case_closed.connect(_on_case_closed)
+	phone.closed.connect(_on_phone_closed)
+	phone.posted.connect(_on_case_closed)
+	phone.clue_found.connect(_on_phone_clue)
 	tip.continued.connect(_after_case)
-	story.started.connect(_play_opening)
-	story.skip_pressed.connect(_skip_opening)
+	story.started.connect(_begin_walk)
 	story.restart_requested.connect(_restart)
 	story.multiplayer_pressed.connect(lobby.open)
 	story.rematch_pressed.connect(Net.rematch)
@@ -91,8 +106,14 @@ func _process(delta: float) -> void:
 	_t += delta
 	if state == State.TITLE:
 		rig.global_position = TOWN_CENTER + Vector3(sin(_t * 0.25) * 3.0, 0, cos(_t * 0.25) * 2.0)
-	if magnifier:
-		_update_magnifier()
+	if _calm and state == State.PLAY:
+		_calm_time += delta
+		var walked := spy.global_position - _calm_from
+		if _calm_time >= CALM_TIME or Vector2(walked.x, walked.z).length() >= CALM_WALK:
+			_calm = false
+			_trigger_alert()
+	if _can_act():
+		_update_spots()
 
 
 # --- input --------------------------------------------------------------
@@ -129,7 +150,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key and key.pressed and not key.echo:
 		match key.keycode:
-			KEY_B:
+			KEY_P, KEY_B:
 				_open_board()
 			KEY_ESCAPE:
 				if state == State.INSIDE:
@@ -146,6 +167,7 @@ func _set_state(s: State) -> void:
 	state = s
 	if not _can_act():
 		_mag_toggle = false
+		hud.update_spots([])
 	_refresh_magnifier()
 	hud.set_hint_visible(s == State.PLAY)
 
@@ -264,6 +286,9 @@ func _is_open(b: Building) -> bool:
 func _use_door(b: Building) -> void:
 	if Net.in_match and _curfew_blocks(b):
 		return
+	if GameState.phase == 0:
+		hud.say(b.closed_line if not b.enterable else "%s is closed for the evening." % b.display_name)
+		return
 	if GameState.phase == GameState.FINALE and b.building_id == GameState.FINALE_BUILDING:
 		if Net.in_match:
 			_match_finale()
@@ -290,7 +315,8 @@ func _on_magnifier_button() -> void:
 
 
 func _refresh_magnifier() -> void:
-	var on := (_mag_space or _mag_mouse or _mag_toggle) and _can_act()
+	# The spy gets the magnifier when the alert goes off.
+	var on := (_mag_space or _mag_mouse or _mag_toggle) and _can_act() and GameState.phase > 0
 	if on == magnifier:
 		return
 	magnifier = on
@@ -307,7 +333,7 @@ func _refresh_magnifier() -> void:
 		if not _close_up_told:
 			_close_up_told = true
 			hud.say("Close-up: point at a screen edge (or A/D) to look around. The wheel zooms in.", 6.0)
-		_update_magnifier()
+		_update_spots()
 	else:
 		# Put away by the player: swoop back out. A door or the board: cut.
 		view.close(not _can_act())
@@ -325,25 +351,26 @@ func _ground_under_mouse() -> Vector3:
 	return Vector3.INF if hit.is_empty() else hit["position"]
 
 
-func _update_magnifier() -> void:
-	var vp := get_viewport()
-	var size := vp.get_visible_rect().size
-	var mouse := _mouse
-	lens.material.set_shader_parameter("lens_uv", mouse / size)
-	lens.material.set_shader_parameter("aspect", size.x / size.y)
+## Each frame of play: moves the lens, and marks the clues to click. Obvious
+## ones (the dropped phone) always show; hidden ones only inside the lens.
+func _update_spots() -> void:
+	var size := get_viewport().get_visible_rect().size
 	var radius := LENS_RADIUS * size.y
-	if Net.in_match:
-		radius *= director.lens_scale()
+	if magnifier:
+		lens.material.set_shader_parameter("lens_uv", _mouse / size)
+		lens.material.set_shader_parameter("aspect", size.x / size.y)
+		if Net.in_match:
+			radius *= director.lens_scale()
 	var cam := get_viewport().get_camera_3d()
 	var found := []
 	for node in get_tree().get_nodes_in_group("hidden_spots"):
 		var spot := node as HiddenSpot
-		if spot == null or not spot.is_active() or cam.is_position_behind(spot.global_position):
+		if spot == null or not spot.is_active() or not (spot.obvious or magnifier):
 			continue
-		if view.hides(spot.global_position):
+		if cam.is_position_behind(spot.global_position) or view.hides(spot.global_position):
 			continue
 		var p := cam.unproject_position(spot.global_position)
-		if p.distance_to(mouse) <= radius:
+		if spot.obvious or p.distance_to(_mouse) <= radius:
 			found.append([spot, p])
 	hud.update_spots(found)
 
@@ -368,11 +395,23 @@ func _collect(spot: HiddenSpot) -> void:
 	hud.refresh()
 	if Net.in_match:
 		director.spy_collected(spot)
+		hud.pulse_board(true)
+		if GameState.all_collected():
+			hud.say("All %d scraps found. Open the board (B) and link them." % GameState.scrap_count(), 6.0)
+		else:
+			hud.say("Found: %s  ·  %s" % [s.get("title", ""), s.get("detail", "")])
+		return
+	if s.get("open", false):
+		# Something to read at once: the spy picks up the dropped phone.
+		if spot == island.get_node_or_null("Clues/Spot_phone"):
+			_show_dropped_phone(false)
+		_open_phone(spot.scrap_id)
+		return
 	hud.pulse_board(true)
 	if GameState.all_collected():
-		hud.say("All %d scraps found. Open the board (B) and link them." % GameState.scrap_count(), 6.0)
+		hud.say("That's every clue. Open your phone (P) and post the truth.", 6.0)
 	elif not _found_any:
-		hud.say("Found: %s. Open the board (B) to link scraps." % s.get("title", ""), 6.0)
+		hud.say("Found: %s. Open your phone (P) to look at it." % s.get("title", ""), 6.0)
 	else:
 		hud.say("Found: %s  ·  %s" % [s.get("title", ""), s.get("detail", "")])
 	_found_any = true
@@ -397,10 +436,14 @@ func _pop_label(pos: Vector3, text: String) -> void:
 	tw.chain().tween_callback(l.queue_free)
 
 
-# --- board and tip card -------------------------------------------------
+# --- phone, board and tip card ------------------------------------------
 
+## P or the phone button: the phone (solo) or the evidence board (multiplayer).
 func _open_board() -> void:
 	if not _can_act() or GameState.scrap_count() == 0:
+		return
+	if not Net.in_match:
+		_open_phone()
 		return
 	_board_return = state
 	_set_state(State.BOARD)
@@ -410,6 +453,43 @@ func _open_board() -> void:
 
 func _on_board_closed() -> void:
 	_set_state(_board_return)
+
+
+## Opens the phone on the case file, or on one clue.
+func _open_phone(clue_id := "") -> void:
+	_board_return = state
+	_set_state(State.BOARD)
+	_pending = {}
+	spy.stop()
+	island.marker.hide()
+	hud.pulse_board(false)
+	rig.zoom_enabled = false
+	phone.open(clue_id)
+
+
+func _on_phone_closed() -> void:
+	rig.zoom_enabled = _board_return == State.PLAY
+	_set_state(_board_return)
+	hud.refresh()
+	if _intro_pending:
+		_intro_pending = false
+		_say_intro()
+
+
+func _on_phone_clue(_id: String) -> void:
+	hud.refresh()
+
+
+## The case's opening line, then (once) how to use the magnifier.
+func _say_intro() -> void:
+	var line: String = GameState.current_case().get("intro_line", "")
+	hud.say(line, 7.0)
+	if _magnifier_told:
+		return
+	_magnifier_told = true
+	await _wait(7.2 if line != "" else 0.5)
+	if _can_act():
+		hud.say(GameState.opening.get("magnifier_line", ""), 9.0)
 
 
 func _on_case_closed() -> void:
@@ -429,19 +509,40 @@ func _after_case() -> void:
 	hud.set_lead("")
 	island.hide_lead()
 	await _tween_camera(TOWN_CENTER, WIDE_ZOOM, 1.4).finished
-	if p == 1:
-		island.set_alert(false)
-		hud.set_alert(false)
-		island.set_crowd_mode(Npc.Mode.PHONES)
-	elif p == 3:
-		island.set_crowd_mode(Npc.Mode.CALM)
+	# The lie stops working: the town calms down and a color comes back.
+	island.set_alert(false)
+	hud.set_alert(false)
+	island.set_crowd_mode(Npc.Mode.CALM)
 	ColorFX.set_restored(info["group"], true, 2.5)
-	story.caption("%s returns to Grey Town." % info["name"])
+	story.caption("%s returns to Cascais." % info["name"])
 	await _wait(3.2)
 	story.hide_caption()
-	GameState.start_phase(GameState.FINALE if p >= GameState.LAST_CASE else p + 1)
+	var next := GameState.FINALE if p >= GameState.LAST_CASE else p + 1
+	GameState.start_phase(next)
+	hud.refresh()
+	var c := GameState.current_case()
+	# The next lie arrives on every phone.
+	var alert: Dictionary = c.get("alert", {})
+	if not alert.is_empty():
+		island.set_crowd_mode(Npc.Mode.PHONES)
+		story.show_alert_card(true, alert)
+		await _wait(4.0)
+		story.show_alert_card(false)
+	# The shark scare (cases 1 and 2) has the siren and the panic; the bots and
+	# the money trail keep everyone on their phones; the finale is calm.
+	var scare := next <= 2
+	island.set_alert(scare)
+	hud.set_alert(scare)
+	if scare:
+		island.set_crowd_mode(Npc.Mode.PANIC)
+	elif next <= GameState.LAST_CASE:
+		island.set_crowd_mode(Npc.Mode.PHONES)
+	_apply_barks(c.get("barks", {}))
 	await _present_lead()
 	_resume_play()
+	if GameState.found_count() > 0:
+		hud.pulse_board(true)
+	hud.say(c.get("intro_line", ""), 7.0)
 
 
 # --- buildings ----------------------------------------------------------
@@ -523,6 +624,10 @@ func _show_title() -> void:
 	state = State.TITLE
 	GameState.reset()
 	ColorFX.set_all(true)
+	island.set_alert(false)
+	island.set_crowd_mode(Npc.Mode.CALM)
+	_apply_barks(GameState.opening.get("barks", {}))
+	_show_dropped_phone(false)
 	hud.visible = false
 	lens.visible = false
 	fade.color.a = 0.0
@@ -534,73 +639,103 @@ func _show_title() -> void:
 		story.caption(Net.notice)
 
 
-func _play_opening() -> void:
-	_opening += 1
-	var token := _opening
+## Start: the spy walks the marina on a calm evening, in full color. No lead,
+## no magnifier yet. The alert goes off after a while, or after a short walk.
+func _begin_walk() -> void:
 	_set_state(State.CUTSCENE)
-	story.set_letterbox(true)
-	story.show_skip(true)
-	story.caption("Grey Town. A quiet evening by the sea.")
-	_tween_camera(Vector3(3, 0, 6), 22.0, 3.0)
-	await _wait(3.4)
-	if token != _opening:
-		return
+	hud.visible = true
+	hud.set_alert(false)
+	hud.set_lead("")
+	hud.refresh()
+	hud.set_magnifier_available(false)
+	hud.set_hint(HINT_WALK)
+	await _tween_camera(spy.global_position, PLAY_ZOOM, 1.6).finished
+	_resume_play()
+	hud.say(GameState.opening.get("walk_line", ""), 7.0)
+	_calm_from = spy.global_position
+	_calm_time = 0.0
+	_calm = true
+
+
+## The fake shark alert: every phone buzzes, the town panics and loses its
+## colors, and someone drops a phone by the spy. Case 1 starts.
+func _trigger_alert() -> void:
+	var o := GameState.opening
+	_set_state(State.CUTSCENE)
+	_pending = {}
+	spy.stop()
+	island.marker.hide()
 	island.set_alert(true)
 	island.set_crowd_mode(Npc.Mode.PHONES)
-	_tween_camera(Vector3(6, 3, 2), 22.0, 1.2)
-	story.caption("Then every phone in town buzzes at once.")
-	story.show_alert_card()
-	await _wait(4.2)
-	if token != _opening:
-		return
+	story.show_alert_card(true, o.get("alert", {}))
+	story.caption(o.get("panic_line", ""))
+	await _wait(4.5)
 	story.show_alert_card(false)
+	story.hide_caption()
 	island.set_crowd_mode(Npc.Mode.PANIC)
-	_tween_camera(Vector3(6, 0, 10), 20.0, 1.5)
-	story.caption("Nobody checks who sent it. They share it, and panic spreads.")
-	await _wait(3.6)
-	if token != _opening:
-		return
-	story.caption("With every lie that spreads, the town loses a little more color.")
 	for g in COLOR_GROUPS:
 		ColorFX.set_restored(g, false, 3.0)
-	_tween_camera(TOWN_CENTER, 26.0, 3.0)
-	await _wait(4.0)
-	if token != _opening:
-		return
-	_show_intro()
-
-
-func _skip_opening() -> void:
-	if state != State.CUTSCENE:
-		return
-	_opening += 1
-	if _cam_tween:
-		_cam_tween.kill()
-	island.set_alert(true)
-	island.set_crowd_mode(Npc.Mode.PANIC)
-	ColorFX.set_all(false)
-	story.show_alert_card(false)
-	rig.snap_to(TOWN_CENTER, 26.0)
-	_show_intro()
-
-
-func _show_intro() -> void:
-	story.show_skip(false)
-	story.hide_caption()
-	story.set_letterbox(false)
-	story.show_intro()
-	await story.continued
-	_start_game()
-
-
-func _start_game() -> void:
-	hud.visible = true
-	hud.set_alert(island.alert)
+	hud.set_alert(true)
 	GameState.start_phase(1)
+	_apply_barks(GameState.current_case().get("barks", {}))
+	await _drop_phone()
+	island.show_lead(GameState.lead_building())
+	hud.set_lead(GameState.lead_text())
 	hud.refresh()
-	await _present_lead()
+	hud.set_magnifier_available(true)
+	hud.set_hint(HINT_FULL)
+	_intro_pending = true
 	_resume_play()
-	hud.say("Hold Space or the right mouse button to search with the magnifier.", 7.0)
+	hud.say(o.get("drop_line", ""), 7.0)
+
+
+## A panicked passer-by runs past the spy and drops their phone nearby.
+func _drop_phone() -> void:
+	var prop := island.get_node_or_null("Clues/DroppedPhone") as Node3D
+	if prop == null:
+		return
+	var map := spy.get_navigation_map()
+	var at := spy.global_position
+	for dir in [Vector3(-1, 0, 0.4), Vector3(1, 0, 0.4), Vector3(-1, 0, -1), Vector3(1, 0, -1), Vector3(0, 0, -1)]:
+		var want: Vector3 = spy.global_position + (dir as Vector3).normalized() * 2.6
+		var p := NavigationServer3D.map_get_closest_point(map, want)
+		if p.distance_to(want) < 0.3:
+			at = p
+			break
+	var runner: Npc
+	for n in island.crowd.get_children():
+		var npc := n as Npc
+		if npc and not npc.films and (runner == null
+				or npc.global_position.distance_to(at) < runner.global_position.distance_to(at)):
+			runner = npc
+	if runner:
+		var d := runner.global_position.distance_to(at)
+		runner.surge(at, d / runner.panic_speed + 1.0)
+		await _wait(clampf(d / runner.panic_speed - 0.2, 0.3, 2.5))
+	_show_dropped_phone(true, at)
+	var tw := create_tween()
+	tw.tween_property(prop, "global_position", at, 0.45).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+	await tw.finished
+
+
+## The dropped phone and its spot, hidden until the panic.
+func _show_dropped_phone(on: bool, at := Vector3.ZERO) -> void:
+	var prop := island.get_node_or_null("Clues/DroppedPhone") as Node3D
+	var spot := island.get_node_or_null("Clues/Spot_phone") as Node3D
+	if prop == null or spot == null:
+		return
+	prop.visible = on
+	spot.visible = on
+	if on:
+		prop.global_position = at + Vector3.UP * 1.3
+		spot.global_position = at + Vector3.UP * 0.1
+
+
+## Gives each passer-by their lines for this part of the story, by node name.
+func _apply_barks(lines: Dictionary) -> void:
+	for n in island.crowd.get_children():
+		if n is Npc and lines.has(n.name):
+			(n as Npc).set_barks(lines[n.name])
 
 
 ## Shows the new lead: the marker, the lead text, and a quick look at the building.
@@ -652,7 +787,7 @@ func _finale(b: Building) -> void:
 	for g in COLOR_GROUPS:
 		ColorFX.set_restored(g, true, 1.5)
 	story.set_letterbox(true)
-	story.caption("The news breaks. The lies stop working, and Grey Town is itself again.")
+	story.caption("The news breaks. The lies stop working, and Cascais is itself again.")
 	var back := _tween_camera(TOWN_CENTER, WIDE_ZOOM, 2.5)
 	back.tween_method(b.set_cutaway, 0.0, 1.0, 0.8)
 	for o in _ghosts:
@@ -688,6 +823,7 @@ func _start_match() -> void:
 	rig.snap_to(TOWN_CENTER, 26.0)
 	var phases: Array = Net.setup.get("phases", [1])
 	GameState.start_phase(phases[0])
+	_apply_barks(GameState.current_case().get("barks", {}))
 	var is_spy := Net.is_spy()
 	story.show_role_banner(is_spy)
 	if is_spy:

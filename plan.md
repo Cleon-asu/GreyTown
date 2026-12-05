@@ -1,9 +1,9 @@
 # Grey Town: game plan and status
 
-**Last updated:** 2026-12-05 (M2 to M8; multiplayer MP0 to MP5)
+**Last updated:** 2026-12-05 (new story: the shark scare, the phone, the playable opening)
 **Engine:** Godot 4.7.2, GDScript, GL Compatibility renderer
 **Target:** web build on itch.io, played in a desktop browser
-**Multiplayer:** 1v1 mode (The Spy vs. Minister Vex) on `feature/multiplayer`, tracked in [multiplayer_plan.md](multiplayer_plan.md)
+**Multiplayer:** 1v1 mode (The Spy vs. Minister Vex), tracked in [multiplayer_plan.md](multiplayer_plan.md). Hidden for now: its button is off the title until it is adapted to the new story.
 **Source:** storyboard `cascais-spy-storyboard-A3.html` (Version A, v3), adapted here to one isometric 3D island
 
 Status legend: `todo` · `in progress` · `done` · `blocked (why)`
@@ -18,7 +18,7 @@ Status legend: `todo` · `in progress` · `done` · `blocked (why)`
 | M1 | Island: grey-box 3D layout, iso camera, click to walk with pathfinding, camera follow | **done** |
 | M2 | Buildings: door click, zoom plus cutaway transition, dollhouse interior, exit | **done** |
 | M3 | Magnifier: hold to reveal hidden spots, click to collect scraps, HUD counter | **done** |
-| M4 | Evidence board: click two scraps to link, lock or bounce back with a reason | **done** |
+| M4 | Evidence board: click two scraps to link, lock or bounce back with a reason | **done** (now multiplayer only; solo uses the phone, S1) |
 | M5 | Tip card, color returns on the island, next lead marker | **done** |
 | M6 | Phase 1 complete end to end, with the opening | **done** |
 | M7 | Phases 2, 3 and 4: interiors, scraps and case data | **done** |
@@ -26,7 +26,8 @@ Status legend: `todo` · `in progress` · `done` · `blocked (why)`
 | M9 | Web export uploaded to itch.io and tested in a browser | blocked (web export templates not installed) |
 | M10 | Polish and playtest: decoys, reasons, sound | todo |
 | ART | Swap the grey-box buildings for the real 3D models | blocked (models not delivered yet) |
-| MP | Multiplayer 1v1 (see [multiplayer_plan.md](multiplayer_plan.md)) | in progress (MP0 to MP5 done; web test and balance left) |
+| MP | Multiplayer 1v1 (see [multiplayer_plan.md](multiplayer_plan.md)) | hidden (MP0 to MP5 done; needs adapting to the new cases and the phone) |
+| S1 | New story: playable opening at the marina, shark alert, the spy's phone, four new cases, House No. 7 and the computer centre | **done** |
 
 ---
 
@@ -41,6 +42,14 @@ Status legend: `todo` · `in progress` · `done` · `blocked (why)`
 | 2026-12-05 | **The island is 3D**, not layered PNGs. Fixed isometric orthographic camera. 3D models come later; until then everything is basic geometry (grey box). This replaces the earlier layered-PNG decision. |
 | 2026-12-05 | Scope: the full game on the storyboard's 2-day plan (opening, four phases, board, tip cards, grey to color, news finale). |
 | 2026-12-05 | **The magnifier is a first-person close-up.** Holding it swoops the camera from the isometric view into the spy's eyes (a dolly zoom from orthographic to perspective) and back out on release. The clue under the pointer stays under the lens. Look around by pointing at a screen edge or with A/D/W/S and the arrows; the wheel zooms. Clues show only within 25 m and in sight (not behind a building). The spy can still click to walk. Opening the board or using a door cuts straight back. |
+| 2026-12-05 | **New story (shark scare, fake account, AI photo, bots, the receipt) on the same island.** No separate line scenes or map screen: the "map pin" is the glowing lead marker over the next building, and the rooms stay dollhouse interiors. |
+| 2026-12-05 | **The spy's phone replaces the evidence board.** Clues (the dropped phone, the wall poster, the account page, the photos, the receipt) open on the phone, and each case ends by posting the right correction from 2 or 3 choices. A wrong pick explains why; no penalty, no fail state. |
+| 2026-12-05 | **Desktop browsers only.** Mouse and keyboard; "tap" in the pitch is just wording. |
+| 2026-12-05 | **Multiplayer is hidden while the story changes.** The Multiplayer button goes away; the code stays to adapt later. |
+| 2026-12-05 | **The opening is playable.** No cutscene, no skip: after Start the spy walks the marina on a calm evening, in full color, with no lead and no magnifier. After 16 s, or 10 m of walking, the shark alert fires on every phone, the crowd panics, the colors drain, and a passer-by drops a phone next to the spy. The magnifier comes with the first case. |
+| 2026-12-05 | **Phase 1 is a text alert** from the lookalike `@CascaisTownHal1`. Phase 2 is the same scare with AI "photo proof" (a shark with fingers). The fake account's location leads to House No. 7. |
+| 2026-12-05 | **The buildings change roles.** The Town Hall stays closed, with a notice by its door. The café is House No. 7 (case 2). The laundromat is the computer centre (cases 3 and 4). The old hotel is closed for the season. The finale stays at The Daily Tide. |
+| 2026-12-05 | The title stays **Grey Town**; the story text calls the town Cascais. Skills, habits, NPC lines and tip cards are short and in English, in the case files. Photos are drawn in game until real images go in `res://images/<art>.png`. |
 | 2026-12-05 | Mission placement as in section 4 (question 1). |
 | 2026-12-05 | The player is the storyboard spy: teal coat, coral scarf, dark hat (question 2). |
 | 2026-12-05 | The target art style is the render (third reference image): white walls, terracotta and blue roofs, a forested hill, a sandy beach (question 3). |
@@ -48,7 +57,7 @@ Status legend: `todo` · `in progress` · `done` · `blocked (why)`
 | 2026-12-05 | The magnifier also works outdoors (question 5). |
 | 2026-12-05 | NPCs: a looping crowd plus a few one-line remarks, no dialogue trees (question 6). |
 | 2026-12-05 | Buildings with no mission are decorative, with a locked door and a one-line message (question 7). |
-| 2026-12-05 | The title shows the town in full color. The opening drains it to grey (siren, fake alert, panic), then "You are the spy". Skippable. |
+| 2026-12-05 | ~~The title shows the town in full color. The opening drains it to grey (siren, fake alert, panic), then "You are the spy". Skippable.~~ Replaced by the playable opening below. |
 | 2026-12-05 | Entering a building also fades out the buildings standing between it and the camera (the bell tower hid the Town Hall). The Town Hall door moved 2 m left so it shows from the street. |
 | 2026-12-05 | The magnifier is held with Space or the right mouse button, or switched on and off with the HUD button. Clues show only inside the lens. Clicking a clue walks the spy to it and collects it. |
 | 2026-12-05 | Clicking anywhere on a building the spy may enter takes the spy to its door and inside. Clicking near its door does the same. |
@@ -75,18 +84,18 @@ Status legend: `todo` · `in progress` · `done` · `blocked (why)`
 
 ## 4. The game
 
-Minister Vex, a fictional politician with no party, wants to rule the world. He starts with this little seaside town. A chain of lies drains its colors until it is grey. You are the spy who works back from the first fake alert to him.
+Minister Vex, a fictional politician with no party, wants to rule the world. He starts with Cascais. A chain of lies about a shark at the marina drains the town's colors until it is grey. You are the spy who follows the lies back to him. No time limit, no saving, no fail state.
 
 Each phase is one case. Solving it teaches one media-literacy skill and brings one color back to the island.
 
 | Phase | Color | Case | Skill | What returns on the island |
 |---|---|---|---|---|
-| Opening | none | Calm, siren, panic | Get the magnifier | |
-| 1 | Blue | Fake emergency alert: who sent it? | Check the sender and the official channel | Sea, blue roofs (spire, Town Hall, chapel) |
-| 2 | Yellow | AI-generated flood photo: does it look real? | Spot AI image glitches | Beach sand, lamp light |
-| 3 | Green | Bot swarm: who else is saying it? | Spot coordinated accounts | The forested hill, bushes |
-| 4 | Red | The order from the top: who benefits? | Ask who benefits, follow the money | Terracotta roofs |
-| Finale | all | The news breaks | | Everything; white walls and paving warm up as each color returns |
+| Opening | all | A calm walk at the marina, then the shark alert, panic, a dropped phone | Get the magnifier | |
+| 1 | Blue | The shark alert: who posted it? A lookalike account, made today | Check who posted it | Sea, blue roofs (spire, Town Hall, chapel) |
+| 2 | Yellow | The shark photo: does it look real? The shark has fingers | Spot AI-made images | Beach sand, lamp light |
+| 3 | Green | The bot swarm: who else is saying it? 48 accounts made today | Check who else is saying it | The forested hill, bushes |
+| 4 | Red | The order from the top: who benefits? A receipt for M. Vex | Ask who benefits | Terracotta roofs |
+| Finale | all | The Daily Tide exposes Vex | The four skills | Everything; white walls and paving warm up as each color returns |
 
 The spy and UI markers are always in color.
 
@@ -94,11 +103,11 @@ The spy and UI markers are always in color.
 
 | Label | Building | Role | Node in `island.tscn` |
 |---|---|---|---|
-| O1 | Promenade, sea wall and beach | Phase 1 outdoor clues: the panicking crowd, a phone showing the alert | `NavRegion/Ground`, `NavRegion/Beach` |
-| B1 | Long hall with the blue roof | Town Hall: phase 1 interior | `B1_TownHall` |
-| B2 | Large front building with the lamp post | Café with a terrace: phase 2 interior | `B2_Cafe` (+ `B2_CafeAnnex`) |
-| B3 | Row of three gabled houses | Laundromat back room: phase 3 interior | `B3_Laundromat` (+ `B3_HouseA`, `B3_HouseB`) |
-| B4 | Tall square building at the top | Old hotel office: phase 4 interior | `B4_Hotel` |
+| O1 | Promenade, sea wall and beach | The calm walk and the alert; the dropped phone lands next to the spy | `NavRegion/Ground`, `NavRegion/Beach`, `Clues/DroppedPhone` |
+| B1 | Long hall with the blue roof | Town Hall: closed, with the notice by its door (phase 1) | `B1_TownHall`, `Clues/Notice` |
+| B2 | Large front building with the lamp post | House No. 7, where the fake account posts from: phase 2 interior | `B2_Cafe` (+ `B2_CafeAnnex`) |
+| B3 | Row of three gabled houses | Computer centre: phases 3 and 4 interior | `B3_Laundromat` (+ `B3_HouseA`, `B3_HouseB`) |
+| B4 | Tall square building at the top | Old hotel: closed for the season | `B4_Hotel` |
 | B5 | Bell tower with the blue spire, chapel | The siren sounds here in the opening. Not enterable. | `B5_BellTower`, `B5_Chapel` |
 | B6 | Small house on the far left, with bushes | The Daily Tide newspaper: finale | `B6_Newspaper` |
 | B7 | Narrow tower beside the café | Decorative | `B7_Tower` |
@@ -107,12 +116,13 @@ The spy and UI markers are always in color.
 
 ## 5. Core loop on the island
 
-1. **Lead.** A glowing marker appears over the next building, with one line of lead text.
-2. **Walk.** Click to walk there. The alert mood stays on: a pulsing siren light, a crowd running in a loop.
-3. **Enter.** Click the door. Zoom, cutaway, dollhouse interior.
-4. **Search.** Hold the magnifier: hidden spots glow. Click a spot to collect its scrap (4 or 5 per case, some are decoys).
-5. **Board.** Click two scraps to link them. A right link locks in. A wrong link bounces back with a one-line reason and no penalty.
-6. **Solve.** When every right link is found: tip card, then the phase color returns across the island, then the next lead.
+1. **Alert.** A new lie arrives on every phone (a notification card); the crowd reacts.
+2. **Lead.** A glowing marker appears over the next building, with one line of lead text. People in the street say one line each when clicked.
+3. **Walk and enter.** Click to walk there. Click the door: zoom, cutaway, dollhouse interior.
+4. **Search.** Hold the magnifier: hidden clues glow inside the lens. Click one to collect it. Some clues are found on the phone itself: an account behind a post, a link on a notice, an odd detail spotted with the magnifier in a photo.
+5. **Phone.** Every clue opens as a page on the spy's phone: a post, an account, a notice, a photo or a list. The counter shows how many are left.
+6. **Post.** With every clue found, post a reply: pick the right one of 3. A wrong pick explains why, with no penalty.
+7. **Solve.** Tip card, the phase color returns across the island, then the next lie and the next lead.
 
 ### Controls (desktop)
 
@@ -122,8 +132,8 @@ The spy and UI markers are always in color.
 | Mouse wheel | Zoom in and out | done |
 | Left click on a door, an open building, a clue, a person or the doormat | Walk there and use it (people answer with one line) | done |
 | Hold right mouse button or Space (or click the HUD magnifier) | Magnifier | done |
-| B, or the HUD button | Open the board | done |
-| Esc | Close a panel, or leave a building | done |
+| P (or B), or the HUD button | Open the phone | done |
+| Esc | Back or close on the phone, or leave a building | done |
 | 1, 2, 3, 4 / 0 | Debug builds only: toggle blue, yellow, green, red / all colors | done |
 
 ---
@@ -135,10 +145,11 @@ The spy and UI markers are always in color.
 | Main (`scenes/main.tscn` + `main.gd`) | Island, interiors, UI layer; runs the whole flow | done |
 | Island (`scenes/island/island.tscn`) | Grey-box island, spy, camera, click marker, lead marker, siren, crowd of 5, outdoor clues | done |
 | Title (`ui/story.gd`) | "GREY TOWN" over the island in color | done |
-| Opening (`main.gd` + `ui/story.gd`) | Calm, siren and fake alert, panic, colors drain, then "You are the spy" with the controls. Skippable | done |
-| Interiors (`scenes/interiors/`) | Town Hall, café, laundromat back room, hotel office: dollhouse rooms with furniture and clues | done (grey box) |
-| HUD (`ui/hud.gd`) | Alert badge, lead, scrap counter, messages, board and magnifier buttons, place name and Leave | done |
-| Board (`ui/board.gd`) | Scrap cards, locked lines, wrong links bounce with their reason, Close the case | done |
+| Opening (`main.gd` + `ui/story.gd`) | Playable: the calm walk at the marina, the shark alert card, panic, colors drain, the dropped phone | done |
+| Interiors (`scenes/interiors/`) | House No. 7 (`cafe.tscn`) and the computer centre (`laundromat.tscn`): dollhouse rooms with furniture and clues. `townhall.tscn` and `hotel.tscn` are unused for now | done (grey box) |
+| HUD (`ui/hud.gd`) | Alert badge, lead, clue counter, messages, phone and magnifier buttons, place name and Leave | done |
+| Phone (`ui/phone.gd`, `ui/photo_art.gd`) | Case file, one page per clue, photos to search with a lens, the reply to post | done |
+| Board (`ui/board.gd`) | Multiplayer only: scrap cards, locked lines, wrong links bounce with their reason | done |
 | Tip card (`ui/tip_card.gd`) | The skill, one habit, "<Color> returns" | done |
 | Finale (`main.gd` + `ui/story.gd`) | The Daily Tide front page, the town in full color, four skill badges, Play again | done |
 
@@ -152,7 +163,7 @@ The spy and UI markers are always in color.
 res://
   scenes/
     main.tscn                   root: Island + UI layer
-    main.gd                     game flow: title, opening, cases, finale, input, transitions
+    main.gd                     game flow: title, calm walk and alert, cases, finale, input, phone, transitions
     island/island.tscn          sea, hill, ground, buildings, props, spy, camera rig, crowd, siren, clues
     island/island.gd            bakes navigation, siren, crowd mode, lead marker
     island/building.tscn/.gd    @tool grey-box building (see below)
@@ -164,15 +175,16 @@ res://
     interiors/interior.gd       root of an interior scene (camera zoom, welcome line)
     interiors/*.tscn            townhall, cafe, laundromat, hotel
     props/prop.gd               @tool grey-box object (box, cylinder, sphere)
-    props/hidden_spot.gd        where a scrap is found (scrap_id, phase)
+    props/hidden_spot.gd        where a clue is found (scrap_id, phase; obvious ones show without the lens)
     props/lead_marker.gd        coral pin and door ring over the next lead
-    ui/                         ui_style, hud, board, tip_card, story
+    ui/                         ui_style, hud, phone, photo_art, board (multiplayer), tip_card, story
   scripts/autoload/color_fx.gd  grey to color
   scripts/autoload/game_state.gd  phase, scraps found, links found, case data
   shaders/greyable.gdshader(inc)  every material uses it; greyable_fade for the cutaway
   shaders/magnifier_lens.gdshader the lens overlay
   materials/                    one shared material per palette color (m_*.tres)
-  data/cases/                   phase1.json ... phase4.json
+  data/cases/                   opening.json, phase1.json ... phase4.json
+  images/                       (optional) real photos for the phone, <art>.png
   models/                       (ART) the delivered .glb files
   audio/  fonts/
 ```
@@ -183,40 +195,49 @@ res://
 - **Island:** a `Node3D`. The walkable ground and beach are `StaticBody3D` on physics layer 1. The `NavigationRegion3D` bakes from layer-1 colliders when the game starts.
 - **Building (`building.gd`, `@tool`):** generates its walls, windows, door, hip, gable, flat or spire roof, a collision box (layer 2) and a `NavigationObstacle3D` that cuts its footprint out of the navigation mesh. It exposes `building_id`, `display_name`, `enterable`, `unlock_phase`, `door_side` and `door_offset`, and `get_door_point()`. Enterable buildings also get a `Door` `Area3D` on layer 4, ready for M2. The generated nodes are never saved into the scene.
 - **Spy (`spy.gd`):** a `Node3D` with a `NavigationAgent3D`. It moves along the path, snaps its feet to the ground, turns to face where it walks, and bobs. It emits `arrived`.
-- **Physics layers:** 1 ground (walkable), 2 buildings, 4 interactables (doors, the interior doormat, people). Hidden spots are not physics objects: while the magnifier is on, `main.gd` projects each active `HiddenSpot` to the screen and the HUD draws a clickable marker for the ones inside the lens.
+- **Physics layers:** 1 ground (walkable), 2 buildings, 4 interactables (doors, the interior doormat, people). Hidden spots are not physics objects: each frame of play `main.gd` projects each active `HiddenSpot` to the screen and the HUD draws a clickable marker for the ones inside the lens (and for obvious ones, like the dropped phone, without it).
 - **Grey to color (`greyable.gdshader` and `ColorFX`):** every material is a `ShaderMaterial` with `albedo` and `color_group` (0 neutral, 1 blue, 2 yellow, 3 green, 4 red, 5 always in color). `ColorFX` loads everything in `res://materials/` and sets each material's `restore` from 0 (grey, slightly dark and cool) to 1 (full color). Call `ColorFX.set_restored(ColorFX.Group.BLUE, true)` to fade a color in. Neutral surfaces follow the average of the four colors. In the editor `restore` defaults to 1, so you see real colors while editing.
 - **Cutaway:** the camera tweens to the building and zooms in while the `Roof` lifts and the `Roof` and `FrontWalls` fade (`Building.set_cutaway`). `GeometryInstance3D.transparency` does nothing in the Compatibility renderer, so fading swaps in a see-through copy of each material (`greyable_fade.gdshader`) and restores the original at full opacity. Buildings in front of it fade out completely (`Building.set_ghost`). Then a quick fade to dark, the interior scene is placed far from the island (z = 400) and the camera keeps zooming in. Leaving plays it backwards.
 - **Interiors:** an `Interior` root, a `Room` (`NavigationRegion3D` that builds the floor, the two back walls, back-wall windows, the coral doormat exit and a backdrop, and bakes its walkable area at runtime), `Prop` furniture (children of the `Room`, cut out of the walkable area) and `HiddenSpot` clues. Each enterable `Building` points at its interior with `interior_scene`.
-- **Game state:** the `GameState` autoload holds the phase (0 opening, 1 to 4 cases, 5 finale), the scraps found and the links found, and loads the case files. No saving.
-- **Flow (`main.gd`):** states TITLE, CUTSCENE, PLAY, INSIDE, BOARD, TRANSITION. It turns clicks into walking plus an action on arrival (door, clue, doormat), runs the magnifier, opens the board, and plays the opening, the after-case sequence and the finale with tweens.
+- **Game state:** the `GameState` autoload holds the phase (0 the calm walk, 1 to 4 cases, 5 finale) and the clues found, and loads `opening.json` and the case files. Clues marked `start` are found when the case starts (the post that arrives on the phone). The links are kept for multiplayer. No saving.
+- **Flow (`main.gd`):** states TITLE, CUTSCENE, PLAY, INSIDE, BOARD (the phone, or the board in multiplayer), TRANSITION, VEX. It turns clicks into walking plus an action on arrival (door, clue, doormat), runs the magnifier, opens the phone, and plays the calm walk, the alert, the after-case sequence (color back, the next alert card, the next lead) and the finale with tweens. Each part of the story gives the passers-by new lines (`barks` in the case files, by NPC node name).
+- **Phone (`phone.gd`):** opens on the case file or on one clue. Pages by `kind`: `post` (its account opens as a clue, its photo can be searched), `profile`, `note` (an optional `link` to another clue), `photo`, `list`. `PhotoArt` draws a placeholder picture (or loads `res://images/<art>.png`) and, on the photo page, a lens that lights up the `spots` in a photo; a spot with a `clue` collects it. The post page shows the case's `post.choices`; the right one emits `posted`.
 - **Case data:** one JSON file per phase in `data/cases/`. Hidden spots in the scenes reference scrap ids.
 
 ```json
 {
-  "phase": 1, "case": "Fake emergency alert", "question": "Who sent it?",
+  "phase": 1, "case": "The shark alert", "question": "Who posted it?",
   "building": "townhall",
-  "lead": "Who sent the alert? Search the promenade, then the Town Hall.",
+  "lead": "Read the dropped phone. Then check who really posted the alert...",
+  "alert": { "kicker": "NEW POST", "text": "...", "from": "..." },
+  "intro_line": "A man shouts: \"Wait... was this posted by the official Town Hall?\"",
+  "barks": { "Npc2": ["Wait... was this posted by the official Town Hall?"] },
   "scraps": [
-    { "id": "alert",    "title": "The alert",        "detail": "Sent by number 7702" },
-    { "id": "crowd",    "title": "Crowd footage",    "detail": "People running",
-      "nope": "Real footage, but it says nothing about who sent the alert." }
+    { "id": "fake_post", "kind": "post", "open": true, "account": "fake_account", "title": "The shark alert", "...": "..." },
+    { "id": "fake_account", "kind": "profile", "location": "House No. 7, Rua do Farol", "...": "..." },
+    { "id": "notice", "kind": "note", "link": { "label": "Look up @CascaisTownHall", "clue": "real_account" } },
+    { "id": "real_account", "kind": "profile", "verified": true, "...": "..." }
   ],
-  "links": [ ["alert", "townhall", "7702 is not the town's real sender."] ],
-  "verdict": "Fake alert exposed",
-  "skill": "Check the sender and the official channel",
-  "habit": "Compare the sender and the link with the real ones."
+  "post": { "prompt": "Everyone is sharing the shark alert. What do you post?",
+            "choices": [ { "text": "Y'all, this is a fake account! ...", "right": true },
+                         { "text": "SHARK AT THE MARINA!! Share this!!", "why": "Sharing it spreads the scare..." } ] },
+  "verdict": "Fake account exposed",
+  "skill": "Check who posted it",
+  "habit": "Find the official account: the exact name, the check mark, and when it was made."
 }
 ```
 
 ### Where the clues are
 
-| Phase | Scrap ids (decoy in italics) | Where |
+| Phase | Clue ids | Where |
 |---|---|---|
-| 1 | alert, *crowd* | Island: a dropped phone on the promenade, the person filming on the beach |
-| 1 | townhall, official | Town Hall: the clerk's monitor, the notice board |
-| 2 | photo, sign, hand, *weather* | Café: the TV, a printout on a table, a phone on a table, the newspaper on the counter |
-| 3 | hashtag, posts, maria, joao, *baker* | Laundromat: a laptop, the printouts, two phones on the rack, a phone on a washer |
-| 4 | invoice, payment, seafront, fund, *speech* | Hotel office: the desk, the filing cabinet, the brass plaque, the safe, the TV |
+| 1 | fake_post | The phone a passer-by drops next to the spy (shows without the magnifier, opens the phone) |
+| 1 | fake_account | On the phone: the account name on the post |
+| 1 | notice, real_account | Town Hall: the notice left of the door (magnifier); its link on the phone |
+| 2 | shark_post, fingers | Arrives on the phone; the fingers are found with the lens on the photo |
+| 2 | real_photo, ai_tool | House No. 7: the print on the desk, the laptop |
+| 3 | trending, accounts, script, phone_farm | Arrives on the phone; computer centre: the left laptop, the whiteboard, the phone rack |
+| 4 | receipt, email, flyer | Computer centre: on the filing cabinet, the right laptop, the boxes by the door |
 
 ---
 
@@ -260,7 +281,7 @@ res://
 Questions 1 to 7 are answered (section 2). Still open; each has a default I use until you say otherwise. Defaults 8 to 11 are what is built now.
 
 8. **Opening and finale.** In-engine on the island, or drawn stills like the storyboard? *Default: in-engine with overlay cards.*
-9. **Board.** Click two scraps, or drag a thread? Wrong links: free bounce, or a small cost? *Default: click two, free bounce.*
+9. ~~**Board.**~~ Answered: the phone replaces the board in solo; each case ends with a post, and a wrong pick only explains why.
 10. **Minister Vex.** Keep the name and the cartoonish tone? *Default: keep.*
 11. **Language.** English only, or Portuguese too? *Default: English only.*
 12. **Sound.** Siren, footsteps, music: who provides them? *Default: free CC0 sounds on Day 2.*
@@ -279,3 +300,4 @@ Questions 1 to 7 are answered (section 2). Still open; each has a default I use 
 - **2026-12-05:** Not done yet: **M9 web export** (templates missing). When adding the Web preset, add `data/cases/*.json` and `data/multiplayer/*.json` to "Filters to export non-resource files", or the cases will not load in the browser. Also not done: sound (M10), the repository commit (not made; the work is on `main`, so a branch comes first).
 - **2026-12-05:** On `feature/multiplayer`: 1v1 multiplayer MP0 to MP5 built and tested on desktop (details in [multiplayer_plan.md](multiplayer_plan.md)). Solo plays as before. Fixed a Solo bug: the spy could stall on the beach because the next path point sat 0.5 m higher and never counted as reached; `path_desired_distance` on the spy's NavigationAgent3D is now 1.0. The web export (M9) is still the blocker for testing multiplayer in browsers.
 - **2026-12-05:** Magnifier close-up built (`scenes/island/magnifier_view.gd`, a `MagnifierView` camera in `main.tscn`). Dollhouse rooms now have one-sided front walls, a door and a ceiling that face in, so the close-up inside sees a closed room while the dollhouse camera outside still looks through. Tested in a separate game instance: the swoop in and out, turning, zoom, a clue collected from the close-up, walking in it, inside the Town Hall, the board cutting back, and a multiplayer bot match (the Spy's pings and Vex's view unchanged). No errors.
+- **2026-12-05:** New story built (S1). Solo now starts with a playable calm walk at the marina; the shark alert fires after 16 s or 10 m, the crowd panics, colors drain, and a passer-by runs past and drops a phone by the spy. The phone (`ui/phone.gd`, `ui/photo_art.gd`) replaces the board in solo: case file, clue pages, the shark photo searched with a lens (the fin has fingers), and posting the right reply. New case files (`opening.json`, `phase1..4.json`) with alerts, intro lines and lines for each passer-by. Town Hall closed with a notice by its door; the café rebuilt as House No. 7; the laundromat rebuilt as the computer centre for cases 3 and 4; the hotel closed. The title loses the Multiplayer button. Played through in a separate game instance, title to skills: the walk, the alert, the dropped phone, the notice through the close-up lens, the account links, wrong and right posts, every tip card and color, the alert cards for cases 2 and 3, both rooms, the front page and the skills. No errors. Fixed along the way: the bell tower hid the notice from the camera (moved left of the door, on a wooden board), the fingers were too small to see, and props overlapped room windows.

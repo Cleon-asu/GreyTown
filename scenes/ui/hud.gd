@@ -1,12 +1,13 @@
 class_name Hud
 extends Control
-## On-screen info while playing: alert badge, lead, scrap counter, messages,
-## the magnifier and board buttons, the leave button, and the glowing markers
+## On-screen info while playing: alert badge, lead, clue counter, messages,
+## the magnifier and phone buttons, the leave button, and the glowing markers
 ## for hidden spots while the magnifier is held.
 
 signal magnifier_pressed
 signal magnifier_released
-signal board_pressed
+## The phone (solo) or the evidence board (multiplayer).
+signal phone_pressed
 signal leave_pressed
 signal spot_clicked(spot: HiddenSpot)
 
@@ -25,6 +26,7 @@ var _inside_label: Label
 var _board_button: Button
 var _mag_button: Button
 var _hint: PanelContainer
+var _hint_label: Label
 var _spot_root: Control
 var _spot_buttons: Array[Button] = []
 var _spot_targets: Array[HiddenSpot] = []
@@ -63,9 +65,9 @@ func refresh() -> void:
 	_count_panel.visible = total > 0
 	if Net.in_match:
 		# Vex's fakes count too, so the total would give them away.
-		_count_label.text = "Scraps found  %d" % GameState.collected.size()
+		_count_label.text = "Clues found  %d" % GameState.collected.size()
 	else:
-		_count_label.text = "Scraps  %d / %d" % [GameState.found_count(), total]
+		_count_label.text = "Clues  %d / %d" % [GameState.found_count(), total]
 	_board_button.visible = total > 0
 
 
@@ -102,6 +104,16 @@ func set_magnifier(on: bool) -> void:
 
 func set_hint_visible(on: bool) -> void:
 	_hint.visible = on
+
+
+## The controls line, bottom left (shorter before the spy has the magnifier).
+func set_hint(text: String) -> void:
+	_hint_label.text = text
+
+
+## The magnifier button, once the spy has the magnifier.
+func set_magnifier_available(on: bool) -> void:
+	_mag_button.visible = on
 
 
 func pulse_board(on: bool) -> void:
@@ -220,12 +232,13 @@ func _build() -> void:
 	_hint.offset_left = 28
 	_hint.offset_top = -76
 	_hint.offset_bottom = -28
-	_hint.add_child(UIStyle.label(
-		"Click: walk / use     Hold Space or right mouse: magnifier     B: board     Wheel: zoom",
-		19, UIStyle.MIST))
+	_hint_label = UIStyle.label(
+		"Click: walk / use     Hold Space or right mouse: magnifier     P: phone     Wheel: zoom",
+		19, UIStyle.MIST)
+	_hint.add_child(_hint_label)
 	add_child(_hint)
 
-	# Board and magnifier buttons, bottom right.
+	# Phone and magnifier buttons, bottom right.
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 18)
 	row.set_anchors_preset(PRESET_BOTTOM_RIGHT)
@@ -234,9 +247,9 @@ func _build() -> void:
 	row.offset_top = -124
 	row.offset_bottom = -28
 	row.alignment = BoxContainer.ALIGNMENT_END
-	_board_button = UIStyle.button("Board  (B)", UIStyle.INK, UIStyle.PAPER, 24)
+	_board_button = UIStyle.button("Phone  (P)" if not Net.in_match else "Board  (B)", UIStyle.INK, UIStyle.PAPER, 24)
 	_board_button.size_flags_vertical = SIZE_SHRINK_CENTER
-	_board_button.pressed.connect(func(): board_pressed.emit())
+	_board_button.pressed.connect(func(): phone_pressed.emit())
 	row.add_child(_board_button)
 	_mag_button = UIStyle.button("", UIStyle.INK, UIStyle.PAPER, 24)
 	_mag_button.custom_minimum_size = Vector2(96, 96)

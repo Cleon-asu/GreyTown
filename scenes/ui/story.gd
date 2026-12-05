@@ -1,11 +1,11 @@
 class_name Story
 extends Control
-## Story moments over the island: the title, the opening's captions and fake
-## alert, "you are the spy", the newspaper front page and the four skills.
+## Story moments over the island: the title, captions, the phone alerts that
+## start each wave of the shark scare, the newspaper front page and the four
+## skills.
 
 signal started
 signal continued
-signal skip_pressed
 signal restart_requested
 signal multiplayer_pressed
 ## Multiplayer end screen (host only): play again, optionally swapping roles.
@@ -20,7 +20,9 @@ var _bar_bottom: ColorRect
 var _caption: PanelContainer
 var _caption_label: Label
 var _alert: PanelContainer
-var _skip: Button
+var _alert_kicker: Label
+var _alert_text: Label
+var _alert_from: Label
 
 
 func _ready() -> void:
@@ -37,7 +39,7 @@ func show_title() -> void:
 	var title := UIStyle.label("GREY TOWN", 168, UIStyle.PAPER, true)
 	_outline(title, 22)
 	col.add_child(title)
-	var tag := UIStyle.label("A seaside town.  A chain of lies.  One spy.", 38, UIStyle.PAPER, true)
+	var tag := UIStyle.label(GameState.opening.get("tagline", "A chain of lies. One spy."), 38, UIStyle.PAPER, true)
 	_outline(tag, 12)
 	col.add_child(tag)
 	col.add_child(_spacer(20))
@@ -46,12 +48,8 @@ func show_title() -> void:
 	start.size_flags_horizontal = SIZE_SHRINK_CENTER
 	start.pressed.connect(_on_start)
 	col.add_child(start)
-	var versus := UIStyle.button("Multiplayer (1v1)", Color(UIStyle.INK, 0.9), UIStyle.PAPER, 28)
-	versus.custom_minimum_size = Vector2(300, 0)
-	versus.size_flags_horizontal = SIZE_SHRINK_CENTER
-	versus.tooltip_text = "The Spy vs. Minister Vex, online with a room code."
-	versus.pressed.connect(func(): multiplayer_pressed.emit())
-	col.add_child(versus)
+	# Multiplayer (1v1) is hidden while the story changes: its button emitted
+	# multiplayer_pressed. See multiplayer_plan.md.
 
 
 ## One line of narration near the bottom of the screen. Empty hides it.
@@ -67,8 +65,13 @@ func hide_caption() -> void:
 	_caption.visible = false
 
 
-## The fake emergency alert, as a phone notification at the top.
-func show_alert_card(on := true) -> void:
+## A phone notification at the top: the shark alert, a new post, a trend.
+## data: {"kicker", "text", "from"}; empty keeps the last one.
+func show_alert_card(on := true, data := {}) -> void:
+	if not data.is_empty():
+		_alert_kicker.text = data.get("kicker", "")
+		_alert_text.text = data.get("text", "")
+		_alert_from.text = "From: " + data.get("from", "")
 	_alert.visible = on
 	if on:
 		_alert.modulate.a = 0.0
@@ -85,40 +88,6 @@ func set_letterbox(on: bool) -> void:
 	_bar_bottom.visible = on
 
 
-func show_skip(on: bool) -> void:
-	_skip.visible = on
-
-
-func show_intro() -> void:
-	var layer := _new_layer(0.55)
-	var card := _card(layer, Vector2(1080, 800), UIStyle.PAPER)
-	var v := _vbox(card, 16)
-	v.add_child(UIStyle.label("GREY TOWN", 24, UIStyle.CORAL, true))
-	v.add_child(UIStyle.label("You are the spy.", 66, UIStyle.INK, true))
-	v.add_child(UIStyle.wrapped("Someone wants Grey Town scared. Find out who sent the alert, follow the trail to whoever is behind it, and win back the town's colors one case at a time.",
-		30, UIStyle.SOFT, 960))
-	v.add_child(_spacer(8))
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 30)
-	grid.add_theme_constant_override("v_separation", 12)
-	for row in [
-		["Click", "Walk, open doors, talk to people"],
-		["Hold Space or right mouse", "Magnifier: clues glow inside the lens"],
-		["B", "Evidence board: link two scraps that prove something"],
-		["Esc", "Leave a building, close a panel"],
-		["Mouse wheel", "Zoom"],
-	]:
-		grid.add_child(UIStyle.label(row[0], 26, UIStyle.TEAL_DEEP, true))
-		grid.add_child(UIStyle.label(row[1], 26, UIStyle.INK))
-	v.add_child(grid)
-	v.add_child(_spacer(12))
-	var go := UIStyle.button("Start the case", UIStyle.TEAL, UIStyle.PAPER, 32)
-	go.size_flags_horizontal = SIZE_SHRINK_CENTER
-	go.pressed.connect(_on_continue)
-	v.add_child(go)
-
-
 ## verdicts: Array of [text, Color].
 func show_front_page(verdicts: Array) -> void:
 	var layer := _new_layer(0.7)
@@ -128,7 +97,7 @@ func show_front_page(verdicts: Array) -> void:
 	mast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(mast)
 	v.add_child(_rule(5))
-	var date := UIStyle.label("Grey Town  ·  Special edition  ·  Price: one good question", 22, UIStyle.SOFT)
+	var date := UIStyle.label("Cascais  ·  Special edition  ·  Price: one good question", 22, UIStyle.SOFT)
 	date.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(date)
 	v.add_child(_rule(2))
@@ -136,7 +105,7 @@ func show_front_page(verdicts: Array) -> void:
 	v.add_child(UIStyle.label("EXCLUSIVE", 26, UIStyle.CORAL, true))
 	var head := UIStyle.wrapped("BOTS PAID FOR BY MINISTER VEX", 80, UIStyle.INK, 1080, true)
 	v.add_child(head)
-	v.add_child(UIStyle.wrapped("Fake alert, fake photo, fake accounts: the money trail ends at the top. A local spy checked every claim before sharing it.",
+	v.add_child(UIStyle.wrapped("A fake account, an AI shark with fingers, 48 bot accounts: the money trail ends at the Minister, who wanted Cascais scared before Sunday's vote. A local spy checked every claim before sharing it.",
 		30, UIStyle.SOFT, 1080))
 	v.add_child(_spacer(10))
 	var row := HBoxContainer.new()
@@ -165,7 +134,7 @@ func show_skills(skills: Array) -> void:
 	var layer := _new_layer(0.5)
 	var card := _card(layer, Vector2(1440, 800), UIStyle.PAPER)
 	var v := _vbox(card, 18)
-	var title := UIStyle.label("Grey Town has its colors back", 58, UIStyle.INK, true)
+	var title := UIStyle.label("Cascais has its colors back", 58, UIStyle.INK, true)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(title)
 	var sub := UIStyle.label("Four habits that beat a lie:", 30, UIStyle.SOFT, true)
@@ -264,7 +233,6 @@ func hide_all() -> void:
 	_clear()
 	hide_caption()
 	_alert.visible = false
-	_skip.visible = false
 	set_letterbox(false)
 
 
@@ -303,27 +271,18 @@ func _build() -> void:
 	dot.custom_minimum_size = Vector2(26, 26)
 	dot.draw.connect(func(): dot.draw_circle(Vector2(13, 13), 11.0, UIStyle.CORAL))
 	head.add_child(dot)
-	var kicker := UIStyle.label("EMERGENCY ALERT", 26, UIStyle.CORAL, true)
-	kicker.size_flags_horizontal = SIZE_EXPAND_FILL
-	head.add_child(kicker)
+	_alert_kicker = UIStyle.label("EMERGENCY ALERT", 26, UIStyle.CORAL, true)
+	_alert_kicker.size_flags_horizontal = SIZE_EXPAND_FILL
+	head.add_child(_alert_kicker)
 	head.add_child(UIStyle.label("now", 22, UIStyle.SOFT))
 	v.add_child(head)
-	v.add_child(UIStyle.wrapped("FLOOD WARNING: the sea wall has broken. Leave the promenade NOW. Share this with everyone!",
-		32, UIStyle.INK, 780, true))
-	v.add_child(UIStyle.label("From: 7702", 22, UIStyle.SOFT))
+	_alert_text = UIStyle.wrapped("", 32, UIStyle.INK, 780, true)
+	v.add_child(_alert_text)
+	_alert_from = UIStyle.label("", 22, UIStyle.SOFT)
+	v.add_child(_alert_from)
 	_alert.add_child(v)
 	_alert.visible = false
 	add_child(_alert)
-
-	_skip = UIStyle.button("Skip  >", Color(UIStyle.INK, 0.85), UIStyle.PAPER, 24)
-	_skip.set_anchors_preset(PRESET_TOP_RIGHT)
-	_skip.offset_left = -190
-	_skip.offset_right = -28
-	_skip.offset_top = 110
-	_skip.offset_bottom = 170
-	_skip.pressed.connect(func(): skip_pressed.emit())
-	_skip.visible = false
-	add_child(_skip)
 
 
 func _bar(preset: LayoutPreset) -> ColorRect:

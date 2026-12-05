@@ -2,22 +2,83 @@
   "phase": 4,
   "case": "The order from the top",
   "question": "Who benefits?",
-  "building": "hotel",
-  "lead": "The bots' invoices go to an office in the old hotel.",
+  "building": "laundromat",
+  "lead": "Bots cost money. Search the computer centre again: who paid for them?",
+  "intro_line": "Somebody paid for all of this. Search the computer centre again.",
+  "barks": {
+    "Npc1": [
+      "Bots? Who would pay for bots?"
+    ],
+    "Npc2": [
+      "The vote is on Sunday. Funny timing for a shark."
+    ],
+    "Npc3": [
+      "Follow the money, my grandmother always said."
+    ],
+    "Npc4": [
+      "I deleted my shark video. So embarrassing."
+    ],
+    "Npc5": [
+      "Minister Vex was on TV all day talking about sharks."
+    ]
+  },
   "scraps": [
-    { "id": "invoice",  "title": "Bot shop invoice",  "detail": "Billed to Seafront Estates" },
-    { "id": "payment",  "title": "Bank payment",      "detail": "Paid the day before the posts" },
-    { "id": "seafront", "title": "Seafront Estates",  "detail": "Front company, no staff" },
-    { "id": "fund",     "title": "Vex campaign fund", "detail": "Sends money to Seafront" },
-    { "id": "speech",   "title": "Rival's speech",    "detail": "Calm and boring",
-      "nope": "A dull speech proves nothing. Follow the money instead." }
+    {
+      "id": "receipt",
+      "title": "The receipt",
+      "detail": "Paid in full by M. Vex",
+      "kind": "note",
+      "heading": "RECEIPT  ·  BuzzBoost Ltd.",
+      "lines": [
+        "48 accounts x 3 days ......... 4,800 EUR",
+        "\"Shark campaign\" ................ 2,000 EUR",
+        "TOTAL PAID ........................ 6,800 EUR",
+        "Client: M. VEX"
+      ]
+    },
+    {
+      "id": "email",
+      "title": "The email",
+      "detail": "From the Minister's office",
+      "kind": "note",
+      "heading": "EMAIL",
+      "lines": [
+        "From: office@minister-vex.com",
+        "Subject: the shark",
+        "\"Keep the shark story trending until Sunday's vote. People who are scared want someone strong.  - V.\""
+      ]
+    },
+    {
+      "id": "flyer",
+      "title": "The flyer",
+      "detail": "Vote Vex: safe from sharks",
+      "kind": "note",
+      "heading": "CAMPAIGN FLYER",
+      "lines": [
+        "VOTE VEX ON SUNDAY",
+        "\"The only one who will keep Cascais SAFE from the shark.\"",
+        "Minister Vex: no party, just you."
+      ]
+    }
   ],
-  "links": [
-    ["invoice", "payment", "The bot shop was paid the day before the lies went out."],
-    ["payment", "seafront", "The money came from Seafront Estates."],
-    ["seafront", "fund", "Seafront Estates is paid by Minister Vex's campaign fund."]
-  ],
+  "post": {
+    "prompt": "You know who paid. What do you post?",
+    "choices": [
+      {
+        "text": "Minister Vex paid for the bots behind the shark scare, to win Sunday's vote. Here's the receipt and the email.",
+        "right": true
+      },
+      {
+        "text": "The computer centre made it all up for fun.",
+        "why": "Look at the receipt: someone paid for it. Ask who benefits."
+      },
+      {
+        "text": "Nobody is to blame. It just went viral.",
+        "why": "It didn't just go viral: someone paid 6,800 EUR for it. Who gains if people are scared?"
+      }
+    ]
+  },
   "verdict": "Minister Vex exposed",
-  "skill": "Ask who benefits and follow the money",
-  "habit": "Who pays? Who gains?"
+  "skill": "Ask who benefits",
+  "habit": "Follow the money: who gains if you believe it?"
 }

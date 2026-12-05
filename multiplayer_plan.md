@@ -1,6 +1,6 @@
 # Grey Town: multiplayer plan and status
 
-**Last updated:** 2026-12-05 (MP0 to MP5 done)
+**Last updated:** 2026-12-05 (MP0 to MP5 done; hidden while solo gets the new story)
 **Branch:** `feature/multiplayer`
 **Parent plan:** [plan.md](plan.md) (solo mode remains the source of truth for world, models, interiors and cases)
 **Transport:** `addons/tube` (WebRTC P2P, session codes, no dedicated server)
@@ -22,6 +22,7 @@ Status legend: `todo` · `in progress` · `done` · `blocked (why)`
 | MP5 | Vex abilities 3 & 4: Curfew / Crowd Surge (door lock + panic slow) and Bot Flood (Board spam pop-ups) | **done** |
 | MP6 | Web export & real-network test on itch.io (two browsers + strict Wi-Fi / TURN) + Solo regression check | todo (blocked: web export templates and the Web preset; Solo regression on desktop **done**) |
 | MP7 | Balance & polish: Spin costs, Panic rates, audio cues, first-time Vex tooltips | todo |
+| MP8 | Adapt to the new story: the new case files (no board links in them), the phone, the closed Town Hall and hotel, the rebuilt rooms; then bring the title button back | todo (multiplayer is hidden until then) |
 
 ---
 
@@ -253,3 +254,4 @@ Still open (using sensible defaults until changed):
 - **2026-12-05:** Confirmed decisions: un-ignore `addons/tube/` in `.gitignore`, test via Web export template (two browser tabs), Quick mode = 2 random phases from 1–4. Started MP0: enabled Tube in `project.godot`, created `resources/tube_context.tres` (5 WSS trackers + Google/Cloudflare STUN + unambiguous 5-char room code charset), verified clean load in Godot 4.7.2. Web export templates still need to be installed in Godot (`Editor > Manage Export Templates`) for two-tab WebRTC testing.
 - **2026-12-05:** MP0 to MP5 done. Built `Net` (Tube + debug ENet room), the Lobby, `MatchDirector`, the Vex HUD, Signal Pings, all four abilities, Flag Fake and bot cards on the Board, the jam static in the lens, end screens with Rematch / Swap roles / Leave room. Tested with two instances on one PC: a real Tube room over `webrtc_native`, the `LOCAL` ENet room through the Lobby, both roles (Vex by hand and by bot, Spy by bot), every ability by key and by click, Peek Inside with the spy in the café, a Spy win (2 cases in 0:39) and a Vex win, Swap roles & rematch, Leave room, and killing the host mid-match. Solo regression: no Panic bar, no Flag buttons, "Scraps 1 / 4". No errors in the game log. Fixed along the way: the spy stalling on the beach (`path_desired_distance` 1.0, a Solo bug too). Next: MP6 needs the web export templates, a Web preset (with `data/cases/*.json` and `data/multiplayer/*.json` in the non-resource filter) and a TURN fetch.
 - **2026-12-05:** The Spy's magnifier now opens the first-person close-up (see `plan.md`). It is local to the Spy's screen: Signal Pings, the jam (smaller lens with static) and Vex's view work as before. Checked in a bot match.
+- **2026-12-05:** Solo moved to a new story (see the S1 entry in [plan.md](plan.md)). **Multiplayer is hidden:** the title has no Multiplayer button (`story.gd` keeps the `multiplayer_pressed` signal and `main.gd` its hooks, so it still compiles and runs). It is not adapted yet (MP8): the board needs `links` that the new cases no longer have, the Spy uses the board, not the phone, Vex's decoys (`vex_decoys.json`) are about the old flood story, and some old spots (the alert phone, the crowd footage, the Town Hall and hotel rooms) are gone. The multiplayer scripts still load with the main scene without errors; a match was not run.

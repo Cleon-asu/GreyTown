@@ -1,6 +1,7 @@
 extends Node
-## The story's progress: which case is open, which scraps are found and which
-## links are locked in. Case content lives in res://data/cases/phaseN.json.
+## The story's progress: which case is open and which clues ("scraps") are
+## found. Case content lives in res://data/cases/phaseN.json, the calm walk and
+## the first alert in opening.json. Links are only used by multiplayer's board.
 
 signal phase_started(phase: int)
 signal scrap_collected(scrap: Dictionary)
@@ -10,6 +11,7 @@ const LAST_CASE := 4
 ## After the last case: take the evidence to the newspaper.
 const FINALE := 5
 const CASE_PATH := "res://data/cases/phase%d.json"
+const OPENING_PATH := "res://data/cases/opening.json"
 const FINALE_BUILDING := "newspaper"
 const FINALE_LEAD := "The trail ends at Minister Vex. Take the evidence to The Daily Tide."
 
@@ -24,6 +26,8 @@ const PHASE_COLORS := {
 ## 0 opening, 1 to 4 cases, 5 finale lead.
 var phase := 0
 var cases := {}
+## The calm walk before the first alert (opening.json).
+var opening := {}
 var collected: Array[String] = []
 var found_links: Array[int] = []
 ## Multiplayer only: Minister Vex's fake scraps planted in the open case.
@@ -33,6 +37,7 @@ var runtime_scraps: Array = []
 func _ready() -> void:
 	for p in range(1, LAST_CASE + 1):
 		cases[p] = _load_case(CASE_PATH % p)
+	opening = _load_case(OPENING_PATH)
 
 
 func reset() -> void:
@@ -47,6 +52,10 @@ func start_phase(p: int) -> void:
 	collected.clear()
 	found_links.clear()
 	runtime_scraps.clear()
+	# Clues the case starts with (a post that arrives on the spy's phone).
+	for s in scraps():
+		if s.get("start", false):
+			collected.append(s["id"])
 	phase_started.emit(p)
 
 

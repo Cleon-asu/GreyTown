@@ -11,6 +11,7 @@
 [ext_resource type="Script" uid="uid://qkrgq7wi26af" path="res://scenes/ui/lobby.gd" id="9_lobby"]
 [ext_resource type="Script" uid="uid://dk0eq1b8fysp8" path="res://scripts/multiplayer/match_director.gd" id="10_director"]
 [ext_resource type="Script" path="res://scenes/island/magnifier_view.gd" id="11_view"]
+[ext_resource type="Script" path="res://scenes/ui/phone.gd" id="12_phone"]
 
 [sub_resource type="ShaderMaterial" id="LensMaterial"]
 shader = ExtResource("3_lens")
@@ -76,6 +77,17 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("5_board")
+
+[node name="Phone" type="Control" parent="UI"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("12_phone")
 
 [node name="TipCard" type="Control" parent="UI" unique_id=968225855]
 layout_mode = 3

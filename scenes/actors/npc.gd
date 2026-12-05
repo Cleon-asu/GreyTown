@@ -58,6 +58,12 @@ func surge(point: Vector3, seconds: float) -> void:
 	_surge_left = seconds
 
 
+## New remarks for this part of the story, from the first.
+func set_barks(lines: Array) -> void:
+	barks.assign(lines)
+	_bark = 0
+
+
 ## The next remark, in order.
 func bark() -> String:
 	if barks.is_empty():

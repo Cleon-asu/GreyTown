@@ -1,22 +1,149 @@
 {
   "phase": 3,
-  "case": "Bot swarm",
+  "case": "The bot swarm",
   "question": "Who else is saying it?",
   "building": "laundromat",
-  "lead": "Brand-new accounts boosted the photo. They post from the laundromat's back room.",
+  "lead": "Hundreds of accounts still push the shark story. Check the computer centre.",
+  "alert": {
+    "kicker": "TRENDING IN CASCAIS",
+    "text": "#SharkCascais: 2,341 posts in the last hour",
+    "from": "Trending now"
+  },
+  "intro_line": "A woman looks up from her phone: \"So many accounts are posting this... Maybe they're bots? Check the computer centre.\"",
+  "barks": {
+    "Npc1": [
+      "I stopped sharing. That photo looked weird.",
+      "Everyone online still says shark, though."
+    ],
+    "Npc2": [
+      "Why do all these posts say the exact same thing?"
+    ],
+    "Npc3": [
+      "So many accounts are posting this... Maybe they're bots?",
+      "The computer centre is full of phones, I'm telling you."
+    ],
+    "Npc4": [
+      "My video has two thousand comments. All the same words!"
+    ],
+    "Npc5": [
+      "The computer centre's lights have been on all day."
+    ]
+  },
   "scraps": [
-    { "id": "hashtag", "title": "#GreyTownFlood",     "detail": "40 posts in 1 minute" },
-    { "id": "maria",   "title": "@maria_w",           "detail": "Account created today" },
-    { "id": "joao",    "title": "@joao_t",            "detail": "Account created today" },
-    { "id": "posts",   "title": "The posts",          "detail": "Same typo in 38 of them" },
-    { "id": "baker",   "title": "The baker's account", "detail": "6 years old, real photos",
-      "nope": "An old account with a real history. The baker is a real person, not a bot." }
+    {
+      "id": "trending",
+      "start": true,
+      "title": "#SharkCascais",
+      "detail": "2,341 posts in an hour",
+      "kind": "list",
+      "heading": "#SharkCascais  ·  Top posts",
+      "columns": [
+        "Account",
+        "Post"
+      ],
+      "rows": [
+        [
+          "@maria_88213",
+          "OMG shark at the marina!! share!!"
+        ],
+        [
+          "@joao.pt_4471",
+          "OMG shark at the marina!! share!!"
+        ],
+        [
+          "@surf_kid_0932",
+          "OMG shark at the marina!! share!!"
+        ],
+        [
+          "@ana_l_77120",
+          "OMG shark at the marina!! share!!"
+        ]
+      ],
+      "footer": "Different names. The exact same words."
+    },
+    {
+      "id": "accounts",
+      "title": "Account list",
+      "detail": "48 accounts, all made today",
+      "kind": "list",
+      "heading": "ACCOUNT MANAGER  ·  48 accounts",
+      "columns": [
+        "Account",
+        "Joined",
+        "Followers"
+      ],
+      "rows": [
+        [
+          "@maria_88213",
+          "Today 17:02",
+          "0"
+        ],
+        [
+          "@joao.pt_4471",
+          "Today 17:02",
+          "0"
+        ],
+        [
+          "@surf_kid_0932",
+          "Today 17:03",
+          "1"
+        ],
+        [
+          "@ana_l_77120",
+          "Today 17:03",
+          "0"
+        ],
+        [
+          "@pedro_s_5531",
+          "Today 17:03",
+          "0"
+        ]
+      ],
+      "footer": "Every account was made today, a minute apart, on this computer."
+    },
+    {
+      "id": "script",
+      "title": "The whiteboard",
+      "detail": "Post the same words every 5 minutes",
+      "kind": "note",
+      "heading": "WHITEBOARD",
+      "lines": [
+        "SHARK CAMPAIGN",
+        "1. Post \"OMG shark at the marina!! share!!\"",
+        "2. Repeat every 5 min from EVERY account",
+        "3. Reply to anyone who says it's fake"
+      ]
+    },
+    {
+      "id": "phone_farm",
+      "title": "The phone rack",
+      "detail": "48 phones, one account each",
+      "kind": "note",
+      "heading": "PHONE RACK",
+      "lines": [
+        "48 phones in a rack, all charging, all logged in.",
+        "Each label is one account: @maria_88213, @joao.pt_4471, @surf_kid_0932..."
+      ]
+    }
   ],
-  "links": [
-    ["maria", "joao", "Two accounts born the same day, posting the same thing."],
-    ["hashtag", "posts", "Forty posts in a minute with the same typo: one script wrote them."]
-  ],
+  "post": {
+    "prompt": "Thousands of posts say the shark is real. What do you post?",
+    "choices": [
+      {
+        "text": "These aren't real people: 48 accounts, all made today, all posting the exact same words from one room. Bots.",
+        "right": true
+      },
+      {
+        "text": "So many people are saying it, it must be true.",
+        "why": "Many accounts is not the same as many people. When were they made?"
+      },
+      {
+        "text": "They're just worried locals. Let them post.",
+        "why": "Worried locals don't all join today, a minute apart, and type the same sentence."
+      }
+    ]
+  },
   "verdict": "Bot swarm exposed",
-  "skill": "Spot coordinated accounts",
-  "habit": "Check account age, wording and timing."
+  "skill": "Check who else is saying it",
+  "habit": "Many new accounts saying the exact same words is a sign of bots."
 }
