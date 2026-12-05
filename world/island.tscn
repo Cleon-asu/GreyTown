@@ -498,6 +498,7 @@ position = Vector3(-6, 0, 12.6)
 script = ExtResource("23_npc")
 coat_material = ExtResource("24_npc_red")
 walk_offset = Vector3(9, 0, 0)
+phone_in_left_hand = true
 model = ExtResource("35_lady")
 
 [node name="Npc2" type="Node3D" parent="Crowd"]
