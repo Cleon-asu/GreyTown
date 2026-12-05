@@ -1,0 +1,38 @@
+shader_type canvas_item;
+
+// The magnifying glass on the title screen: inside the lens the town is seen in its
+// grey tone, outside nothing changes. The ring and handle are the in-game lens
+// (magnifier_lens.gdshaderinc), a bit thicker because the lens is big. The handle
+// points toward the bottom-right corner.
+
+#include "res://art/shaders/magnifier_lens.gdshaderinc"
+
+uniform sampler2D screen_tex : hint_screen_texture, filter_linear;
+uniform vec2 lens_uv = vec2(0.5, 0.48);
+uniform float aspect = 1.7778;
+// In screen heights.
+uniform float radius = 0.47;
+// The town's grey (the greyable shader's grey_tint).
+uniform vec3 grey_tint : source_color = vec3(0.70, 0.77, 0.87);
+uniform vec4 ring_color : source_color = vec4(0.96, 0.95, 0.91, 1.0);
+uniform vec2 handle_dir = vec2(1.0, 1.0);
+// How far the handle reaches, as a multiple of the radius.
+uniform float handle_length = 1.75;
+
+void fragment() {
+	vec2 p = (UV - lens_uv) * vec2(aspect, 1.0);
+	float d = length(p);
+	float inside = 1.0 - smoothstep(radius - 0.004, radius + 0.004, d);
+
+	// The scene under the lens, greyed with the town's own tint. The screen already
+	// shows lit colours, so the tint is rescaled to keep the same brightness.
+	vec3 scene = textureLod(screen_tex, SCREEN_UV, 0.0).rgb;
+	float luma = dot(scene, vec3(0.299, 0.587, 0.114));
+	vec3 tint = grey_tint / dot(grey_tint, vec3(0.299, 0.587, 0.114));
+	vec3 grey = vec3(luma) * tint;
+
+	float ring = lens_ring(d, radius, 0.007, 0.012);
+	float handle = lens_handle(p, radius, handle_dir, handle_length, 0.02, 0.026);
+	float shape = max(ring, handle);
+	COLOR = vec4(mix(grey, ring_color.rgb, shape), max(inside, shape));
+}

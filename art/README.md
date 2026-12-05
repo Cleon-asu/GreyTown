@@ -2,6 +2,7 @@
 
 - `materials/`: one material per palette color (`m_*.tres`). Every one uses `shaders/greyable.gdshader`.
 - `shaders/`: `greyable` (grey to color), `greyable_fade` (fading walls when the spy enters), `magnifier_lens` (the lens overlay).
+  The lens ring and handle are in `magnifier_lens.gdshaderinc`, shared by `magnifier_lens` (in game) and `title_lens` (the big magnifying glass behind the title, grey inside).
 - `textures/`: small textures, if a material needs one.
 
 ## Night look

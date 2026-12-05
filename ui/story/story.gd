@@ -16,6 +16,12 @@ const BAR_HEIGHT := 92.0
 
 const TITLE_FONT := preload("res://art/fonts/PlaywritePT.ttf")
 const WRITE_ON := preload("res://ui/story/write_on.gdshader")
+const TITLE_LENS := preload("res://art/shaders/title_lens.gdshader")
+## The magnifying glass behind the title (title_lens.gdshader): where its centre is, as a
+## fraction of the screen, and its radius in screen heights. The handle points to the
+## bottom-right corner.
+const TITLE_LENS_CENTER := Vector2(0.5, 0.48)
+const TITLE_LENS_RADIUS := 0.47
 
 var _layer: Control
 var _bar_top: ColorRect
@@ -38,6 +44,9 @@ func _ready() -> void:
 
 func show_title() -> void:
 	var layer := _new_layer(0.12)
+	# A magnifying glass behind the letters: the town is grey inside it.
+	var lens := _title_lens()
+	layer.add_child(lens)
 	var col := _column(layer, Vector2(1200, 560), 26)
 	var title := _script_title("Greytown", 150)
 	col.add_child(title)
@@ -55,6 +64,8 @@ func show_title() -> void:
 	tag.modulate.a = 0.0
 	start.modulate.a = 0.0
 	_write_on.call_deferred(title, 2.2)
+	lens.modulate.a = 0.0
+	create_tween().tween_property(lens, "modulate:a", 1.0, 0.9).set_delay(0.3)
 	var tw := create_tween()
 	tw.tween_interval(2.0)
 	tw.tween_property(tag, "modulate:a", 1.0, 0.5)
@@ -405,6 +416,30 @@ func _spacer(h: float) -> Control:
 	c.custom_minimum_size = Vector2(0, h)
 	c.mouse_filter = MOUSE_FILTER_IGNORE
 	return c
+
+
+## The magnifying glass drawn over the town behind the title: inside it the town is grey.
+func _title_lens() -> ColorRect:
+	var lens := ColorRect.new()
+	lens.set_anchors_preset(PRESET_FULL_RECT)
+	lens.mouse_filter = MOUSE_FILTER_IGNORE
+	var mat := ShaderMaterial.new()
+	mat.shader = TITLE_LENS
+	mat.set_shader_parameter("lens_uv", TITLE_LENS_CENTER)
+	lens.material = mat
+	lens.resized.connect(_fit_lens.bind(lens))
+	_fit_lens.call_deferred(lens)
+	return lens
+
+
+## Keeps the lens round on any window shape and inside it on narrow ones.
+func _fit_lens(lens: ColorRect) -> void:
+	if not is_instance_valid(lens) or lens.size.y <= 0.0:
+		return
+	var aspect := lens.size.x / lens.size.y
+	var mat := lens.material as ShaderMaterial
+	mat.set_shader_parameter("aspect", aspect)
+	mat.set_shader_parameter("radius", minf(TITLE_LENS_RADIUS, 0.46 * aspect))
 
 
 ## A title in the handwritten Playwrite PT, hidden until _write_on.
