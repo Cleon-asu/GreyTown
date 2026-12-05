@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://art/shaders/watercolor_building.gdshader" id="1_shader"]
+[ext_resource type="Material" path="res://art/materials/m_bld_outline.tres" id="2_outline"]
+
+[resource]
+next_pass = ExtResource("2_outline")
+shader = ExtResource("1_shader")
+shader_parameter/albedo = Color(0.200, 0.400, 0.740, 1)
+shader_parameter/color_group = 1
+shader_parameter/floor_strength = 0.0
+shader_parameter/edge_width = 0.5
+shader_parameter/streak_strength = 0.0
