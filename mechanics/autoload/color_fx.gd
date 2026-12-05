@@ -27,10 +27,11 @@ const MATERIAL_DIR := "res://art/materials/"
 ## Matters most indoors, where the wood is brown, not near-grey like the walls outside.
 const NEUTRAL_CURVE := 2.0
 const GROUPS := [Group.BLUE, Group.YELLOW, Group.GREEN, Group.RED]
-## The island is about 30 m across (plus the beach): a wave is run far enough past its
-## origin's distance from the middle to cover all of it.
+## The island is about 30 m across (plus the beach) and the painted forest behind it reaches
+## about 50 m from the middle: a wave is run far enough past its origin's distance from the
+## middle to cover all of it, forest included.
 const ISLAND_CENTER := Vector3(0.0, 0.0, 1.0)
-const ISLAND_REACH := 34.0
+const ISLAND_REACH := 54.0
 const NO_WAVE := Vector4(0.0, 0.0, 0.0, -1000.0)
 
 ## Width (m) of a wave's soft edge.
