@@ -98,6 +98,10 @@ func _input(event: InputEvent) -> void:
 
 func _go(page: String) -> void:
 	_history.append(_page)
+	if page != "" and page != POST_PAGE and not page.begins_with(PHOTO_PAGE):
+		var kind: String = GameState.scrap(page).get("kind", "")
+		if kind == "photo" or page in ["receipt", "flyer"]:
+			Audio.play_sfx("paper")
 	_show(page)
 
 
@@ -268,6 +272,7 @@ func _on_report(d: Dictionary, card: PanelContainer) -> void:
 	if _busy:
 		return
 	_busy = true
+	Audio.play_sfx("phone_post")
 	decided.emit("report")
 	for c in card.get_children():
 		c.queue_free()
@@ -663,6 +668,7 @@ func _on_choice(choice: Dictionary, why: Label) -> void:
 		why.text = "Not quite. " + choice.get("why", "")
 		return
 	_busy = true
+	Audio.play_sfx("phone_post")
 	for c in _content.get_children():
 		c.queue_free()
 	_back.visible = false

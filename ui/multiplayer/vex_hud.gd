@@ -191,8 +191,8 @@ func _build() -> void:
 
 	var hint := UIStyle.panel(Color(UIStyle.INK, 0.8), 22, 10)
 	hint.set_anchors_preset(PRESET_TOP_RIGHT)
-	hint.offset_left = -28
-	hint.offset_right = -28
+	hint.offset_left = -92
+	hint.offset_right = -92
 	hint.offset_top = 28
 	hint.grow_horizontal = GROW_DIRECTION_BEGIN
 	var lines := VBoxContainer.new()

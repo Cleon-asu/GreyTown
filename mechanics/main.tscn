@@ -15,6 +15,7 @@
 [ext_resource type="Script" uid="uid://dk0eq1b8fysp8" path="res://mechanics/multiplayer/match_director.gd" id="10_director"]
 [ext_resource type="Script" uid="uid://bnucpiduiwiid" path="res://mechanics/camera/magnifier_view.gd" id="11_view"]
 [ext_resource type="Script" uid="uid://c71amgvk6tiic" path="res://ui/phone/phone.gd" id="12_phone"]
+[ext_resource type="Script" uid="uid://bo3eng33hae0m" path="res://ui/common/mute_button.gd" id="13_mute"]
 
 [sub_resource type="ShaderMaterial" id="LensMaterial"]
 shader = ExtResource("3_lens")
@@ -149,6 +150,16 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("9_lobby")
+
+[node name="MuteButton" type="Control" parent="UI" unique_id=1231043699]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("13_mute")
 
 [node name="Fade" type="ColorRect" parent="UI" unique_id=1652824079]
 anchors_preset = 15
