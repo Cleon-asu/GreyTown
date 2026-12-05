@@ -3,18 +3,19 @@
 [ext_resource type="Script" uid="uid://bw4eqpl085r5r" path="res://mechanics/main.gd" id="1_main"]
 [ext_resource type="PackedScene" path="res://world/island.tscn" id="2_island"]
 [ext_resource type="Shader" uid="uid://yh13hvpyjni1" path="res://art/shaders/magnifier_lens.gdshader" id="3_lens"]
-[ext_resource type="Shader" path="res://art/shaders/vignette.gdshader" id="4_vignette"]
 [ext_resource type="Script" uid="uid://3gy6gs8ts4nt" path="res://ui/hud/hud.gd" id="4_hud"]
+[ext_resource type="Shader" uid="uid://bjhyarqfyqa7e" path="res://art/shaders/vignette.gdshader" id="4_vignette"]
 [ext_resource type="Script" uid="uid://blg6vg06o6ns8" path="res://ui/multiplayer/board.gd" id="5_board"]
 [ext_resource type="Script" uid="uid://c8auucx22jye0" path="res://ui/common/touch_stick.gd" id="6_ilr3x"]
 [ext_resource type="Script" uid="uid://biofu5l7eqmu2" path="res://ui/tip_card/tip_card.gd" id="6_tip"]
 [ext_resource type="Script" uid="uid://h02t60sharny" path="res://ui/story/story.gd" id="7_story"]
+[ext_resource type="PackedScene" path="res://ui/common/paper_post_fx.tscn" id="8_paper_post"]
 [ext_resource type="Script" uid="uid://dkedua4aqe2wq" path="res://ui/multiplayer/vex_hud.gd" id="8_vexhud"]
 [ext_resource type="Script" uid="uid://qkrgq7wi26af" path="res://ui/multiplayer/lobby.gd" id="9_lobby"]
 [ext_resource type="Script" uid="uid://dk0eq1b8fysp8" path="res://mechanics/multiplayer/match_director.gd" id="10_director"]
 [ext_resource type="Script" uid="uid://bnucpiduiwiid" path="res://mechanics/camera/magnifier_view.gd" id="11_view"]
 [ext_resource type="Script" uid="uid://c71amgvk6tiic" path="res://ui/phone/phone.gd" id="12_phone"]
-[ext_resource type="PackedScene" path="res://ui/common/paper_post_fx.tscn" id="8_paper_post"]
+[ext_resource type="Script" uid="uid://bo3eng33hae0m" path="res://ui/common/mute_button.gd" id="13_mute"]
 
 [sub_resource type="ShaderMaterial" id="LensMaterial"]
 shader = ExtResource("3_lens")
@@ -43,7 +44,7 @@ script = ExtResource("10_director")
 [node name="MagnifierView" type="Camera3D" parent="." unique_id=1185970263]
 script = ExtResource("11_view")
 
-[node name="PaperPostFX" parent="." instance=ExtResource("8_paper_post")]
+[node name="PaperPostFX" parent="." unique_id=1677845525 instance=ExtResource("8_paper_post")]
 
 [node name="UI" type="CanvasLayer" parent="." unique_id=1071343548]
 layer = 10
@@ -58,7 +59,7 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="Vignette" type="ColorRect" parent="UI"]
+[node name="Vignette" type="ColorRect" parent="UI" unique_id=1297584173]
 material = SubResource("VignetteMaterial")
 anchors_preset = 15
 anchor_right = 1.0
@@ -72,6 +73,8 @@ layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("6_ilr3x")
 
@@ -147,6 +150,16 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("9_lobby")
+
+[node name="MuteButton" type="Control" parent="UI" unique_id=1231043699]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("13_mute")
 
 [node name="Fade" type="ColorRect" parent="UI" unique_id=1652824079]
 anchors_preset = 15

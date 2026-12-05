@@ -27,6 +27,9 @@ const COLOR_GROUPS := [1, 2, 3, 4]
 ## The calm walk lasts this long, or until the spy has walked this far.
 const CALM_TIME := 16.0
 const CALM_WALK := 10.0
+## East coast water ambience fades in past this X and reaches full volume on the beach.
+const COAST_WATER_START_X := 12.5
+const COAST_WATER_FULL_X := 16.5
 const HINT_WALK := "WASD: walk     Click: use / talk     Wheel: zoom"
 const HINT_FULL := "WASD: walk     Click: use     Hold Space or right mouse: magnifier     I: inventory     Wheel: zoom"
 const HINT_MATCH := "WASD: walk     Click: use     Hold Space or right mouse: magnifier     B: board     Wheel: zoom"
@@ -134,6 +137,25 @@ func _process(delta: float) -> void:
 	if _can_act():
 		_update_spots()
 	_steer_spy()
+	_update_ambient_audio()
+
+
+## East-coast water ambience and close-range dropped-phone ringing.
+func _update_ambient_audio() -> void:
+	var outdoors := state == State.PLAY and _interior == null
+	if outdoors:
+		var raw := clampf((spy.global_position.x - COAST_WATER_START_X) / (COAST_WATER_FULL_X - COAST_WATER_START_X), 0.0, 1.0)
+		Audio.set_water_level(pow(raw, 0.7) if raw > 0.0 else 0.0)
+	else:
+		Audio.set_water_level(0.0)
+	var dropped := island.get_node_or_null("Clues/DroppedPhone") as Node3D
+	var ring_on := state == State.PLAY and not _has_phone and dropped != null and dropped.visible
+	if ring_on:
+		var d := Vector2(spy.global_position.x - dropped.global_position.x,
+			spy.global_position.z - dropped.global_position.z).length()
+		Audio.update_phone_ring(true, d)
+	else:
+		Audio.update_phone_ring(false, INF)
 
 
 ## WASD / arrow keys walk the spy. On the map "up" is -X -Z (the camera looks
@@ -248,6 +270,7 @@ func _click(pos: Vector2) -> void:
 	var point: Vector3 = hit["position"]
 	_pending = {}
 	if c.has_meta("npc"):
+		Audio.play_sfx("talking", 0.0, 0.08)
 		hud.say((c.get_meta("npc") as Npc).bark())
 		return
 	if c.has_meta("exit"):
@@ -348,6 +371,7 @@ func _use_door(b: Building) -> void:
 	if Net.in_match and _curfew_blocks(b):
 		return
 	if GameState.phase == 0:
+		Audio.play_sfx("closed_door")
 		hud.say(b.closed_line if not b.enterable else "%s is closed for the evening." % b.display_name)
 		return
 	if GameState.phase == GameState.FINALE and b.building_id == GameState.FINALE_BUILDING:
@@ -357,12 +381,15 @@ func _use_door(b: Building) -> void:
 			_finale(b)
 		return
 	if not b.enterable:
+		Audio.play_sfx("closed_door")
 		hud.say(b.closed_line)
 		return
 	if b.unlock_phase > GameState.phase:
+		Audio.play_sfx("closed_door")
 		hud.say("%s is locked. Follow the lead first." % b.display_name)
 		return
 	if b.interior_scene == null:
+		Audio.play_sfx("closed_door")
 		hud.say(b.closed_line)
 		return
 	_enter(b)
@@ -388,6 +415,7 @@ func _refresh_magnifier() -> void:
 	if Net.in_match:
 		director.spy_magnifier(on)
 	if on:
+		Audio.play_sfx("zoom_magnifier")
 		# Held over a spot (Space, right mouse): the close-up keeps it under the lens.
 		if _mag_space or _mag_mouse:
 			view.open(_ground_under_mouse(), _mouse)
@@ -497,6 +525,8 @@ func _collect(spot: HiddenSpot) -> void:
 	var s := GameState.scrap(spot.scrap_id)
 	if not GameState.collect(spot.scrap_id):
 		return
+	if not s.get("open", false):
+		Audio.play_sfx("grabbing")
 	_pop_label(spot.global_position, s.get("title", ""))
 	_refresh_hud()
 	if Net.in_match:
@@ -582,7 +612,18 @@ func _open_phone(clue_id := "") -> void:
 		return
 	if phone.decide_ready and clue_id == "":
 		_decide_shown = true
+	if _is_paper_clue(clue_id):
+		Audio.play_sfx("paper")
+	else:
+		Audio.play_sfx("notification")
 	phone.open(clue_id)
+
+
+func _is_paper_clue(clue_id: String) -> bool:
+	if clue_id == "":
+		return false
+	var kind: String = GameState.scrap(clue_id).get("kind", "")
+	return kind in ["newspaper", "photo"] or clue_id in ["receipt", "flyer"]
 
 
 ## Like or Report under the fake post. Reporting lightens the grey; the phone
@@ -636,14 +677,16 @@ func _hang_newspaper() -> void:
 ## A newspaper clue opens big over the screen, not inside the phone. Its link
 ## (the real account) goes on in the phone; closing works like the phone's.
 func _open_newspaper(id: String) -> void:
+	Audio.play_sfx("paper")
 	var view := NewspaperView.new()
-	phone.get_parent().add_child(view)
+	phone.add_sibling(view)
 	view.open(GameState.scrap(id))
 	view.closed.connect(func():
 		view.queue_free()
 		_on_phone_closed())
 	view.link_pressed.connect(func(clue: String):
 		view.queue_free()
+		Audio.play_sfx("notification")
 		phone.open_found(clue))
 
 
@@ -703,12 +746,14 @@ func _after_case() -> void:
 	story.hide_caption()
 	var next := GameState.FINALE if p >= GameState.LAST_CASE else p + 1
 	GameState.start_phase(next)
+	Audio.set_music_for_phase(next, 2.2)
 	_refresh_hud()
 	var c := GameState.current_case()
 	# The next lie arrives on every phone.
 	var alert: Dictionary = c.get("alert", {})
 	if not alert.is_empty():
 		island.set_crowd_mode(Npc.Mode.PHONES)
+		Audio.play_sfx("alert")
 		story.show_alert_card(true, alert)
 		await _wait(4.0)
 		story.show_alert_card(false)
@@ -733,6 +778,7 @@ func _after_case() -> void:
 
 func _enter(b: Building) -> void:
 	_set_state(State.TRANSITION)
+	Audio.play_sfx("door")
 	_pending = {}
 	spy.stop()
 	island.marker.hide()
@@ -772,6 +818,7 @@ func _leave() -> void:
 	if Net.in_match and _curfew_blocks(_building, true):
 		return
 	_set_state(State.TRANSITION)
+	Audio.play_sfx("door")
 	_pending = {}
 	await _exit_interior()
 	island.show_lead(GameState.lead_building())
@@ -811,6 +858,8 @@ func _exit_interior() -> void:
 func _show_title() -> void:
 	state = State.TITLE
 	GameState.reset()
+	Audio.stop_all_loops()
+	Audio.stop_music(0.5)
 	_show_explore_hint(false)
 	_has_phone = false
 	_decide_shown = false
@@ -835,6 +884,7 @@ func _show_title() -> void:
 ## no magnifier yet. The alert goes off after a while, or after a short walk.
 func _begin_walk() -> void:
 	_set_state(State.CUTSCENE)
+	Audio.play_sfx("transition")
 	hud.visible = true
 	hud.set_alert(false)
 	hud.set_lead("")
@@ -859,6 +909,7 @@ func _trigger_alert() -> void:
 	island.marker.hide()
 	island.set_alert(true)
 	island.set_crowd_mode(Npc.Mode.PHONES)
+	Audio.play_sfx("big_alert")
 	story.show_alert_card(true, o.get("alert", {}))
 	story.caption(o.get("panic_line", ""))
 	await _wait(4.5)
@@ -869,6 +920,7 @@ func _trigger_alert() -> void:
 		ColorFX.set_restored(g, false, 3.0)
 	hud.set_alert(true)
 	GameState.start_phase(1)
+	Audio.set_music_for_phase(1, 3.5)
 	_apply_barks(GameState.current_case().get("barks", {}))
 	await _drop_phone()
 	island.show_lead(GameState.lead_building())
@@ -1010,6 +1062,7 @@ func _resume_play() -> void:
 
 func _finale(b: Building) -> void:
 	_set_state(State.CUTSCENE)
+	Audio.play_sfx("door")
 	_pending = {}
 	spy.stop()
 	island.marker.hide()
@@ -1026,6 +1079,7 @@ func _finale(b: Building) -> void:
 	var verdicts := []
 	for p in range(1, GameState.LAST_CASE + 1):
 		verdicts.append([GameState.cases[p].get("verdict", ""), GameState.phase_color(p)["color"]])
+	Audio.play_sfx("paper")
 	story.show_front_page(verdicts)
 	await story.continued
 	island.set_crowd_mode(Npc.Mode.CALM)
@@ -1048,6 +1102,7 @@ func _finale(b: Building) -> void:
 		var c: Dictionary = GameState.cases[p]
 		skills.append({"name": info["name"], "color": info["color"], "light_text": info["light_text"],
 			"skill": c.get("skill", ""), "habit": c.get("habit", "")})
+	Audio.play_sfx("final_result")
 	story.show_skills(skills)
 
 
@@ -1068,6 +1123,8 @@ func _start_match() -> void:
 	rig.snap_to(TOWN_CENTER, 26.0)
 	var phases: Array = Net.setup.get("phases", [1])
 	GameState.start_phase(phases[0])
+	Audio.stop_all_loops()
+	Audio.set_music_for_phase(phases[0], 2.0)
 	_apply_barks(GameState.current_case().get("barks", {}))
 	var is_spy := Net.is_spy()
 	story.show_role_banner(is_spy)
@@ -1105,6 +1162,7 @@ func _next_case_quick() -> void:
 		await _exit_interior()
 	ColorFX.set_restored(info["group"], true, 1.5)
 	GameState.start_phase(next)
+	Audio.set_music_for_phase(next, 2.0)
 	board.clear_bots()
 	hud.pulse_board(false)
 	island.show_lead(GameState.lead_building())
@@ -1136,6 +1194,7 @@ func _curfew_blocks(b: Building, leaving := false) -> bool:
 		hud.say("Curfew! The door is locked from outside for %d more seconds." % ceili(left))
 	else:
 		hud.say("Curfew! %s is locked for %d more seconds." % [b.display_name, ceili(left)])
+	Audio.play_sfx("closed_door")
 	return true
 
 
@@ -1159,6 +1218,7 @@ func show_match_end(spy_won: bool, stats: Dictionary) -> void:
 	var verdicts := []
 	for p in stats.get("solved", []):
 		verdicts.append([GameState.cases[p].get("verdict", ""), GameState.phase_color(p)["color"]])
+	Audio.play_sfx("final_result")
 	story.show_match_end(spy_won, Net.is_spy(), verdicts, stats, Net.is_host)
 
 
