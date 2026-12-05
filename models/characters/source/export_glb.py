@@ -44,6 +44,27 @@ SMALL_PART = 600          # parts under this many triangles are never decimated
 NO_SOLIDIFY = True        # the hair shell does not need thickness in the game
 
 
+def prepare_gltf_materials():
+    """Replace MW_Toon graphs in memory with glTF-readable base-colour materials.
+
+    Blender's glTF exporter cannot follow the custom emission node group and was
+    writing every baseColorFactor as black. The source .blend is never saved by
+    this script, so it is safe to simplify the graphs for this export process.
+    """
+    for mat in bpy.data.materials:
+        if not mat.use_nodes or not mat.name.startswith("MW_"):
+            continue
+        color = mat.diffuse_color[:]
+        nodes = mat.node_tree.nodes
+        nodes.clear()
+        output = nodes.new("ShaderNodeOutputMaterial")
+        principled = nodes.new("ShaderNodeBsdfPrincipled")
+        principled.inputs["Base Color"].default_value = color
+        principled.inputs["Metallic"].default_value = 0.0
+        principled.inputs["Roughness"].default_value = 1.0
+        mat.node_tree.links.new(principled.outputs["BSDF"], output.inputs["Surface"])
+
+
 def tri_count(ob):
     """Triangles as exported (Solidify left out when NO_SOLIDIFY)."""
     muted = [m for m in ob.modifiers if NO_SOLIDIFY and m.type == 'SOLIDIFY' and m.show_viewport]
@@ -177,6 +198,7 @@ def export_prop(file_name, obj_name):
     ob.matrix_world = keep
 
 
+prepare_gltf_materials()
 for name, (arm, idle, walk, run) in CHARS.items():
     if name == "detective" and not EXPORT_DETECTIVE:
         print("SKIPPED detective (pass --include-detective to replace it)")

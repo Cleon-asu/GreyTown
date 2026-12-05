@@ -95,7 +95,10 @@ void fragment() {
 	ALBEDO = apply_paper_grain(shown, FRAGCOORD.xy, grain, paper);
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
-	EMISSION = wave_rim(toon_world);
+	// The Blender MW_Toon material ends in an emission output. Keeping the
+	// blue-tinted shadow as an emissive floor makes the paint readable even on
+	// back-facing surfaces and inside a cast shadow.
+	EMISSION = ALBEDO * shadow_tint.rgb + wave_rim(toon_world);
 }
 
 void light() {
@@ -107,11 +110,7 @@ void light() {
 	vec3 middle = mix(shadow, ALBEDO, 0.64);
 	vec3 banded = mix(shadow, middle, first);
 	banded = mix(banded, ALBEDO, second);
-	if (LIGHT_IS_DIRECTIONAL) {
-		// A cast shadow returns to the shared blue shadow tint instead of black.
-		DIFFUSE_LIGHT += mix(shadow, banded, ATTENUATION) * LIGHT_COLOR;
-	} else {
-		// Local lamps only add light where they actually reach the model.
-		DIFFUSE_LIGHT += banded * LIGHT_COLOR * ATTENUATION;
-	}
+	// Emission already supplies the shadow band. Lights add only the difference
+	// up to the middle/full bands, so the result does not double in brightness.
+	DIFFUSE_LIGHT += max(banded - shadow, vec3(0.0)) * LIGHT_COLOR * ATTENUATION;
 }

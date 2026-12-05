@@ -35,10 +35,10 @@ ground speed so the feet don't slide (walk ≈ 1.2 m/s, run ≈ 2.9 m/s at scale
 **Eyes:** the heads are plain spheres and the new crowd has eyes disabled. The detective keeps
 its established Godot-built eyes; the remaining characters are ready for a later eye pass.
 
-**Colour:** every imported material is replaced at runtime by the shared character toon shader
-and registered with `ColorFX`, while its Blender base colour is preserved. Shared accent colour:
-blue RGB(0, 117, 200) (`MW_accent_blue`), used for the handbag, ties, the top-hat band,
-earrings, kids' shoes and backpacks and the worker's trims.
+**Colour:** every imported material is replaced at runtime by the shared character toon shader.
+The delivered cast keeps its Blender base colours instead of joining the town-wide colour drain.
+Shared accent colour: blue RGB(0, 117, 200) (`MW_accent_blue`), used for the handbag, ties,
+the top-hat band, earrings, kids' shoes and backpacks and the worker's trims.
 
 **Polygon budget:** the .blend keeps full detail; the export reduces each character to
 about 4,500 triangles (about 72k for all sixteen, down from about 146k). The script bakes a
@@ -51,6 +51,7 @@ trade detail for speed.
 the file). In the .blend the rigs stand around a staging scene, moved and turned 45°,
 and the clips are plain actions, not NLA tracks. The script exports each rig at the origin
 with no rotation, facing Blender −Y (Godot +Z), excludes `_backup_` meshes and the three
-reference objects named in the delivery notes, and builds the available clips per character.
+reference objects named in the delivery notes, converts the custom `MW_Toon` graphs to
+glTF-readable base colours in memory, and builds the available clips per character.
 The detective is skipped by default; pass `--include-detective` to replace it deliberately.
 The script also exports the bench to `models/props/bench.glb`.

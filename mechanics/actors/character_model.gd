@@ -248,11 +248,20 @@ func _swap_materials(root: Node) -> void:
 func _greyable(mat_name: String, src: Material) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = CHARACTER_TOON if use_character_toon else GREYABLE
-	var color: Color = COLORS.get(mat_name, Color(0.8, 0.8, 0.8))
-	if not COLORS.has(mat_name) and src is BaseMaterial3D:
+	var color := Color(0.8, 0.8, 0.8)
+	if src is BaseMaterial3D:
 		color = (src as BaseMaterial3D).albedo_color
+	# Preserve the detective's established overrides. The delivered cast reads its
+	# base colours from glTF, with the shared accent pinned to the requested RGB.
+	if not use_character_toon and COLORS.has(mat_name):
+		color = COLORS[mat_name]
+	elif use_character_toon and mat_name == "MW_accent_blue":
+		color = Color8(0, 117, 200)
 	m.set_shader_parameter("albedo", color)
-	m.set_shader_parameter("color_group", neutral_group if _is_neutral(mat_name) else color_group)
+	# The delivered cast must keep the authored Blender colours. The old detective
+	# continues to use its existing Grey Town colour-group setup.
+	var group := 5 if use_character_toon else (neutral_group if _is_neutral(mat_name) else color_group)
+	m.set_shader_parameter("color_group", group)
 	_register(m)
 	return m
 
@@ -445,7 +454,7 @@ func _flat(color: Color) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = CHARACTER_TOON if use_character_toon else GREYABLE
 	m.set_shader_parameter("albedo", color)
-	m.set_shader_parameter("color_group", neutral_group)
+	m.set_shader_parameter("color_group", 5 if use_character_toon else neutral_group)
 	_register(m)
 	return m
 
