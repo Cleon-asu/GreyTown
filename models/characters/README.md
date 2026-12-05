@@ -5,7 +5,7 @@ Rigged characters exported from Blender. Source: `source/greytown_characters.ble
 
 | File | Look | Clips |
 |---|---|---|
-| `detective.glb` | the existing player model; not replaced by the full-cast export unless explicitly requested | idle, walk, run |
+| `detective.glb` | the player: fedora, open grey coat, tie, half-disc eyes and back-of-head hair modelled in Blender | idle, walk, run |
 | `lady.glb` | purple dress, ponytail-less long hair, blue handbag on the forearm | idle, walk, run |
 | `boss.glb` | the villain: tall, bald, white turtleneck, navy jacket with yellow trim, grey gloves, moustache | idle, walk, run |
 | `tophat.glb` | top hat worn low and tilted, tuxedo, bow tie | idle, walk, run |
@@ -32,8 +32,12 @@ their character-specific idle; the reader is placed separately from the NPC move
 `CharacterModel.set_motion(speed)` picks the clip and the playback rate from the
 ground speed so the feet don't slide (walk ≈ 1.2 m/s, run ≈ 2.9 m/s at scale 1.9).
 
-**Eyes:** the heads are plain spheres and the new crowd has eyes disabled. The detective keeps
-its established Godot-built eyes; the remaining characters are ready for a later eye pass.
+**Eyes:** the detective's eyes are now part of the .glb: two half-disc plates on the face
+(`CHR_Detective_Eye.L` / `.R`, materials `MW_det_eye_white` and `MW_det_eye_ink`), placed to
+read from the game camera's high angle rather than from straight ahead. Turn off
+`CharacterModel.eyes` on the spy so Godot does not add its own eyes on top. The heads of the
+rest of the cast are plain spheres with no eyes. The detective also has hair on the back of
+the head (`CHR_Detective_HairBack`, `MW_det_hair`), hidden under the hat from the front.
 
 **Colour:** every imported material is replaced at runtime by the shared character toon shader.
 The delivered cast keeps its Blender base colours instead of joining the town-wide colour drain.

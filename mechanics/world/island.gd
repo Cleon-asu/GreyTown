@@ -25,6 +25,10 @@ const INDOOR_SUN_ROTATION := Vector3(-65, 10, 0)
 const INDOOR_SUN_ENERGY := 0.8
 ## How bright the shadows are inside (the ambient light). Lower = darker shadows.
 const INDOOR_AMBIENT_ENERGY := 0.3
+## Outside, the sun in island.tscn is the colourful town's sun. While the town is
+## grey (from the alert's drain until every colour is back) it turns to this
+## direction (degrees), as the colour wave runs.
+const GREY_SUN_ROTATION := Vector3(-67.9, 152.6, -167.9)
 
 @onready var nav_region: NavigationRegion3D = $NavRegion
 @onready var buildings: Node3D = $NavRegion/Buildings
@@ -45,6 +49,12 @@ var _indoor_env: Environment
 var _night_sun_color: Color
 var _night_sun_energy: float
 var _night_sun_rotation: Vector3
+## Outdoor sun turns (quaternions): the colourful one from the scene, the one it
+## is at now, and the tween between them.
+var _bright_sun: Quaternion
+var _outdoor_sun: Quaternion
+var _sun_tween: Tween
+var _indoor := false
 var _paver_mm: MultiMesh
 var _paver_xf: Array[Transform3D] = []
 ## Street details hidden while the spy is inside a room.
@@ -60,7 +70,10 @@ func _ready() -> void:
 	_night_env = world_env.environment
 	_night_sun_color = sun.light_color
 	_night_sun_energy = sun.light_energy
-	_night_sun_rotation = sun.rotation_degrees
+	_bright_sun = sun.quaternion
+	_outdoor_sun = _bright_sun if ColorFX.colourful else _grey_sun()
+	_put_outdoor_sun()
+	ColorFX.colourful_changed.connect(_on_colourful)
 	_indoor_env = _make_indoor_env()
 	_build_pavers()
 	_build_planters()
@@ -78,10 +91,45 @@ func _process(delta: float) -> void:
 ## The dollhouse interiors keep a bright, readable daytime-style light; the
 ## island itself is the night look. main.gd swaps at the black of the fade.
 func set_indoor(on: bool) -> void:
+	_indoor = on
 	world_env.environment = _indoor_env if on else _night_env
 	sun.light_color = Color(1.0, 0.96, 0.9) if on else _night_sun_color
 	sun.light_energy = INDOOR_SUN_ENERGY if on else _night_sun_energy
-	sun.rotation_degrees = INDOOR_SUN_ROTATION if on else _night_sun_rotation
+	if on:
+		sun.rotation_degrees = INDOOR_SUN_ROTATION
+	else:
+		_put_outdoor_sun()
+
+
+func _grey_sun() -> Quaternion:
+	return Basis.from_euler(GREY_SUN_ROTATION * (PI / 180.0)).get_rotation_quaternion()
+
+
+## Turns the outdoor sun to `to` over `duration` seconds, the shortest way round.
+func _turn_sun(to: Quaternion, duration: float) -> void:
+	if _sun_tween and _sun_tween.is_valid():
+		_sun_tween.kill()
+	if duration <= 0.0:
+		_outdoor_sun = to
+		_put_outdoor_sun()
+		return
+	_sun_tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_sun_tween.tween_method(_sun_step.bind(_outdoor_sun, to), 0.0, 1.0, duration)
+
+
+func _sun_step(t: float, from: Quaternion, to: Quaternion) -> void:
+	_outdoor_sun = from.slerp(to, t)
+	_put_outdoor_sun()
+
+
+## Inside, the room keeps its own sun; the outdoor one waits for the way out.
+func _put_outdoor_sun() -> void:
+	if not _indoor:
+		sun.quaternion = _outdoor_sun
+
+
+func _on_colourful(on: bool, duration: float) -> void:
+	_turn_sun(_bright_sun if on else _grey_sun(), duration)
 
 
 func _make_indoor_env() -> Environment:

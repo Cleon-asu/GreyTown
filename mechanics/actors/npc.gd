@@ -20,6 +20,8 @@ const PHONE := preload("res://art/materials/m_phone.tres")
 @export var walk_offset := Vector3(6, 0, 0)
 ## Stands and films instead of running.
 @export var films := false
+## Holds the phone in the left hand (when the right one is busy in the model's pose).
+@export var phone_in_left_hand := false
 @export var calm_speed := 0.8
 @export var panic_speed := 4.5
 @export var barks: Array[String] = []
@@ -39,6 +41,8 @@ var _t := 0.0
 var _bark := 0
 var _visual: Node3D
 var _phone: MeshInstance3D
+## The model's right hand, where the phone is held (null for the grey box).
+var _hand: Node3D
 var _surge_to := Vector3.ZERO
 var _surge_left := 0.0
 var _returning := false
@@ -58,7 +62,10 @@ func _ready() -> void:
 func set_mode(m: Mode) -> void:
 	mode = m
 	_phone.visible = m != Mode.CALM or films
-	if films or m == Mode.PHONES:
+	if _hand:
+		# In the hand: tipped up to read while staring or filming, upright while running.
+		_phone.rotation_degrees = Vector3(-60, 0, 0) if films or m == Mode.PHONES else Vector3.ZERO
+	elif films or m == Mode.PHONES:
 		_phone.position = Vector3(0.12, 1.55, 0.32)
 	else:
 		_phone.position = Vector3(0.3, 1.0, 0.15)
@@ -157,7 +164,13 @@ func _build() -> void:
 	var phone_mesh := BoxMesh.new()
 	phone_mesh.size = Vector3(0.12, 0.22, 0.03)
 	phone_mesh.material = PHONE
-	_phone = _part(phone_mesh, Vector3.ZERO)
+	_hand = _model.make_hand_socket(phone_in_left_hand) if _model else null
+	if _hand:
+		_phone = MeshInstance3D.new()
+		_phone.mesh = phone_mesh
+		_hand.add_child(_phone)
+	else:
+		_phone = _part(phone_mesh, Vector3.ZERO)
 	var area := Area3D.new()
 	area.collision_layer = LAYER_INTERACT
 	area.collision_mask = 0

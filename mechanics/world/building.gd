@@ -26,6 +26,8 @@ const WATERCOLOR_FADE_SHADER := preload("res://art/shaders/watercolor_building_f
 const LIT_WINDOW := preload("res://art/materials/m_window_lit.tres")
 const PLINTH := preload("res://art/materials/m_wall_plinth.tres")
 const CORNICE := preload("res://art/materials/m_wall_cornice.tres")
+## Strips per roof slope, from the eave up to the ridge.
+const ROOF_STEPS := 12
 ## How far the roof lifts while the building opens.
 const ROOF_LIFT := 1.5
 
@@ -54,6 +56,19 @@ const ROOF_LIFT := 1.5
 @export var roof_height := 2.0:
 	set(v):
 		roof_height = v
+		_queue_rebuild()
+## How much the roof slopes sag inward: 0 is straight, 1 is a deep curve
+## (steeper under the ridge, gentler toward the eaves).
+@export_range(0.0, 1.0, 0.05) var roof_curve := 0.45:
+	set(v):
+		roof_curve = v
+		_queue_rebuild()
+## How strongly the slopes flick up toward the eaves, for a playful, tent-like
+## roof (world units of curve). The eave edge itself stays at the top of the wall,
+## so the roof has no thickness there. 0 keeps the slopes plain.
+@export_range(0.0, 1.0, 0.05) var eave_lift := 0.35:
+	set(v):
+		eave_lift = v
 		_queue_rebuild()
 @export var overhang := 0.3:
 	set(v):
@@ -450,6 +465,7 @@ func _add_roof() -> void:
 
 ## A hip roof (ridge shorter than the long side, or a pyramid when square), or a
 ## gable roof (ridge the full length, triangular ends painted like the walls).
+## The slopes sag by `roof_curve` and flick up at the eaves by `eave_lift`.
 func _roof_mesh(W: float, D: float, H: float, gable: bool, ridge_x: bool) -> ArrayMesh:
 	var hx := W / 2.0
 	var hz := D / 2.0
@@ -473,16 +489,26 @@ func _roof_mesh(W: float, D: float, H: float, gable: bool, ridge_x: bool) -> Arr
 	slopes.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var ends := SurfaceTool.new()
 	ends.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# Each slope runs from its eave edge up to the ridge; a hip end's ridge is a
+	# single point. Shared hip edges use the same profile, so the slopes meet.
 	if along_x:
-		_poly(slopes, [e, c, p2, p1], Vector3.BACK)
-		_poly(slopes, [b, a, p1, p2], Vector3.FORWARD)
-		_poly(ends if gable else slopes, [c, b, p2], Vector3.RIGHT)
-		_poly(ends if gable else slopes, [a, e, p1], Vector3.LEFT)
+		_curved_slope(slopes, e, c, p1, p2, Vector3.BACK)
+		_curved_slope(slopes, b, a, p2, p1, Vector3.FORWARD)
+		if gable:
+			_curved_gable(ends, c, b, p2, Vector3.RIGHT)
+			_curved_gable(ends, a, e, p1, Vector3.LEFT)
+		else:
+			_curved_slope(slopes, c, b, p2, p2, Vector3.RIGHT)
+			_curved_slope(slopes, a, e, p1, p1, Vector3.LEFT)
 	else:
-		_poly(slopes, [c, b, p1, p2], Vector3.RIGHT)
-		_poly(slopes, [a, e, p2, p1], Vector3.LEFT)
-		_poly(ends if gable else slopes, [e, c, p2], Vector3.BACK)
-		_poly(ends if gable else slopes, [b, a, p1], Vector3.FORWARD)
+		_curved_slope(slopes, c, b, p2, p1, Vector3.RIGHT)
+		_curved_slope(slopes, a, e, p1, p2, Vector3.LEFT)
+		if gable:
+			_curved_gable(ends, e, c, p2, Vector3.BACK)
+			_curved_gable(ends, b, a, p1, Vector3.FORWARD)
+		else:
+			_curved_slope(slopes, e, c, p2, p2, Vector3.BACK)
+			_curved_slope(slopes, b, a, p1, p1, Vector3.FORWARD)
 	_poly(slopes, [a, b, c, e], Vector3.DOWN)
 
 	var mesh := slopes.commit()
@@ -491,6 +517,79 @@ func _roof_mesh(W: float, D: float, H: float, gable: bool, ridge_x: bool) -> Arr
 		ends.commit(mesh)
 		mesh.surface_set_material(1, wall_material)
 	return mesh
+
+
+## Height of the roof at `s` (0 at the eave, 1 at the ridge) for a ridge `h`
+## above the eave: a gentle inward sag, plus a curve that makes the slope flick up
+## toward the eave. Both ends stay put (0 at the eave, `h` at the ridge), so the
+## eave edge is thin, with no band under it.
+func _roof_height(s: float, h: float) -> float:
+	var t := 1.0 - s
+	return maxf(0.0, h * (s - roof_curve * s * t) + eave_lift * (pow(t, 4.0) - t))
+
+
+## The point `s` of the way from eave point `eave` up to ridge point `top`.
+func _roof_point(eave: Vector3, top: Vector3, s: float) -> Vector3:
+	var p := eave.lerp(top, s)
+	p.y = eave.y + _roof_height(s, top.y - eave.y)
+	return p
+
+
+## One curved slope from its eave edge (e0 to e1) up to its ridge (t0 to t1,
+## the same point for a hip end), cut into ROOF_STEPS strips. Each strip is a
+## flat trapezoid; the normals are blended across strips so the slope shades as
+## one smooth curve, while the hip edges between slopes stay sharp.
+func _curved_slope(st: SurfaceTool, e0: Vector3, e1: Vector3, t0: Vector3, t1: Vector3, outward: Vector3) -> void:
+	var left: Array[Vector3] = []
+	var right: Array[Vector3] = []
+	for i in ROOF_STEPS + 1:
+		var s := float(i) / ROOF_STEPS
+		left.append(_roof_point(e0, t0, s))
+		right.append(_roof_point(e1, t1, s))
+	var strip_n: Array[Vector3] = []
+	for i in ROOF_STEPS:
+		var across := right[i] - left[i]
+		var up := (left[i + 1] + right[i + 1] - left[i] - right[i]) * 0.5
+		var n := across.cross(up).normalized()
+		if n.dot(outward) < 0.0:
+			n = -n
+		strip_n.append(n)
+	var row_n: Array[Vector3] = []
+	for i in ROOF_STEPS + 1:
+		var below := strip_n[maxi(i - 1, 0)]
+		var above := strip_n[mini(i, ROOF_STEPS - 1)]
+		row_n.append((below + above).normalized())
+	for i in ROOF_STEPS:
+		var n := strip_n[i]
+		_tri(st, [left[i], right[i], right[i + 1]], [row_n[i], row_n[i], row_n[i + 1]], n)
+		_tri(st, [left[i], right[i + 1], left[i + 1]], [row_n[i], row_n[i + 1], row_n[i + 1]], n)
+
+
+## A gable end whose two top edges follow the curved slopes: a fan from the
+## middle of its base (the shape is star-shaped from there). The base corners
+## come first and last, so the lifted eave tips stay closed underneath.
+func _curved_gable(st: SurfaceTool, e0: Vector3, e1: Vector3, top: Vector3, outward: Vector3) -> void:
+	var mid := (e0 + e1) * 0.5
+	var edge: Array[Vector3] = [e0]
+	for i in ROOF_STEPS + 1:
+		edge.append(_roof_point(e0, top, float(i) / ROOF_STEPS))
+	for i in range(ROOF_STEPS - 1, -1, -1):
+		edge.append(_roof_point(e1, top, float(i) / ROOF_STEPS))
+	edge.append(e1)
+	for i in edge.size() - 1:
+		_tri(st, [mid, edge[i], edge[i + 1]], [outward, outward, outward], outward)
+
+
+## One triangle with per-vertex normals, wound clockwise as seen from the side
+## `facing` points to (Godot's front face). Degenerate triangles are skipped.
+static func _tri(st: SurfaceTool, v: Array[Vector3], n: Array[Vector3], facing: Vector3) -> void:
+	var cr := (v[1] - v[0]).cross(v[2] - v[0])
+	if cr.length_squared() < 1e-10:
+		return
+	var order := [0, 2, 1] if cr.dot(facing) > 0.0 else [0, 1, 2]
+	for k in order:
+		st.set_normal(n[k])
+		st.add_vertex(v[k])
 
 
 ## Fan-triangulates a convex polygon with one flat normal facing `outward`.

@@ -22,6 +22,9 @@ const COLORS := {
 	"MW_black": Color(0.094, 0.098, 0.114),
 	"MW_shirt": Color(0.965, 0.953, 0.926),
 	"MW_det_suit": Color(0.141, 0.149, 0.177),
+	"MW_det_eye_white": Color(0.97, 0.96, 0.93),
+	"MW_det_eye_ink": Color(0.06, 0.06, 0.07),
+	"MW_det_hair": Color(0.188, 0.149, 0.133),
 	"MW_lady_tights": Color(0.228, 0.228, 0.267),
 	"MW_lady_dress": Color(0.698, 0.310, 0.839),
 	"MW_lady_belt": Color(0.369, 0.141, 0.439),
@@ -158,6 +161,11 @@ const RUN_SPEED := 1.5
 ## (degrees, on the ground plane), so it never pokes out past the back of the
 ## head when the character faces away. Always shown in the editor.
 @export_range(45.0, 180.0, 1.0, "degrees") var eye_hide_angle := 80.0
+
+## Where the right hand is (the left is mirrored), in model units at rest: below the arm bone's root for
+## models with arms (their arms are about this long), or this point on the spine.
+const HAND_BELOW_ARM := Vector3(-0.03, -0.33, 0.04)
+const HAND_ON_SPINE := Vector3(-0.115, 0.40, 0.02)
 
 var animation_player: AnimationPlayer
 
@@ -457,6 +465,43 @@ func _flat(color: Color) -> ShaderMaterial:
 	m.set_shader_parameter("color_group", 5 if use_character_toon else neutral_group)
 	_register(m)
 	return m
+
+
+## A point in the right (or left) hand that follows the animation, for something
+## held (the crowd's phones). Unscaled (world sized) and facing the way the body
+## faces. Null without a skeleton (the editor, or a model that failed to load).
+func make_hand_socket(left := false) -> Node3D:
+	if _instance == null:
+		return null
+	var skeleton := _find_skeleton(_instance)
+	if skeleton == null:
+		return null
+	# Models with an arm bone (the newer cast) hold it at the arm's tip; the
+	# armless ones (lady, boss, detective) have their hands fixed to the spine.
+	# The right hand is on -X; the left one is its mirror image.
+	var side := Vector3(-1.0 if left else 1.0, 1.0, 1.0)
+	var bone := "arm.L" if left else "arm.R"
+	var hand := HAND_BELOW_ARM * side
+	var arm := skeleton.find_bone(bone)
+	if arm >= 0:
+		hand += skeleton.get_bone_global_rest(arm).origin
+	else:
+		bone = "spine"
+		hand = HAND_ON_SPINE * side
+	var index := skeleton.find_bone(bone)
+	if index < 0:
+		return null
+	var attach := BoneAttachment3D.new()
+	attach.name = "Hand"
+	attach.bone_name = bone
+	skeleton.add_child(attach)
+	var socket := Node3D.new()
+	# Placed in model space at rest, then expressed in the bone's space; the model's
+	# own scale is undone so what hangs here keeps its size.
+	socket.transform = skeleton.get_bone_global_rest(index).affine_inverse() \
+		* Transform3D(Basis.from_scale(Vector3.ONE / model_scale), hand)
+	attach.add_child(socket)
+	return socket
 
 
 func _find_skeleton(node: Node) -> Skeleton3D:
