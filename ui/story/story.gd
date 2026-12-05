@@ -568,11 +568,11 @@ func _script_title(text: String, size: int) -> Label:
 
 ## Wipes the title in from left to right with a soft pen edge.
 func _write_on(l: Label, duration: float) -> Tween:
-	var range := _write_range(l)
+	var span := _write_range(l)
 	var mat := l.material as ShaderMaterial
-	mat.set_shader_parameter("reveal", range.x)
+	mat.set_shader_parameter("reveal", span.x)
 	var tw := l.create_tween()
-	tw.tween_method(func(x: float): mat.set_shader_parameter("reveal", x), range.x, range.y, duration) \
+	tw.tween_method(func(x: float): mat.set_shader_parameter("reveal", x), span.x, span.y, duration) \
 			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	return tw
 

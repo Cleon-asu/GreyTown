@@ -633,7 +633,7 @@ func _witness_talks(lines: Array) -> void:
 	if b:
 		await _tween_camera(b.get_focus_point(), 22.0, 1.4).finished
 	await _wait(3.6)
-	await _tween_camera(spy.global_position, PLAY_ZOOM, 1.0).finished
+	await _tween_camera(spy.global_position, rig.play_zoom, 1.0).finished
 	_resume_play()
 
 
