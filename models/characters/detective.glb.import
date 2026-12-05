@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://xo61lqsdvg72"
-path="res://.godot/imported/lady.glb-d56f703456f5297ec26c9f8d5d531514.scn"
+uid="uid://dtvc4qd22l8n7"
+path="res://.godot/imported/detective.glb-835016e28f568b63351b763a35f0e1ed.scn"
 
 [deps]
 
-source_file="res://assets/characters/lady.glb"
-dest_files=["res://.godot/imported/lady.glb-d56f703456f5297ec26c9f8d5d531514.scn"]
+source_file="res://models/characters/detective.glb"
+dest_files=["res://.godot/imported/detective.glb-835016e28f568b63351b763a35f0e1ed.scn"]
 
 [params]
 

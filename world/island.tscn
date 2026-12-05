@@ -31,8 +31,8 @@
 [ext_resource type="PackedScene" path="res://world/interiors/house_no7.tscn" id="32_int_cafe"]
 [ext_resource type="PackedScene" path="res://world/interiors/computer_centre.tscn" id="33_int_laundromat"]
 [ext_resource type="PackedScene" path="res://world/interiors/hotel.tscn" id="34_int_hotel"]
-[ext_resource type="PackedScene" path="res://assets/characters/lady.glb" id="35_lady"]
-[ext_resource type="PackedScene" path="res://assets/characters/bomber.glb" id="36_bomber"]
+[ext_resource type="PackedScene" path="res://models/characters/lady.glb" id="35_lady"]
+[ext_resource type="PackedScene" path="res://models/characters/bomber.glb" id="36_bomber"]
 
 [ext_resource type="Script" path="res://mechanics/world/lamp_light.gd" id="35_lamp_light"]
 

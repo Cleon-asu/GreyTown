@@ -1,7 +1,7 @@
 # Exports the detective, the lady and the boss from greytown_characters.blend to
-# assets/characters/*.glb. Run from the repository root:
-#   /Applications/Blender.app/Contents/MacOS/Blender -b assets/characters/source/greytown_characters.blend \
-#     --python assets/characters/source/export_glb.py -- "$PWD/assets/characters"
+# models/characters/*.glb. Run from the repository root:
+#   /Applications/Blender.app/Contents/MacOS/Blender -b models/characters/source/greytown_characters.blend \
+#     --python models/characters/source/export_glb.py -- "$PWD/models/characters"
 # Each file gets one armature and its meshes, NLA tracks idle / walk / run, and is
 # placed at the origin. The .blend is not saved.
 import bpy, sys

@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://dxg3rynh7jnui" path="res://mechanics/actors/spy.gd" id="1_script"]
 [ext_resource type="Script" uid="uid://ngikvbllkcsb" path="res://mechanics/actors/character_model.gd" id="2_model_script"]
-[ext_resource type="PackedScene" uid="uid://dtvc4qd22l8n7" path="res://assets/characters/detective.glb" id="3_detective"]
+[ext_resource type="PackedScene" uid="uid://dtvc4qd22l8n7" path="res://models/characters/detective.glb" id="3_detective"]
 
 [node name="Spy" type="Node3D" unique_id=1055089786]
 script = ExtResource("1_script")

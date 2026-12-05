@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://wt40pv8jam4v"
-path="res://.godot/imported/bomber.glb-1ae64e4b18bd76536b08dc8a22a2d262.scn"
+uid="uid://5j08vp4o6qmh"
+path="res://.godot/imported/boss.glb-21f52dd3fd10d7f1848811f219f2144a.scn"
 
 [deps]
 
-source_file="res://assets/characters/bomber.glb"
-dest_files=["res://.godot/imported/bomber.glb-1ae64e4b18bd76536b08dc8a22a2d262.scn"]
+source_file="res://models/characters/boss.glb"
+dest_files=["res://.godot/imported/boss.glb-21f52dd3fd10d7f1848811f219f2144a.scn"]
 
 [params]
 

@@ -3,7 +3,7 @@ extends Node3D
 ## A grey-box townsperson. Calm: strolls. Phones: stops to stare at the alert.
 ## Panic: runs back and forth (or keeps filming). Click one for a one-line remark.
 ## Each coat belongs to a color group, so people regain color with the town.
-## With `model` set (a .glb from res://assets/characters), the person is that rigged
+## With `model` set (a .glb from res://models/characters), the person is that rigged
 ## character instead of grey-box shapes: it walks and runs with real leg animation,
 ## and its 3D eyes take light and shadow like the rest of it.
 

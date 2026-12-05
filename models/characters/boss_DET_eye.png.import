@@ -14,7 +14,7 @@ generator_parameters={
 
 [deps]
 
-source_file="res://assets/characters/boss_DET_eye.png"
+source_file="res://models/characters/boss_DET_eye.png"
 dest_files=["res://.godot/imported/boss_DET_eye.png-fbe8acfcda6c1f10ea90a7b66d061274.s3tc.ctex"]
 
 [params]

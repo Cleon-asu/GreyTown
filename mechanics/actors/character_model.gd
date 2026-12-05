@@ -1,7 +1,7 @@
 @tool
 class_name CharacterModel
 extends Node3D
-## Shows a rigged character exported from Blender (res://assets/characters/*.glb)
+## Shows a rigged character exported from Blender (res://models/characters/*.glb)
 ## and drives it: idle / walk / run blend by speed. Adds a still 3D eye on the face.
 ##
 ## The .glb holds one skeleton (root, hips, spine, head, thighs, shins) and three

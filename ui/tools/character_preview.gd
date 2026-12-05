@@ -5,20 +5,20 @@ extends Node3D
 const PRESETS := {
 	"detective": {
 		"label": "Detective",
-		"path": "res://assets/characters/detective.glb",
+		"path": "res://models/characters/detective.glb",
 	},
 	"lady": {
 		"label": "Lady",
-		"path": "res://assets/characters/lady.glb",
+		"path": "res://models/characters/lady.glb",
 	},
 	"bomber": {
 		"label": "Bomber",
-		"path": "res://assets/characters/bomber.glb",
+		"path": "res://models/characters/bomber.glb",
 	},
 	# Not in the game yet. Taller than the others: its head is 0.17 higher.
 	"boss": {
 		"label": "Boss",
-		"path": "res://assets/characters/boss.glb",
+		"path": "res://models/characters/boss.glb",
 		"eye_top": 1.04,
 	},
 }
