@@ -31,6 +31,91 @@ CHARS = {
 }
 PROPS = {"bench": "PROP_Bench"}
 
+# Polygon budget: the game runs in a browser (~100k triangles for the whole island).
+# The .blend keeps the full detail; only the export is reduced. Each character is
+# brought down to about TARGET_TRIS with a Decimate (collapse) modifier on its larger
+# parts; small parts (decals, buttons, the number 7, hands) are left untouched.
+TARGET_TRIS = 4500
+SMALL_PART = 600          # parts under this many triangles are never decimated
+NO_SOLIDIFY = True        # the hair shell does not need thickness in the game
+
+
+def tri_count(ob):
+    """Triangles as exported (Solidify left out when NO_SOLIDIFY)."""
+    muted = [m for m in ob.modifiers if NO_SOLIDIFY and m.type == 'SOLIDIFY' and m.show_viewport]
+    for m in muted:
+        m.show_viewport = False
+    dg = bpy.context.evaluated_depsgraph_get()
+    me = ob.evaluated_get(dg).to_mesh()
+    n = sum(len(p.vertices) - 2 for p in me.polygons)
+    ob.evaluated_get(dg).to_mesh_clear()
+    for m in muted:
+        m.show_viewport = True
+    return n
+
+
+def reduce(parts):
+    """Swap in temporary decimated meshes; returns a function that puts the originals back.
+
+    The glTF exporter does not apply modifiers on skinned meshes, so the reduction is
+    baked into a copy of each mesh (vertex groups kept) and swapped in for the export.
+    """
+    counts = {ob: tri_count(ob) for ob in parts if ob.type == 'MESH'}
+    total = sum(counts.values())
+    big = sum(n for n in counts.values() if n >= SMALL_PART)
+    small = total - big
+    # Share the budget by the square root of each part's size, so a dense part (the
+    # lady's hair) gives up more than the body it sits on.
+    bigs = {ob: n for ob, n in counts.items() if n >= SMALL_PART}
+    ratios = {}
+    if total > TARGET_TRIS and bigs:
+        budget = TARGET_TRIS - small
+        w = {ob: n ** 0.5 for ob, n in bigs.items()}
+        for _ in range(4):   # parts that would keep everything give their share back
+            free = [ob for ob in bigs if ratios.get(ob, 0) < 1.0]
+            used = sum(bigs[ob] for ob in bigs if ratios.get(ob, 0) >= 1.0)
+            ws = sum(w[ob] for ob in free)
+            for ob in free:
+                ratios[ob] = min(1.0, (budget - used) * w[ob] / ws / bigs[ob])
+        ratios = {ob: max(0.12, r) for ob, r in ratios.items()}
+    swapped = []
+    for ob in counts:
+        solid = [m for m in ob.modifiers if m.type == 'SOLIDIFY']
+        ratio = ratios.get(ob, 1.0)
+        dec = ratio < 1.0
+        if not dec and not (NO_SOLIDIFY and solid):
+            continue
+        state = {m: m.show_viewport for m in ob.modifiers}
+        for m in ob.modifiers:   # keep everything except deform + solidify
+            if m.type == 'ARMATURE' or (NO_SOLIDIFY and m.type == 'SOLIDIFY'):
+                m.show_viewport = False
+        md = None
+        if dec:
+            md = ob.modifiers.new("ExportDecimate", 'DECIMATE')
+            md.decimate_type = 'COLLAPSE'
+            md.ratio = ratio
+            md.use_collapse_triangulate = True
+        dg = bpy.context.evaluated_depsgraph_get()
+        me = bpy.data.meshes.new_from_object(ob.evaluated_get(dg), preserve_all_data_layers=True, depsgraph=dg)
+        if md:
+            ob.modifiers.remove(md)
+        for m, v in state.items():
+            m.show_viewport = v
+        # modifiers already baked into the copy must not run twice
+        baked = [m for m in ob.modifiers if m.type != 'ARMATURE' and m.show_viewport]
+        for m in baked:
+            m.show_viewport = False
+        swapped.append((ob, ob.data, me, baked))
+        ob.data = me
+
+    def undo():
+        for ob, orig, me, baked in swapped:
+            ob.data = orig
+            bpy.data.meshes.remove(me)
+            for m in baked:
+                m.show_viewport = True
+    return undo
+
 
 def export_selection(path):
     bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True,
@@ -61,8 +146,10 @@ def export_character(file_name, arm_name, clips):
     for o in [arm] + parts:
         o.select_set(True)
     bpy.context.view_layer.objects.active = arm
+    undo = reduce(parts)
     path = f"{out_dir}/characters/{file_name}.glb"
     export_selection(path)
+    undo()
     print("EXPORTED", path, [o.name for o in parts])
     for t in list(ad.nla_tracks):
         ad.nla_tracks.remove(t)

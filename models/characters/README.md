@@ -6,7 +6,7 @@ Rigged characters exported from Blender. Source: `source/greytown_characters.ble
 | File | Look | Clips |
 |---|---|---|
 | `detective.glb` | the player: fedora, open grey coat, tie | idle, walk, run |
-| `lady.glb` | purple dress, shoulder-length hair, blue handbag on the forearm | idle, walk, run |
+| `lady.glb` | purple dress, ponytail-less long hair, blue handbag on the forearm | idle, walk, run |
 | `boss.glb` | the villain: tall, bald, white turtleneck, navy jacket with yellow trim, grey gloves, moustache | idle, walk, run |
 | `tophat.glb` | top hat worn low and tilted, tuxedo, bow tie | idle, walk, run |
 | `worker.glb` | silver coveralls with blue trim, high bun | idle, walk, run |
@@ -39,6 +39,13 @@ Blender eye plate (`MW_det_eye`); the detective, the lady and the new crowd have
 registered with `ColorFX`. Shared accent colour: blue RGB(0, 117, 200) (`MW_accent_blue`),
 used for the handbag, ties, the top-hat band, earrings, kids' shoes and backpacks and the
 worker's trims.
+
+**Polygon budget:** the .blend keeps full detail; the export reduces each character to
+about 4,500 triangles (about 72k for all sixteen, down from about 146k). The script bakes a
+Decimate (collapse) copy of each part, shares the budget by part size so dense parts such
+as the lady's hair give up the most, leaves parts under 600 triangles alone, and drops the
+hair's Solidify thickness. Change `TARGET_TRIS` at the top of `source/export_glb.py` to
+trade detail for speed.
 
 **Re-exporting from Blender:** run `source/export_glb.py` (the command is at the top of
 the file). In the .blend the rigs stand around a staging scene, moved and turned 45°,
