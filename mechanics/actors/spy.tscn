@@ -14,6 +14,7 @@ script = ExtResource("2_model_script")
 model = ExtResource("3_detective")
 color_group = 5
 neutral_group = 5
+use_character_toon = false
 eye_angle = -43.5
 eye_top = 0.866
 eye_distance = 0.108

@@ -2,34 +2,38 @@
 # models/characters/*.glb and models/props/bench.glb. Run from the repository root:
 #   /Applications/Blender.app/Contents/MacOS/Blender -b models/characters/source/greytown_characters.blend \
 #     --python models/characters/source/export_glb.py -- "$PWD/models"
-# Each character file gets one armature and its meshes, NLA tracks idle / walk / run, and is
-# placed at the origin facing Blender -Y (Godot +Z). The .blend is not saved.
+# Each character file gets one armature and its meshes, its available NLA tracks, and is
+# placed at the origin facing Blender -Y (Godot +Z). The detective is deliberately left
+# alone unless --include-detective is passed after `--`. The .blend is not saved.
 import bpy, sys
 
 out_dir = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else bpy.path.abspath("//../..")
 
 # file name: (armature, idle action, walk action, run action). None = no clip.
 # The 8-bone rigs (detective, lady, boss) and the 12-bone crowd rigs share the leg
-# bones, so DET_Walk / DET_Run drive every walker. MW_Idle is the plain crowd idle.
+# bones, so DET_Walk / DET_Run drive the mobile crowd. Characters documented with no
+# action are exported in their rest pose and placed as static townsfolk in Godot.
 CHARS = {
     "detective": ("CHR_Detective", "DET_Idle", "DET_Walk", "DET_Run"),
     "lady": ("CHR_Lady", "LADY_Idle", "DET_Walk", "DET_Run"),
     "boss": ("CHR_Bomber", "BOSS_Idle", "DET_Walk", "DET_Run"),
     "tophat": ("CHR_TopHat", "TOPHAT_Idle", "DET_Walk", "DET_Run"),
     "worker": ("CHR_Tux", "WORKER_Idle", "DET_Walk", "DET_Run"),
-    "coat": ("CHR_Coat", "MW_Idle", "DET_Walk", "DET_Run"),
-    "coat_b": ("CHR_SuitEyes", "MW_Idle", "DET_Walk", "DET_Run"),
+    "coat": ("CHR_Coat", None, None, None),
+    "coat_b": ("CHR_SuitEyes", None, None, None),
     "dress": ("CHR_Dress", "DRESS_Idle", "DET_Walk", "DET_Run"),
-    "kid": ("CHR_Kid", "MW_Idle", "DET_Walk", "DET_Run"),
-    "kid_green": ("CHR_Kid2", "MW_Idle", "DET_Walk", "DET_Run"),
-    "kid_yellow": ("CHR_Kid3", "MW_Idle", "DET_Walk", "DET_Run"),
-    "grandpa": ("CHR_Grandpa", "GRANDPA_Idle", "DET_Walk", None),
-    "grandma": ("CHR_Grandma", "GRANDMA_Idle", "DET_Walk", None),
+    "kid": ("CHR_Kid", None, None, None),
+    "kid_green": ("CHR_Kid2", None, None, None),
+    "kid_yellow": ("CHR_Kid3", None, None, None),
+    "grandpa": ("CHR_Grandpa", "GRANDPA_Idle", None, None),
+    "grandma": ("CHR_Grandma", "GRANDMA_Idle", None, None),
     "baker": ("CHR_Baker", "BAKER_Idle", "DET_Walk", "DET_Run"),
     "waiter": ("CHR_Waiter", "WAITER_Idle", "DET_Walk", "DET_Run"),
     "reader": ("CHR_Reader", "READER_Idle", None, None),   # seated on the bench, never walks
 }
 PROPS = {"bench": "PROP_Bench"}
+EXCLUDED_OBJECTS = {"Glove.001", "mesh_char_115.009", "Cube_Cube.003"}
+EXPORT_DETECTIVE = "--include-detective" in sys.argv
 
 # Polygon budget: the game runs in a browser (~100k triangles for the whole island).
 # The .blend keeps the full detail; only the export is reduced. Each character is
@@ -142,7 +146,8 @@ def export_character(file_name, arm_name, clips):
         strip = track.strips.new(clip, int(act.frame_range[0]), act)
         strip.action_slot = act.slots[0]
     bpy.ops.object.select_all(action='DESELECT')
-    parts = [o for o in bpy.data.objects if o.parent == arm]
+    parts = [o for o in bpy.data.objects
+        if o.parent == arm and "_backup_" not in o.name and o.name not in EXCLUDED_OBJECTS]
     for o in [arm] + parts:
         o.select_set(True)
     bpy.context.view_layer.objects.active = arm
@@ -173,6 +178,9 @@ def export_prop(file_name, obj_name):
 
 
 for name, (arm, idle, walk, run) in CHARS.items():
+    if name == "detective" and not EXPORT_DETECTIVE:
+        print("SKIPPED detective (pass --include-detective to replace it)")
+        continue
     export_character(name, arm, [("idle", idle), ("walk", walk), ("run", run)])
 for name, obj in PROPS.items():
     export_prop(name, obj)
