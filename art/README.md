@@ -17,7 +17,7 @@ Each material has a `color_group`: 0 neutral, 1 blue, 2 yellow, 3 green, 4 red, 
 |---|---|---|
 | Blue | Case 1, the fake account | Sea, blue roofs |
 | Yellow | Case 2, the AI photo | Beach sand, lamp light |
-| Green | Case 3, the bots | The forested hill, bushes |
+| Green | Case 3, the bots | The forest behind the island (`Forest` in `world/island.tscn`, painted by `watercolor_forest.gdshader`), bushes |
 | Red | Case 4, who paid | Terracotta roofs |
 
 ### Waves
