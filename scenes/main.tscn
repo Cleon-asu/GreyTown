@@ -7,6 +7,7 @@
 [ext_resource type="Script" uid="uid://blg6vg06o6ns8" path="res://scenes/ui/board.gd" id="5_board"]
 [ext_resource type="Script" uid="uid://biofu5l7eqmu2" path="res://scenes/ui/tip_card.gd" id="6_tip"]
 [ext_resource type="Script" uid="uid://h02t60sharny" path="res://scenes/ui/story.gd" id="7_story"]
+[ext_resource type="PackedScene" path="res://scenes/ui/paper_post_fx.tscn" id="8_paper_post"]
 
 [sub_resource type="ShaderMaterial" id="LensMaterial"]
 shader = ExtResource("3_lens")
@@ -23,7 +24,10 @@ script = ExtResource("1_main")
 
 [node name="Interiors" type="Node3D" parent="." unique_id=827637922]
 
+[node name="PaperPostFX" parent="." instance=ExtResource("8_paper_post")]
+
 [node name="UI" type="CanvasLayer" parent="." unique_id=1071343548]
+layer = 10
 
 [node name="Lens" type="ColorRect" parent="UI" unique_id=522396498]
 visible = false

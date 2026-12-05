@@ -21,7 +21,7 @@ const LAYER_INTERACT := 1 << 3
 const MODEL_NODE := "Model"
 const FADE_SHADER := preload("res://shaders/greyable_fade.gdshader")
 const FADE_PARAMS := ["albedo", "albedo_texture", "color_group", "restore", "roughness",
-	"emission_strength", "grey_tint"]
+	"emission_strength", "grey_tint", "grain", "paper"]
 ## How far the roof lifts while the building opens.
 const ROOF_LIFT := 1.5
 

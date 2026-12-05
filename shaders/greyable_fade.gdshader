@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode diffuse_burley, specular_disabled;
+render_mode diffuse_toon, specular_disabled;
 
 // Same look as greyable.gdshader but see-through, for the building cutaway.
 // Only used briefly as a surface override while a building opens or closes.
@@ -8,7 +8,7 @@ render_mode diffuse_burley, specular_disabled;
 uniform float fade : hint_range(0.0, 1.0) = 1.0;
 
 void fragment() {
-	vec3 shown = greyable_color(UV);
+	vec3 shown = greyable_color(UV, FRAGCOORD.xy);
 	ALBEDO = shown;
 	ROUGHNESS = roughness;
 	EMISSION = shown * emission_strength;

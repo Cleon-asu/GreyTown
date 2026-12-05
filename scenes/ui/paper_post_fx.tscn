@@ -1,0 +1,23 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Shader" path="res://shaders/paper_post.gdshader" id="1_shader"]
+
+[sub_resource type="ShaderMaterial" id="PaperPostMaterial"]
+shader = ExtResource("1_shader")
+shader_parameter/grain_amount = 0.04
+shader_parameter/paper_amount = 0.022
+
+[node name="PaperPostFX" type="CanvasLayer"]
+layer = 0
+
+[node name="BackBufferCopy" type="BackBufferCopy" parent="."]
+copy_mode = 2
+
+[node name="Paper" type="ColorRect" parent="."]
+material = SubResource("PaperPostMaterial")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
