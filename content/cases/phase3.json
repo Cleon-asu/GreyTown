@@ -126,6 +126,29 @@
       ]
     }
   ],
+  "sort": {
+    "title": "Bot or human?",
+    "prompt": "Check the accounts behind #SharkCascais. Is each one a bot or a real person?",
+    "done_line": "You found them all: 5 bots and 3 real people. The swarm is made of fake accounts, not neighbors.",
+    "accounts": [
+      {"handle": "@maria_88213", "joined": "Today 17:02", "followers": "0", "post": "OMG shark at the marina!! share!!", "bot": true,
+       "tell": "Made today, no followers, and the same words as every other account."},
+      {"handle": "@joao.pt_4471", "joined": "Today 17:02", "followers": "0", "post": "OMG shark at the marina!! share!!", "bot": true,
+       "tell": "Made the same minute as the first one, with the exact same post."},
+      {"handle": "@surf_kid_0932", "joined": "Today 17:03", "followers": "1", "post": "OMG shark at the marina!! share!!", "bot": true,
+       "tell": "One follower, made today, and the same sentence again."},
+      {"handle": "@ana_l_77120", "joined": "Today 17:03", "followers": "0", "post": "OMG shark at the marina!! share!!", "bot": true,
+       "tell": "Four accounts made within two minutes, all posting the same thing."},
+      {"handle": "@pedro_s_5531", "joined": "Today 17:03", "followers": "0", "post": "OMG shark at the marina!! share!!", "bot": true,
+       "tell": "Made today, no followers, the same words. From the same room."},
+      {"name": "Ana Costa", "handle": "@ana.surf", "joined": "March 2019", "followers": "1.1K", "post": "Everyone out of the water!! My kids were swimming right there", "bot": false,
+       "tell": "An old account with real followers, in her own words."},
+      {"name": "Marina Bar", "handle": "@marinabar_cascais", "joined": "June 2016", "followers": "3.1K", "post": "We are closing the terrace for now. Stay safe everyone.", "bot": false,
+       "tell": "A business account for years, writing its own message."},
+      {"name": "Rui", "handle": "@rui_pescador", "joined": "November 2020", "followers": "380", "post": "30 years fishing here and I never saw a shark. Did anyone really see it?", "bot": false,
+       "tell": "An older account with followers and its own opinion. Not everyone who doubts is a bot."}
+    ]
+  },
   "post": {
     "prompt": "Thousands of posts say the shark is real. What do you post?",
     "choices": [

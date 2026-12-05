@@ -134,10 +134,10 @@ func _show(page: String) -> void:
 func _refresh_bar() -> void:
 	# A Like / Report case has nothing to count or post: no bottom bar.
 	var c := GameState.current_case()
-	_bar.visible = _page != POST_PAGE and not _busy and not c.has("decide") and not c.has("compare")
+	_bar.visible = _page != POST_PAGE and not _busy and not c.has("decide") and not c.has("compare") and not c.has("sort")
 	# A case that ends with Like / Report, or with comparing two photos, has no
 	# "Post the truth".
-	_post_button.visible = not c.has("decide") and not c.has("compare")
+	_post_button.visible = not c.has("decide") and not c.has("compare") and not c.has("sort")
 	var can_post := GameState.all_collected()
 	_post_button.disabled = not can_post
 	_post_button.text = "Post the truth" if can_post else "Find every clue to post"

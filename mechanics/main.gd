@@ -564,6 +564,10 @@ func _collect(spot: HiddenSpot) -> void:
 	if not Net.in_match and spot.scrap_id == compare.get("original", "-"):
 		_start_compare(compare)
 		return
+	# Phase 3: every clue found, so the sorting starts by itself.
+	if not Net.in_match and GameState.current_case().has("sort") and GameState.all_collected():
+		_start_sort(GameState.current_case()["sort"])
+		return
 	if s.has("npc_lines"):
 		_witness_talks(s["npc_lines"])
 		return
@@ -636,6 +640,25 @@ func _witness_talks(lines: Array) -> void:
 	await _wait(3.6)
 	await _tween_camera(spy.global_position, rig.play_zoom, 1.0).finished
 	_resume_play()
+
+
+## Every clue of the case found: the sorting game ("Bot or human?") comes up by
+## itself. Sorting every account closes the case.
+func _start_sort(data: Dictionary) -> void:
+	_board_return = state
+	_set_state(State.BOARD)
+	_pending = {}
+	spy.stop()
+	island.marker.hide()
+	rig.zoom_enabled = false
+	hud.say("That's every clue. Now check the accounts behind the posts.", 3.0)
+	await _wait(2.4)
+	var sort := BotSort.new()
+	phone.get_parent().add_child(sort)
+	sort.open(data)
+	sort.solved.connect(func():
+		sort.queue_free()
+		_on_case_closed())
 
 
 func _pop_label(pos: Vector3, text: String) -> void:
