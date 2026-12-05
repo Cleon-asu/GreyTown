@@ -1,13 +1,75 @@
-[gd_resource type="ShaderMaterial" format=3]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://ciwyguv0e4uw4"]
 
-[ext_resource type="Shader" path="res://art/shaders/watercolor_building.gdshader" id="1_shader"]
+[ext_resource type="Shader" uid="uid://c6kxmx7fclyh2" path="res://art/shaders/watercolor_building.gdshader" id="1_shader"]
 [ext_resource type="Material" path="res://art/materials/m_bld_outline.tres" id="2_outline"]
 
 [resource]
+render_priority = 0
 next_pass = ExtResource("2_outline")
 shader = ExtResource("1_shader")
-shader_parameter/albedo = Color(0.200, 0.400, 0.740, 1)
+shader_parameter/albedo = Color(0.2, 0.4, 0.74, 1)
 shader_parameter/color_group = 1
+shader_parameter/roughness = 0.4
+shader_parameter/emission_strength = 0.0
+shader_parameter/grain = 0.2
+shader_parameter/paper = 0.09
+shader_parameter/grey_tint = Color(0.7, 0.77, 0.87, 1)
+shader_parameter/uv_scale = Vector2(1, 1)
+shader_parameter/group_restore = Vector4(1, 1, 1, 1)
+shader_parameter/neutral_curve = 1.0
+shader_parameter/force_grey = 0.0
+shader_parameter/wave_blue = Vector4(0, 0, 0, -1000)
+shader_parameter/wave_yellow = Vector4(0, 0, 0, -1000)
+shader_parameter/wave_green = Vector4(0, 0, 0, -1000)
+shader_parameter/wave_red = Vector4(0, 0, 0, -1000)
+shader_parameter/wave_params = Vector4(3, 0.3, 0.6, 0)
+shader_parameter/toon_threshold = 0.12
+shader_parameter/toon_softness = 0.05
+shader_parameter/toon_edge_noise = 0.12
+shader_parameter/toon_edge_noise_scale = 1.5
+shader_parameter/toon_shadow_softness = 0.0
+shader_parameter/debug_view = 0
 shader_parameter/floor_strength = 0.0
+shader_parameter/floor_height = 0.8
+shader_parameter/floor_softness = 0.5
+shader_parameter/floor_line_noise = 0.45
+shader_parameter/floor_noise_scale = 0.8
+shader_parameter/splatter_amount = 0.35
+shader_parameter/splatter_scale = 18.0
+shader_parameter/splatter_reach = 0.6
+shader_parameter/edge_strength = 0.75
 shader_parameter/edge_width = 0.5
+shader_parameter/edge_noise = 0.7
 shader_parameter/streak_strength = 0.0
+shader_parameter/streak_length = 1.8
+shader_parameter/streak_scale = 2.5
+shader_parameter/variation = 0.6
+shader_parameter/variation_scale = 0.15
+shader_parameter/breakup = 0.45
+shader_parameter/breakup_scale = 2.2
+shader_parameter/noise_offset = Vector3(0, 0, 0)
+shader_parameter/floor_pigment = Color(0.6, 0.48, 0.36, 1)
+shader_parameter/edge_pigment = Color(0.53, 0.57, 0.65, 1)
+shader_parameter/wash_opacity = 0.55
+shader_parameter/wash_threshold = 0.38
+shader_parameter/wash_softness = 0.1
+shader_parameter/rim_strength = 0.12
+shader_parameter/rim_width = 0.05
+shader_parameter/bloom = 0.35
+shader_parameter/granulation = 0.4
+shader_parameter/granule_scale = 55.0
+shader_parameter/restored_dirt = 0.7
+shader_parameter/wobble_amount = 0.035
+shader_parameter/wobble_scale = 0.6
+shader_parameter/wobble_boil_fps = 0.0
+shader_parameter/brush_amount = 0.5
+shader_parameter/brush_coverage = 0.35
+shader_parameter/brush_softness = 0.2
+shader_parameter/brush_tone = 0.12
+shader_parameter/brush_scale = 1.4
+shader_parameter/brush_stretch = 5.0
+shader_parameter/brush_bristle = 0.1
+shader_parameter/brush_breakup = 0.6
+shader_parameter/grime_pigment = Color(0.3, 0.32, 0.38, 1)
+shader_parameter/use_brush_texture = false
+shader_parameter/brush_texture_size = 3.0
