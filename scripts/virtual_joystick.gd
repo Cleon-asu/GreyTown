@@ -31,6 +31,21 @@ func _ready() -> void:
 	resized.connect(_reset)
 
 
+## True while a finger is on the stick.
+func is_active() -> bool:
+	return _finger != -1
+
+
+## True while the finger has actually moved the stick (a plain tap does not count).
+func is_steering() -> bool:
+	return _finger != -1 and output != Vector2.ZERO
+
+
+## Lets go of the stick (for example after the game was paused with a finger down).
+func cancel() -> void:
+	_reset()
+
+
 func _reset() -> void:
 	_finger = -1
 	output = Vector2.ZERO

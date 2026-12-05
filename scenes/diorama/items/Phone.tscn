@@ -1,0 +1,74 @@
+[gd_scene format=3 uid="uid://bxjads11w22cm"]
+
+[ext_resource type="Script" uid="uid://uemkd1cj7tb6" path="res://scripts/gameplay/phone_item.gd" id="1_ymcn2"]
+[ext_resource type="Material" uid="uid://bro143tyqr4ix" path="res://materials/diorama/evt_10141b.tres" id="2_dnkpm"]
+[ext_resource type="Material" uid="uid://blyt0ycdh2nf6" path="res://materials/diorama/evt_ff5648_e18.tres" id="3_i1p47"]
+[ext_resource type="Material" uid="uid://stu3gut1m30x" path="res://materials/diorama/evt_9fd0ff_e14.tres" id="4_6oj3l"]
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_gi55y"]
+radius = 0.6
+
+[sub_resource type="BoxMesh" id="BoxMesh_pk3gj"]
+size = Vector3(0.16, 0.02, 0.3)
+
+[sub_resource type="BoxMesh" id="BoxMesh_e0r8g"]
+size = Vector3(0.135, 0.004, 0.26)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ye7l1"]
+size = Vector3(0.15, 0.003, 0.006)
+
+[sub_resource type="BoxMesh" id="BoxMesh_xx15q"]
+size = Vector3(0.12, 0.003, 0.005)
+
+[sub_resource type="TorusMesh" id="TorusMesh_kdo0m"]
+outer_radius = 0.58
+rings = 28
+ring_segments = 6
+
+[node name="Phone" type="Area3D" unique_id=601206255]
+visible = false
+script = ExtResource("1_ymcn2")
+item_id = "alert"
+title = "A fake alert"
+body = "The screen is still lit:
+
+\"TOWN ALERT: Gas leak in the town centre. Everyone get to the waterfront NOW.\"
+
+Sender: unknown number. No official stamp, no link, nothing that can be checked."
+available = false
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1969979397]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.12, 0)
+shape = SubResource("SphereShape3D_gi55y")
+
+[node name="Body" type="MeshInstance3D" parent="." unique_id=535999482]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.012, 0)
+material_override = ExtResource("2_dnkpm")
+mesh = SubResource("BoxMesh_pk3gj")
+
+[node name="Screen" type="MeshInstance3D" parent="." unique_id=2026617088]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.025, 0)
+material_override = ExtResource("3_i1p47")
+mesh = SubResource("BoxMesh_e0r8g")
+
+[node name="Crack1" type="MeshInstance3D" parent="." unique_id=781518391]
+transform = Transform3D(0.88294756, 0, 0.46947157, 0, 1, 0, -0.46947157, 0, 0.88294756, 0, 0.028, 0.02)
+material_override = ExtResource("2_dnkpm")
+mesh = SubResource("BoxMesh_ye7l1")
+
+[node name="Crack2" type="MeshInstance3D" parent="." unique_id=977777628]
+transform = Transform3D(0.76604444, 0, -0.6427876, 0, 1, 0, 0.6427876, 0, 0.76604444, 0.01, 0.028, -0.05)
+material_override = ExtResource("2_dnkpm")
+mesh = SubResource("BoxMesh_xx15q")
+
+[node name="Ring" type="MeshInstance3D" parent="." unique_id=1906857441]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.04, 0)
+visible = false
+material_override = ExtResource("4_6oj3l")
+mesh = SubResource("TorusMesh_kdo0m")
+
+[node name="Glow" type="OmniLight3D" parent="." unique_id=257229000]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0)
+light_color = Color(1, 0.41568628, 0.33333334, 1)
+light_energy = 0.9
+omni_range = 2.4

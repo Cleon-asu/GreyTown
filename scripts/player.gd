@@ -16,6 +16,7 @@ var _joystick: Node
 
 
 func _ready() -> void:
+	add_to_group("player") # the event scripts look the player up by this group
 	collision_layer = 2 # player
 	collision_mask = 1 # world
 	floor_snap_length = 0.3

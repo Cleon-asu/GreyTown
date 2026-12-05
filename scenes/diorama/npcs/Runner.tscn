@@ -1,0 +1,149 @@
+[gd_scene format=3 uid="uid://mjb3jd21sl5"]
+
+[ext_resource type="Script" uid="uid://doevn7xxeff6c" path="res://scripts/gameplay/runner_npc.gd" id="1_r3tkr"]
+[ext_resource type="Material" uid="uid://cc4jsrpkmdnxv" path="res://materials/diorama/evt_d0705a.tres" id="2_j3wd1"]
+[ext_resource type="Material" uid="uid://chlrsm733kms1" path="res://materials/diorama/evt_243044.tres" id="3_lyr7y"]
+[ext_resource type="Material" uid="uid://dpilfx60bf743" path="res://materials/diorama/evt_c9a79a.tres" id="4_3y00c"]
+[ext_resource type="Material" uid="uid://b63jdlintpywy" path="res://materials/diorama/evt_1d1a22.tres" id="5_ttbrh"]
+[ext_resource type="Material" uid="uid://bro143tyqr4ix" path="res://materials/diorama/evt_10141b.tres" id="6_wqedk"]
+[ext_resource type="Material" uid="uid://blyt0ycdh2nf6" path="res://materials/diorama/evt_ff5648_e18.tres" id="7_1riii"]
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_u3xt1"]
+radius = 0.17
+height = 0.78
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_swtgw"]
+top_radius = 0.06
+bottom_radius = 0.06
+height = 0.38
+radial_segments = 6
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_g0tjj"]
+top_radius = 0.06
+bottom_radius = 0.06
+height = 0.38
+radial_segments = 6
+rings = 1
+
+[sub_resource type="SphereMesh" id="SphereMesh_2gw8t"]
+radius = 0.16
+height = 0.32
+radial_segments = 10
+rings = 6
+
+[sub_resource type="SphereMesh" id="SphereMesh_1sal1"]
+radius = 0.17
+height = 0.17
+radial_segments = 10
+rings = 4
+
+[sub_resource type="SphereMesh" id="SphereMesh_kum2x"]
+radius = 0.06
+height = 0.12
+radial_segments = 8
+rings = 4
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_x386u"]
+radius = 0.045
+height = 0.4
+
+[sub_resource type="SphereMesh" id="SphereMesh_so5la"]
+radius = 0.05
+height = 0.1
+radial_segments = 8
+rings = 4
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_hylqs"]
+radius = 0.045
+height = 0.4
+
+[sub_resource type="SphereMesh" id="SphereMesh_qm1gl"]
+radius = 0.05
+height = 0.1
+radial_segments = 8
+rings = 4
+
+[sub_resource type="BoxMesh" id="BoxMesh_vymjb"]
+size = Vector3(0.1, 0.03, 0.17)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ae51r"]
+size = Vector3(0.085, 0.005, 0.14)
+
+[node name="Runner" type="Node3D" unique_id=1594039363]
+script = ExtResource("1_r3tkr")
+
+[node name="Visual" type="Node3D" parent="." unique_id=108289127]
+transform = Transform3D(1.25, 0, 0, 0, 1.25, 0, 0, 0, 1.25, 0, 0, 0)
+
+[node name="Body" type="MeshInstance3D" parent="Visual" unique_id=1658328959]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0)
+material_override = ExtResource("2_j3wd1")
+mesh = SubResource("CapsuleMesh_u3xt1")
+
+[node name="LegL" type="Node3D" parent="Visual" unique_id=1748568485]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.08, 0.38, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Visual/LegL" unique_id=2076819970]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.19, 0)
+material_override = ExtResource("3_lyr7y")
+mesh = SubResource("CylinderMesh_swtgw")
+
+[node name="LegR" type="Node3D" parent="Visual" unique_id=1775706083]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.08, 0.38, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Visual/LegR" unique_id=519668434]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.19, 0)
+material_override = ExtResource("3_lyr7y")
+mesh = SubResource("CylinderMesh_g0tjj")
+
+[node name="Head" type="MeshInstance3D" parent="Visual" unique_id=1088261187]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, 0)
+material_override = ExtResource("4_3y00c")
+mesh = SubResource("SphereMesh_2gw8t")
+
+[node name="Hair" type="MeshInstance3D" parent="Visual" unique_id=2128622680]
+transform = Transform3D(1, 0, 0, 0, 0.8, 0, 0, 0, 1, 0, 1.2, -0.01)
+material_override = ExtResource("5_ttbrh")
+mesh = SubResource("SphereMesh_1sal1")
+
+[node name="Ponytail" type="MeshInstance3D" parent="Visual" unique_id=918701784]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, -0.17)
+material_override = ExtResource("5_ttbrh")
+mesh = SubResource("SphereMesh_kum2x")
+
+[node name="ArmL" type="Node3D" parent="Visual" unique_id=1846024222]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.88, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Visual/ArmL" unique_id=1473568550]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.17, 0)
+material_override = ExtResource("2_j3wd1")
+mesh = SubResource("CapsuleMesh_x386u")
+
+[node name="Hand" type="MeshInstance3D" parent="Visual/ArmL" unique_id=1250667948]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.4, 0)
+material_override = ExtResource("4_3y00c")
+mesh = SubResource("SphereMesh_so5la")
+
+[node name="ArmR" type="Node3D" parent="Visual" unique_id=804060954]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, 0.88, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Visual/ArmR" unique_id=1987509799]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.17, 0)
+material_override = ExtResource("2_j3wd1")
+mesh = SubResource("CapsuleMesh_hylqs")
+
+[node name="Hand" type="MeshInstance3D" parent="Visual/ArmR" unique_id=503630661]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.4, 0)
+material_override = ExtResource("4_3y00c")
+mesh = SubResource("SphereMesh_qm1gl")
+
+[node name="HandPhone" type="MeshInstance3D" parent="Visual/ArmR" unique_id=317180322]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.42, 0.06)
+material_override = ExtResource("6_wqedk")
+mesh = SubResource("BoxMesh_vymjb")
+
+[node name="Screen" type="MeshInstance3D" parent="Visual/ArmR/HandPhone" unique_id=1264676686]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.017, 0)
+material_override = ExtResource("7_1riii")
+mesh = SubResource("BoxMesh_ae51r")

@@ -1,0 +1,206 @@
+[gd_scene format=3 uid="uid://7k6tgiiyxfc4"]
+
+[ext_resource type="PackedScene" uid="uid://pyrg7o0sg3tk" path="res://scenes/diorama/buildings/CentralBlock.tscn" id="1_cgcsi"]
+[ext_resource type="PackedScene" uid="uid://cmyq5xh7j3l16" path="res://scenes/diorama/buildings/RowHouseWest.tscn" id="2_xpq0k"]
+[ext_resource type="PackedScene" uid="uid://ckgk6kdbbuu6" path="res://scenes/diorama/buildings/RowHouseMid.tscn" id="3_rv047"]
+[ext_resource type="PackedScene" uid="uid://dnqc38q6b2v8f" path="res://scenes/diorama/buildings/RowHouseEast.tscn" id="4_6ka42"]
+[ext_resource type="PackedScene" uid="uid://hjviwontgirp" path="res://scenes/diorama/buildings/ChurchNave.tscn" id="5_ywjab"]
+[ext_resource type="PackedScene" uid="uid://doplnr4u0eijp" path="res://scenes/diorama/buildings/ChurchAnnex.tscn" id="6_k3158"]
+[ext_resource type="PackedScene" uid="uid://crw5s0he876nd" path="res://scenes/diorama/buildings/SmallHouse.tscn" id="7_huydf"]
+[ext_resource type="PackedScene" uid="uid://bfq02t8uof34y" path="res://scenes/diorama/buildings/FrontHouse.tscn" id="8_i4nhe"]
+[ext_resource type="PackedScene" uid="uid://dhjvb2onfq2yi" path="res://scenes/diorama/buildings/AnnexTower.tscn" id="9_66yly"]
+[ext_resource type="PackedScene" uid="uid://byvh368t0c8xj" path="res://scenes/diorama/buildings/MiddleHouse.tscn" id="10_eugm8"]
+[ext_resource type="PackedScene" uid="uid://clnr4m77rdj74" path="res://scenes/diorama/buildings/BellTower.tscn" id="11_wfvh0"]
+[ext_resource type="PackedScene" uid="uid://qy5nwtaekah8" path="res://scenes/diorama/buildings/BaroqueFacade.tscn" id="12_3q422"]
+[ext_resource type="PackedScene" uid="uid://bp1yev4uypwvs" path="res://scenes/diorama/island/Island.tscn" id="13_sgqdh"]
+[ext_resource type="Material" uid="uid://cwpr1u8w00y8o" path="res://materials/diorama/mat_water.tres" id="14_huydf"]
+[ext_resource type="PackedScene" uid="uid://cwxoonef01qq5" path="res://scenes/diorama/props/Lamp.tscn" id="15_i4nhe"]
+[ext_resource type="PackedScene" uid="uid://cs60rfxfa3dfm" path="res://scenes/diorama/props/Planter.tscn" id="16_66yly"]
+[ext_resource type="PackedScene" uid="uid://cqj2o2ly8jpqk" path="res://scenes/diorama/props/Player.tscn" id="17_eugm8"]
+[ext_resource type="Script" uid="uid://dl5322vgrbsmq" path="res://scripts/virtual_joystick.gd" id="19_3q422"]
+[ext_resource type="PackedScene" uid="uid://bxjads11w22cm" path="res://scenes/diorama/items/Phone.tscn" id="20_3q422"]
+[ext_resource type="PackedScene" uid="uid://bosgbdeflolli" path="res://scenes/diorama/items/Pamphlet.tscn" id="20_wfvh0"]
+[ext_resource type="PackedScene" uid="uid://mjb3jd21sl5" path="res://scenes/diorama/npcs/Runner.tscn" id="21_sgqdh"]
+[ext_resource type="PackedScene" uid="uid://cut6hahgngjt5" path="res://scenes/diorama/ui/EventHud.tscn" id="22_co0tt"]
+[ext_resource type="Script" uid="uid://u88irewarrb7" path="res://scripts/gameplay/event_loop.gd" id="23_u6ly7"]
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_pcvr5"]
+size = Vector2(400, 400)
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_hnxlo"]
+sky_top_color = Color(0.04, 0.07, 0.12, 1)
+sky_horizon_color = Color(0.14, 0.2, 0.28, 1)
+ground_bottom_color = Color(0.03, 0.05, 0.08, 1)
+ground_horizon_color = Color(0.1, 0.15, 0.22, 1)
+
+[sub_resource type="Sky" id="Sky_1f3cb"]
+sky_material = SubResource("ProceduralSkyMaterial_hnxlo")
+
+[sub_resource type="Environment" id="Environment_nlgmp"]
+background_mode = 2
+sky = SubResource("Sky_1f3cb")
+ambient_light_source = 2
+ambient_light_color = Color(0.34, 0.44, 0.58, 1)
+ambient_light_energy = 0.8
+tonemap_mode = 2
+ssao_enabled = true
+ssao_radius = 1.5
+glow_enabled = true
+glow_intensity = 1.2
+glow_strength = 1.1
+glow_bloom = 0.15
+glow_hdr_threshold = 0.7
+fog_enabled = true
+fog_light_color = Color(0.13, 0.19, 0.27, 1)
+fog_density = 0.0015
+volumetric_fog_enabled = true
+volumetric_fog_density = 0.003
+volumetric_fog_albedo = Color(0.3, 0.4, 0.55, 1)
+adjustment_enabled = true
+adjustment_contrast = 1.06
+adjustment_saturation = 0.65
+
+[sub_resource type="Shader" id="Shader_17bnp"]
+code = "shader_type canvas_item;
+void fragment() {
+	vec2 uv = UV - 0.5;
+	float v = smoothstep(0.3, 0.85, length(uv * vec2(1.0, 0.8)));
+	COLOR = vec4(0.015, 0.03, 0.055, v * 0.55);
+}
+"
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_icpvl"]
+shader = SubResource("Shader_17bnp")
+
+[node name="Town" type="Node3D" unique_id=1954522027]
+
+[node name="Buildings" type="Node3D" parent="." unique_id=2117405567]
+
+[node name="CentralBlock" parent="Buildings" unique_id=1522495221 instance=ExtResource("1_cgcsi")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.7, 0.4, -8.675833)
+
+[node name="RowHouseWest" parent="Buildings" unique_id=1224649996 instance=ExtResource("2_xpq0k")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0.4, -1.6563935)
+
+[node name="RowHouseMid" parent="Buildings" unique_id=307015920 instance=ExtResource("3_rv047")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.5, 0.4, -1.6563935)
+
+[node name="RowHouseEast" parent="Buildings" unique_id=1027973721 instance=ExtResource("4_6ka42")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0.4, -1.6563935)
+
+[node name="ChurchNave" parent="Buildings" unique_id=844440804 instance=ExtResource("5_ywjab")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.2430725, 0.4, -8.178077)
+
+[node name="ChurchAnnex" parent="Buildings" unique_id=1062524662 instance=ExtResource("6_k3158")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.814404, 0.4, 0.6)
+
+[node name="SmallHouse" parent="Buildings" unique_id=811429917 instance=ExtResource("7_huydf")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.614514, 0.4, 8.840213)
+
+[node name="FrontHouse" parent="Buildings" unique_id=1706126512 instance=ExtResource("8_i4nhe")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.4, 0.4, 5.7)
+
+[node name="AnnexTower" parent="Buildings" unique_id=619854027 instance=ExtResource("9_66yly")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.8, 0.4, 10.1)
+
+[node name="MiddleHouse" parent="Buildings" unique_id=1162876119 instance=ExtResource("10_eugm8")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.7, 0.4, 5.5)
+
+[node name="BellTower" parent="Buildings" unique_id=1777827662 instance=ExtResource("11_wfvh0")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 8.383008, 0.4, -3.7022438)
+
+[node name="BaroqueFacade" parent="Buildings" unique_id=871550038 instance=ExtResource("12_3q422")]
+transform = Transform3D(0.070561215, 0, 0.99750745, 0, 1, 0, -0.99750745, 0, 0.070561215, 9.574438, 4.4118066, -7.1946735)
+
+[node name="Island" parent="." unique_id=667150378 instance=ExtResource("13_sgqdh")]
+transform = Transform3D(1.2, 0, 0, 0, 1, 0, 0, 0, 1.2, -1, 0, 0)
+
+[node name="Water" type="MeshInstance3D" parent="." unique_id=723215698]
+transform = Transform3D(0.70710677, 0, 0.70710677, 0, 1, 0, -0.70710677, 0, 0.70710677, 0, -0.45, 0)
+material_override = ExtResource("14_huydf")
+mesh = SubResource("PlaneMesh_pcvr5")
+
+[node name="Props" type="Node3D" parent="." unique_id=389511204]
+
+[node name="Lamp1" parent="Props" unique_id=679585511 instance=ExtResource("15_i4nhe")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.9, 0.4, 9.75706)
+
+[node name="Lamp2" parent="Props" unique_id=49425408 instance=ExtResource("15_i4nhe")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.264385, 0.4, -1.663495)
+
+[node name="Planter1" parent="Props" unique_id=370389058 instance=ExtResource("16_66yly")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0.4, 3)
+
+[node name="Planter2" parent="Props" unique_id=1856282267 instance=ExtResource("16_66yly")]
+transform = Transform3D(0.6819984, 0, 0.7313537, 0, 1, 0, -0.7313537, 0, 0.6819984, 11, 0.4, 5.2)
+
+[node name="Planter3" parent="Props" unique_id=1394264675 instance=ExtResource("16_66yly")]
+transform = Transform3D(-0.06975648, 0, 0.9975641, 0, 1, 0, -0.9975641, 0, -0.06975648, 13.628107, 0.4, 6.8)
+
+[node name="Planter7" parent="Props" unique_id=2131134686 instance=ExtResource("16_66yly")]
+transform = Transform3D(0.20791148, 0, -0.9781476, 0, 1, 0, 0.9781476, 0, 0.20791148, 1.0970702, 0.4, 1.4566147)
+
+[node name="Player" parent="Props" unique_id=721107963 instance=ExtResource("17_eugm8")]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1978974459]
+environment = SubResource("Environment_nlgmp")
+
+[node name="Moonlight" type="DirectionalLight3D" parent="." unique_id=1561664179]
+transform = Transform3D(0.92718387, 0.27838695, -0.25066072, 0, 0.66913056, 0.74314487, 0.37460658, -0.68903196, 0.62040704, 0, 0, 0)
+light_color = Color(0.62, 0.76, 1, 1)
+light_energy = 0.85
+shadow_enabled = true
+directional_shadow_mode = 0
+directional_shadow_max_distance = 140.0
+
+[node name="Vignette" type="CanvasLayer" parent="." unique_id=644430131]
+
+[node name="ColorRect_1" type="ColorRect" parent="Vignette" unique_id=66092429]
+material = SubResource("ShaderMaterial_icpvl")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="JoystickLayer" type="CanvasLayer" parent="." unique_id=28468315]
+layer = 5
+
+[node name="VirtualJoystick" type="Control" parent="JoystickLayer" unique_id=145673333]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("19_3q422")
+
+[node name="Camera3D" type="Camera3D" parent="." unique_id=48694518]
+transform = Transform3D(0.70710677, -0.40824434, 0.577353, 0, 0.8165005, 0.5773447, -0.70710677, -0.40824434, 0.577353, 36.041183, 35.640682, 36.641182)
+projection = 1
+current = true
+size = 36.0
+near = 0.1
+far = 300.0
+
+[node name="Items" type="Node3D" parent="." unique_id=1908202047]
+
+[node name="Phone" parent="Items" unique_id=601206255 instance=ExtResource("20_3q422")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.4, 0.4, 12.35)
+
+[node name="Pamphlet" parent="Items" unique_id=1196089234 instance=ExtResource("20_wfvh0")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 10.03, 1.8, 0.6)
+
+[node name="Npcs" type="Node3D" parent="." unique_id=275119559]
+
+[node name="Runner" parent="Npcs" unique_id=1594039363 instance=ExtResource("21_sgqdh")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.2, 0.4, 9.8)
+waypoints = Array[Vector3]([Vector3(5.2, 0.4, 9.8), Vector3(3.4, 0.4, 11.8), Vector3(-4.4, 0.4, 13)])
+
+[node name="EventHud" parent="." unique_id=1576129701 instance=ExtResource("22_co0tt")]
+
+[node name="EventLoop" type="Node" parent="." unique_id=2071712134]
+script = ExtResource("23_u6ly7")
+hud_path = NodePath("../EventHud")
+runner_path = NodePath("../Npcs/Runner")
+phone_path = NodePath("../Items/Phone")
+items = Array[NodePath]([NodePath("../Items/Phone"), NodePath("../Items/Pamphlet")])

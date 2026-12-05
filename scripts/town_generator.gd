@@ -1,7 +1,11 @@
 @tool
 extends Node3D
-## Procedural night-time island town, built entirely from code.
-## Toggle `regenerate` in the inspector (or set it through MCP) to rebuild.
+## LEGACY builder. This script generated the first version of the night-time town
+## from code. The town is now baked into real assets (scenes/diorama/town.tscn,
+## buildings/, props/, island/ and materials/diorama/) and nothing attaches this
+## script any more: edit the scenes directly and move the instances in the editor.
+## To rebuild the town from code, attach this script to a fresh Node3D and toggle
+## `regenerate`; `bake` turns the result back into scene assets.
 
 @export var seed_value: int = 7
 @export var regenerate: bool = false:
@@ -17,6 +21,12 @@ extends Node3D
 			_ignore_saved = true
 			build()
 			_ignore_saved = false
+## One-shot: turn the generated nodes into real, separate scene assets (see bake_to_scenes).
+@export var bake: bool = false:
+	set(v):
+		bake = false
+		if v and is_inside_tree() and Engine.is_editor_hint():
+			bake_to_scenes()
 @export var cam_size: float = 36.0
 @export var cam_target: Vector3 = Vector3(1.4, 1.0, 2.0)
 
@@ -784,3 +794,172 @@ func build_camera() -> void:
 	cam.position = cam_target + cam.transform.basis.z * 60.0
 	cam.current = true
 	gen.add_child(cam)
+
+
+# ───────────────────────────── bake into real assets ─────────────────────────────
+const BAKE_DIR := "res://scenes/diorama"
+const BAKE_MAT_DIR := "res://materials/diorama"
+
+
+## Converts the generated nodes into normal, separate assets so they can be moved
+## and edited in the editor without a regenerate ever wiping the changes:
+## shared materials in materials/diorama/, one scene per building, one for the
+## island, lamp, planter and player, and a flat town scene made of instances.
+## Run it once (editor only). Afterwards detach this script from the root.
+func bake_to_scenes() -> void:
+	var g := get_node_or_null("Generated")
+	if g == null:
+		push_error("Nothing to bake: there is no Generated node.")
+		return
+	for d in [BAKE_DIR + "/buildings", BAKE_DIR + "/props", BAKE_DIR + "/island", BAKE_MAT_DIR]:
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(d))
+	var root: Node = self
+	_share_materials(g)
+	_rename_unnamed(g)
+
+	# every building block becomes buildings/<Name>.tscn, instanced under Buildings
+	var buildings := Node3D.new()
+	buildings.name = "Buildings"
+	root.add_child(buildings)
+	buildings.owner = root
+	for parent_name in BLOCK_PARENTS:
+		var holder := g.get_node_or_null(parent_name)
+		if holder == null:
+			continue
+		for c in holder.get_children():
+			if c is Node3D:
+				_bake_node(c, "%s/buildings/%s.tscn" % [BAKE_DIR, c.name], buildings, root)
+
+	# the island (floor, curb, pavers, beach, edge wall)
+	var island := g.get_node("Island")
+	_bake_node(island, BAKE_DIR + "/island/Island.tscn", root, root)
+
+	# props: one lamp, one planter, the player
+	var props := g.get_node("Props")
+	var lamp_scene: PackedScene
+	var planter_scene: PackedScene
+	var planter_i := 0
+	for c in props.get_children():
+		if c is not Node3D:
+			continue
+		var n := String(c.name)
+		var energy := 0.0
+		for l in c.find_children("*", "OmniLight3D", true, false):
+			energy = l.light_energy
+		var inst: Node3D
+		if n.begins_with("Lamp"):
+			if lamp_scene == null:
+				inst = _bake_node(c, BAKE_DIR + "/props/Lamp.tscn", props, root)
+				lamp_scene = load(BAKE_DIR + "/props/Lamp.tscn")
+			else:
+				inst = _bake_node(c, "", props, root, lamp_scene)
+			for l in inst.find_children("*", "OmniLight3D", true, false):
+				l.light_energy = energy
+		elif n.begins_with("Planter"):
+			if planter_scene == null:
+				inst = _bake_node(c, BAKE_DIR + "/props/Planter.tscn", props, root)
+				planter_scene = load(BAKE_DIR + "/props/Planter.tscn")
+			else:
+				inst = _bake_node(c, "", props, root, planter_scene)
+				inst.rotation_degrees.y = fmod(planter_i * 47.0, 360.0)
+			planter_i += 1
+		elif n == "Player":
+			_bake_node(c, BAKE_DIR + "/props/Player.tscn", props, root)
+
+	# flatten: Props and everything else leaves Generated, which is then deleted
+	for c in g.get_children():
+		if c.name == "Town" or c.name == "Tower" or c.name == "Island":
+			continue
+		g.remove_child(c)
+		root.add_child(c)
+		c.owner = root
+		if String(c.scene_file_path) == "":
+			_own_instances(c, root)
+		else:
+			_set_owner_deep(c, c)
+	remove_child(g)
+	g.queue_free()
+	print("Baked the town into ", BAKE_DIR, " (",
+		buildings.get_child_count(), " buildings). Detach the generator script from the root next.")
+
+
+## Plain nodes belong to the scene root; every instance owns its own children.
+func _own_instances(n: Node, root: Node) -> void:
+	for c in n.get_children():
+		c.owner = root
+		if String(c.scene_file_path) != "":
+			_set_owner_deep(c, c)
+		else:
+			_own_instances(c, root)
+
+
+func _set_owner_deep(n: Node, o: Node) -> void:
+	for c in n.get_children():
+		c.owner = o
+		_set_owner_deep(c, o)
+
+
+## Saves `node` as a scene (or reuses `packed`) and swaps it for an instance.
+func _bake_node(node: Node3D, path: String, new_parent: Node, root: Node, packed: PackedScene = null) -> Node3D:
+	if packed == null:
+		_set_owner_deep(node, node)
+		var ps := PackedScene.new()
+		if ps.pack(node) != OK:
+			push_error("Could not pack " + String(node.name))
+			return null
+		ResourceSaver.save(ps, path)
+		packed = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_REPLACE)
+	var inst := packed.instantiate() as Node3D
+	inst.name = node.name
+	inst.transform = node.transform
+	node.get_parent().remove_child(node)
+	node.queue_free()
+	new_parent.add_child(inst)
+	inst.owner = root
+	return inst
+
+
+## Readable names instead of @MeshInstance3D@1234.
+func _rename_unnamed(n: Node) -> void:
+	var counts := {}
+	for c in n.get_children():
+		if String(c.name).begins_with("@"):
+			var cls := c.get_class()
+			counts[cls] = int(counts.get(cls, 0)) + 1
+			c.name = "%s_%d" % [cls, counts[cls]]
+		_rename_unnamed(c)
+
+
+## Saves every distinct material once to materials/diorama/ and shares the file.
+func _share_materials(g: Node) -> void:
+	var done := {}
+	var used := {}
+	for mi in g.find_children("*", "MeshInstance3D", true, false):
+		mi.material_override = _shared_material(mi.material_override, done, used)
+		var mesh: Mesh = mi.mesh
+		if mesh is ArrayMesh:
+			for s in mesh.get_surface_count():
+				mesh.surface_set_material(s, _shared_material(mesh.surface_get_material(s), done, used))
+		elif mesh is PrimitiveMesh:
+			mesh.material = _shared_material(mesh.material, done, used)
+
+
+func _shared_material(m: Material, done: Dictionary, used: Dictionary) -> Material:
+	if m == null or m is not BaseMaterial3D:
+		return m
+	if done.has(m):
+		return done[m]
+	var bm := m as BaseMaterial3D
+	if bm.resource_path != "" and not bm.resource_path.contains("::"):
+		done[m] = m
+		return m
+	var base := "mat_water" if (m as StandardMaterial3D).albedo_texture != null \
+		else "mat_%s%s" % [bm.albedo_color.to_html(false), "_emit" if bm.emission_enabled else ""]
+	var count := int(used.get(base, 0))
+	used[base] = count + 1
+	var file := base if count == 0 else "%s_%d" % [base, count + 1]
+	var path := "%s/%s.tres" % [BAKE_MAT_DIR, file]
+	m.take_over_path(path)
+	ResourceSaver.save(m, path)
+	done[m] = m
+	return m
