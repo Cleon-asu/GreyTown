@@ -31,13 +31,15 @@
 [ext_resource type="PackedScene" path="res://world/interiors/house_no7.tscn" id="32_int_cafe"]
 [ext_resource type="PackedScene" path="res://world/interiors/computer_centre.tscn" id="33_int_laundromat"]
 [ext_resource type="PackedScene" path="res://world/interiors/hotel.tscn" id="34_int_hotel"]
+[ext_resource type="PackedScene" path="res://assets/characters/lady.glb" id="35_lady"]
+[ext_resource type="PackedScene" path="res://assets/characters/bomber.glb" id="36_bomber"]
 
 [sub_resource type="Environment" id="Env"]
 background_mode = 1
 background_color = Color(0.36, 0.6, 0.85, 1)
 ambient_light_source = 2
-ambient_light_color = Color(1, 1, 1, 1)
-ambient_light_energy = 0.35
+ambient_light_color = Color(0.42, 0.52, 0.82, 1)
+ambient_light_energy = 0.18
 
 [sub_resource type="NavigationMesh" id="NavMesh"]
 geometry_parsed_geometry_type = 1
@@ -127,8 +129,10 @@ environment = SubResource("Env")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
 rotation_degrees = Vector3(-50, 30, 0)
-light_energy = 0.55
+light_color = Color(0.85, 0.9, 1, 1)
+light_energy = 0.75
 shadow_enabled = true
+shadow_blur = 0.0
 directional_shadow_max_distance = 120.0
 
 [node name="Sea" type="MeshInstance3D" parent="."]
@@ -416,7 +420,7 @@ script = ExtResource("4_rig")
 target_path = NodePath("../Spy")
 
 [node name="Pitch" type="Node3D" parent="CameraRig"]
-rotation_degrees = Vector3(-35.264, 0, 0)
+rotation_degrees = Vector3(-27.8, 0, 0)
 
 [node name="Camera3D" type="Camera3D" parent="CameraRig/Pitch"]
 position = Vector3(0, 0, 60)
@@ -451,18 +455,21 @@ position = Vector3(-6, 0, 12.6)
 script = ExtResource("23_npc")
 coat_material = ExtResource("24_npc_red")
 walk_offset = Vector3(9, 0, 0)
+model = ExtResource("35_lady")
 
 [node name="Npc2" type="Node3D" parent="Crowd"]
 position = Vector3(8, 0, 13.4)
 script = ExtResource("23_npc")
 coat_material = ExtResource("25_npc_blue")
 walk_offset = Vector3(-5, 0, 0)
+model = ExtResource("36_bomber")
 
 [node name="Npc3" type="Node3D" parent="Crowd"]
 position = Vector3(2, 0, 1.5)
 script = ExtResource("23_npc")
 coat_material = ExtResource("26_npc_yellow")
 walk_offset = Vector3(4, 0, -3)
+model = ExtResource("35_lady")
 
 [node name="Npc4" type="Node3D" parent="Crowd"]
 position = Vector3(17.5, -0.2, 9)
@@ -470,12 +477,14 @@ script = ExtResource("23_npc")
 coat_material = ExtResource("27_npc_green")
 walk_offset = Vector3(0, 0, 0)
 films = true
+model = ExtResource("36_bomber")
 
 [node name="Npc5" type="Node3D" parent="Crowd"]
 position = Vector3(-13.5, 0, 1.3)
 script = ExtResource("23_npc")
 coat_material = ExtResource("25_npc_blue")
 walk_offset = Vector3(8, 0, 0)
+model = ExtResource("35_lady")
 
 [node name="Clues" type="Node3D" parent="."]
 

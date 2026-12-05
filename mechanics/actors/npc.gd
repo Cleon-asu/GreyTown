@@ -3,6 +3,9 @@ extends Node3D
 ## A grey-box townsperson. Calm: strolls. Phones: stops to stare at the alert.
 ## Panic: runs back and forth (or keeps filming). Click one for a one-line remark.
 ## Each coat belongs to a color group, so people regain color with the town.
+## With `model` set (a .glb from res://assets/characters), the person is that rigged
+## character instead of grey-box shapes: it walks and runs with real leg animation,
+## and its 3D eyes take light and shadow like the rest of it.
 
 enum Mode { CALM, PHONES, PANIC }
 
@@ -20,6 +23,11 @@ const PHONE := preload("res://art/materials/m_phone.tres")
 @export var calm_speed := 0.8
 @export var panic_speed := 4.5
 @export var barks: Array[String] = []
+## Rigged character to show. Empty: the grey-box person.
+@export var model: PackedScene
+## Height of the eye's flat top on the model (see CharacterModel.eye_top). Bare
+## heads sit it a little higher than the detective's, which tucks under the brim.
+@export_range(0.75, 0.9, 0.001) var eye_top := 0.87
 
 var mode := Mode.CALM
 var _start := Vector3.ZERO
@@ -32,6 +40,7 @@ var _phone: MeshInstance3D
 var _surge_to := Vector3.ZERO
 var _surge_left := 0.0
 var _returning := false
+var _model: CharacterModel
 
 
 func _ready() -> void:
@@ -88,13 +97,20 @@ func _process(delta: float) -> void:
 		position = _start + walk_offset * _k
 		var face := walk_offset * _dir
 		_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(face.x, face.z), 1.0 - exp(-10.0 * delta))
-		var rate := 14.0 if mode == Mode.PANIC else 6.0
-		_visual.position.y = absf(sin(_t * rate)) * (0.14 if mode == Mode.PANIC else 0.05)
-		_visual.rotation.x = 0.18 if mode == Mode.PANIC else 0.0
+		if _model:
+			_model.set_motion(speed)
+			_visual.rotation.x = 0.08 if mode == Mode.PANIC else 0.0
+		else:
+			var rate := 14.0 if mode == Mode.PANIC else 6.0
+			_visual.position.y = absf(sin(_t * rate)) * (0.14 if mode == Mode.PANIC else 0.05)
+			_visual.rotation.x = 0.18 if mode == Mode.PANIC else 0.0
 	else:
 		_visual.position.y = 0.0
 		_visual.rotation.x = 0.0
-		_visual.rotation.z = sin(_t * 1.5) * 0.04
+		if _model:
+			_model.set_motion(0.0)
+		else:
+			_visual.rotation.z = sin(_t * 1.5) * 0.04
 
 
 func _step_surge(delta: float) -> void:
@@ -120,11 +136,19 @@ func _step_surge(delta: float) -> void:
 func _build() -> void:
 	_visual = Node3D.new()
 	add_child(_visual)
-	for x in [-0.12, 0.12]:
-		_part(_capsule(0.11, 0.8, LEGS), Vector3(x, 0.4, 0))
-	_part(_capsule(0.29, 1.0, coat_material), Vector3(0, 1.05, 0))
-	_part(_sphere(0.21, SKIN), Vector3(0, 1.66, 0))
-	_part(_sphere(0.22, HAIR), Vector3(0, 1.74, -0.04)).scale = Vector3(1, 0.6, 1)
+	if model:
+		_model = CharacterModel.new()
+		_model.model = model
+		_model.eye_top = eye_top
+		var group = coat_material.get_shader_parameter("color_group") if coat_material is ShaderMaterial else 0
+		_model.color_group = group if group != null else 0
+		_visual.add_child(_model)
+	else:
+		for x in [-0.12, 0.12]:
+			_part(_capsule(0.11, 0.8, LEGS), Vector3(x, 0.4, 0))
+		_part(_capsule(0.29, 1.0, coat_material), Vector3(0, 1.05, 0))
+		_part(_sphere(0.21, SKIN), Vector3(0, 1.66, 0))
+		_part(_sphere(0.22, HAIR), Vector3(0, 1.74, -0.04)).scale = Vector3(1, 0.6, 1)
 	var phone_mesh := BoxMesh.new()
 	phone_mesh.size = Vector3(0.12, 0.22, 0.03)
 	phone_mesh.material = PHONE

@@ -1,19 +1,20 @@
 class_name Spy
 extends Node3D
-## The player. Walks along navigation paths, and the body bobs while walking.
+## The player. Walks along navigation paths. The detective model (CharacterModel)
+## plays idle / walk / run from the walking speed; its eyes blink and glance on their own.
 
 signal arrived
 
 const LAYER_GROUND := 1 << 0
 
-@export var speed := 4.5
+@export var speed := 3.4
 @export var turn_sharpness := 14.0
 
 var walking := false
-var _bob := 0.0
 
 @onready var agent: NavigationAgent3D = $NavigationAgent3D
 @onready var visual: Node3D = $Visual
+@onready var model: CharacterModel = $Visual/Model
 
 
 func get_navigation_map() -> RID:
@@ -54,10 +55,11 @@ func _physics_process(delta: float) -> void:
 		_drive_step(delta)
 		return
 	if not walking:
-		visual.position.y = lerpf(visual.position.y, 0.0, 1.0 - exp(-12.0 * delta))
+		model.set_motion(0.0)
 		return
 	if agent.is_navigation_finished() or _flat_distance(agent.target_position) < 0.12:
 		walking = false
+		model.set_motion(0.0)
 		arrived.emit()
 		return
 	var next := agent.get_next_path_position()
@@ -73,8 +75,7 @@ func _physics_process(delta: float) -> void:
 	if to.length_squared() > 0.0001:
 		var yaw := atan2(to.x, to.z)
 		visual.rotation.y = lerp_angle(visual.rotation.y, yaw, 1.0 - exp(-turn_sharpness * delta))
-	_bob += delta * speed * 2.6
-	visual.position.y = absf(sin(_bob)) * 0.12
+	model.set_motion(speed)
 
 
 ## One step along `drive`, kept on the walkable area. Slides along walls by
@@ -97,12 +98,11 @@ func _drive_step(delta: float) -> void:
 			moved = true
 			break
 	if not moved:
-		visual.position.y = lerpf(visual.position.y, 0.0, 1.0 - exp(-12.0 * delta))
+		model.set_motion(0.0)
 		return
 	_snap_to_ground()
 	visual.rotation.y = lerp_angle(visual.rotation.y, atan2(dir.x, dir.z), 1.0 - exp(-turn_sharpness * delta))
-	_bob += delta * speed * 2.6
-	visual.position.y = absf(sin(_bob)) * 0.12
+	model.set_motion(speed)
 
 
 func _flat_distance(p: Vector3) -> float:

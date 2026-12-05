@@ -12,6 +12,7 @@
 [ext_resource type="Script" uid="uid://dk0eq1b8fysp8" path="res://mechanics/multiplayer/match_director.gd" id="10_director"]
 [ext_resource type="Script" path="res://mechanics/camera/magnifier_view.gd" id="11_view"]
 [ext_resource type="Script" path="res://ui/phone/phone.gd" id="12_phone"]
+[ext_resource type="PackedScene" path="res://ui/common/paper_post_fx.tscn" id="8_paper_post"]
 
 [sub_resource type="ShaderMaterial" id="LensMaterial"]
 shader = ExtResource("3_lens")
@@ -35,7 +36,10 @@ script = ExtResource("10_director")
 [node name="MagnifierView" type="Camera3D" parent="."]
 script = ExtResource("11_view")
 
+[node name="PaperPostFX" parent="." instance=ExtResource("8_paper_post")]
+
 [node name="UI" type="CanvasLayer" parent="." unique_id=1071343548]
+layer = 10
 
 [node name="Lens" type="ColorRect" parent="UI" unique_id=522396498]
 visible = false
