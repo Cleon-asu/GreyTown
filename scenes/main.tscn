@@ -10,6 +10,7 @@
 [ext_resource type="Script" uid="uid://dkedua4aqe2wq" path="res://scenes/ui/vex_hud.gd" id="8_vexhud"]
 [ext_resource type="Script" uid="uid://qkrgq7wi26af" path="res://scenes/ui/lobby.gd" id="9_lobby"]
 [ext_resource type="Script" uid="uid://dk0eq1b8fysp8" path="res://scripts/multiplayer/match_director.gd" id="10_director"]
+[ext_resource type="Script" path="res://scenes/island/magnifier_view.gd" id="11_view"]
 
 [sub_resource type="ShaderMaterial" id="LensMaterial"]
 shader = ExtResource("3_lens")
@@ -29,6 +30,9 @@ script = ExtResource("1_main")
 
 [node name="MatchDirector" type="Node" parent="." unique_id=2099203894]
 script = ExtResource("10_director")
+
+[node name="MagnifierView" type="Camera3D" parent="."]
+script = ExtResource("11_view")
 
 [node name="UI" type="CanvasLayer" parent="." unique_id=1071343548]
 

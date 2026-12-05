@@ -3,7 +3,9 @@ class_name Room
 extends NavigationRegion3D
 ## A dollhouse room: floor, the two back walls (the camera looks from +X +Z, so
 ## the front stays open), back-wall windows, a doormat that is the way out, and
-## a dark backdrop. Furniture (Prop nodes) placed as children is cut out of the
+## a dark backdrop. The front walls, the door and the ceiling are one-sided and
+## face in: the dollhouse camera outside sees through them, the magnifier's
+## close-up (inside, at eye height) sees a closed room. Furniture (Prop nodes) placed as children is cut out of the
 ## walkable area, which is baked when the game runs.
 
 const LAYER_GROUND := 1 << 0
@@ -88,6 +90,13 @@ func _rebuild() -> void:
 		_box(Vector3(1.2, 1.4, 0.06), Vector3(w * t, h * 0.58, -d / 2.0 + 0.02), window_mat)
 		_box(Vector3(0.06, 1.4, 1.2), Vector3(-w / 2.0 + 0.02, h * 0.58, d * t), window_mat)
 
+	# Seen only from inside (see the class notes).
+	_inner(Vector2(d, h), Vector3(w / 2.0, h / 2.0, 0), Vector3(0, -90, 0), wall_material)
+	_inner(Vector2(w, h), Vector3(0, h / 2.0, d / 2.0), Vector3(0, 180, 0), wall_material)
+	_inner(Vector2(w, d), Vector3(0, h, 0), Vector3(90, 0, 0), wall_material)
+	_inner(Vector2(1.3, 2.3), Vector3(exit_offset, 1.15, d / 2.0 - 0.02), Vector3(0, 180, 0),
+		preload("res://materials/m_door.tres"))
+
 	# The way out: a doormat on the open front edge, clickable.
 	_box(Vector3(1.6, 0.03, 0.9), Vector3(exit_offset, 0.015, d / 2.0 - 0.55),
 		preload("res://materials/m_marker.tres"))
@@ -121,4 +130,17 @@ func _box(box_size: Vector3, pos: Vector3, mat: Material) -> void:
 	bm.material = mat
 	mi.mesh = bm
 	mi.position = pos
+	_gen.add_child(mi)
+
+
+## A one-sided panel facing along rot (degrees) applied to +Z; casts no shadow.
+func _inner(quad_size: Vector2, pos: Vector3, rot: Vector3, mat: Material) -> void:
+	var mi := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = quad_size
+	quad.material = mat
+	mi.mesh = quad
+	mi.position = pos
+	mi.rotation_degrees = rot
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_gen.add_child(mi)

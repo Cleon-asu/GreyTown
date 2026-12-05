@@ -43,6 +43,7 @@ var _mouse := Vector2(-10000, -10000)
 var _t := 0.0
 ## Multiplayer: the match is over, only the end screen is left.
 var _match_ended := false
+var _close_up_told := false
 
 @onready var island: Island = $Island
 @onready var interiors: Node3D = $Interiors
@@ -55,6 +56,8 @@ var _match_ended := false
 @onready var lobby: Lobby = $UI/Lobby
 @onready var vex_hud: VexHud = $UI/VexHud
 @onready var director: MatchDirector = $MatchDirector
+## The magnifier's first-person close-up.
+@onready var view: MagnifierView = $MagnifierView
 @onready var spy: Spy = island.spy
 @onready var rig: CameraRig = island.rig
 @onready var camera: Camera3D = island.rig.camera
@@ -76,6 +79,7 @@ func _ready() -> void:
 	story.rematch_pressed.connect(Net.rematch)
 	story.leave_pressed.connect(Net.leave)
 	lens.material.set_shader_parameter("radius", LENS_RADIUS)
+	view.setup(rig, spy, island.get_node_or_null("Sun") as DirectionalLight3D)
 	if Net.in_match:
 		director.setup()
 		_start_match()
@@ -147,8 +151,9 @@ func _set_state(s: State) -> void:
 
 
 func _click(pos: Vector2) -> void:
-	var from := camera.project_ray_origin(pos)
-	var query := PhysicsRayQueryParameters3D.create(from, from + camera.project_ray_normal(pos) * 500.0,
+	var cam := get_viewport().get_camera_3d()
+	var from := cam.project_ray_origin(pos)
+	var query := PhysicsRayQueryParameters3D.create(from, from + cam.project_ray_normal(pos) * 500.0,
 		LAYER_GROUND | LAYER_BUILDING | LAYER_INTERACT)
 	query.collide_with_areas = true
 	var hit := island.get_world_3d().direct_space_state.intersect_ray(query)
@@ -294,7 +299,30 @@ func _refresh_magnifier() -> void:
 	if Net.in_match:
 		director.spy_magnifier(on)
 	if on:
+		# Held over a spot (Space, right mouse): the close-up keeps it under the lens.
+		if _mag_space or _mag_mouse:
+			view.open(_ground_under_mouse(), _mouse)
+		else:
+			view.open()
+		if not _close_up_told:
+			_close_up_told = true
+			hud.say("Close-up: point at a screen edge (or A/D) to look around. The wheel zooms in.", 6.0)
 		_update_magnifier()
+	else:
+		# Put away by the player: swoop back out. A door or the board: cut.
+		view.close(not _can_act())
+
+
+## The ground or building point under the pointer, or Vector3.INF.
+func _ground_under_mouse() -> Vector3:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or _mouse.x < 0.0:
+		return Vector3.INF
+	var from := cam.project_ray_origin(_mouse)
+	var query := PhysicsRayQueryParameters3D.create(from, from + cam.project_ray_normal(_mouse) * 500.0,
+		LAYER_GROUND | LAYER_BUILDING)
+	var hit := island.get_world_3d().direct_space_state.intersect_ray(query)
+	return Vector3.INF if hit.is_empty() else hit["position"]
 
 
 func _update_magnifier() -> void:
@@ -306,12 +334,15 @@ func _update_magnifier() -> void:
 	var radius := LENS_RADIUS * size.y
 	if Net.in_match:
 		radius *= director.lens_scale()
+	var cam := get_viewport().get_camera_3d()
 	var found := []
 	for node in get_tree().get_nodes_in_group("hidden_spots"):
 		var spot := node as HiddenSpot
-		if spot == null or not spot.is_active() or camera.is_position_behind(spot.global_position):
+		if spot == null or not spot.is_active() or cam.is_position_behind(spot.global_position):
 			continue
-		var p := camera.unproject_position(spot.global_position)
+		if view.hides(spot.global_position):
+			continue
+		var p := cam.unproject_position(spot.global_position)
 		if p.distance_to(mouse) <= radius:
 			found.append([spot, p])
 	hud.update_spots(found)
