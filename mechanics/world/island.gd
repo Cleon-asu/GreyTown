@@ -93,14 +93,29 @@ func get_building(id: String) -> Building:
 
 func show_lead(building_id: String) -> void:
 	var b := get_building(building_id)
-	if b:
+	# The flower sits on a door only when the spy can really go in. A lead that is
+	# only a place to look at (the Town Hall notice) has no door indicator.
+	var enterable := b != null and b.enterable and b.interior_scene != null
+	if enterable:
 		lead_marker.show_for(b)
 	else:
 		lead_marker.hide_marker()
+	# Only a usable lead door looks open; every other door is grey.
+	_set_doors(b, enterable)
 
 
 func hide_lead() -> void:
 	lead_marker.hide_marker()
+	_set_doors(null)
+
+
+## lead: the one door that stays normal (null: all doors normal). If the lead
+## cannot be entered, every door is grey.
+func _set_doors(lead: Building, usable := true) -> void:
+	for n in buildings.get_children():
+		var b := n as Building
+		if b:
+			b.set_door_enabled(lead == null or (usable and b == lead))
 
 
 # --- street details ---------------------------------------------------------

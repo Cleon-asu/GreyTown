@@ -118,7 +118,8 @@ func close_inventory() -> void:
 
 
 func set_lead(text: String) -> void:
-	_lead_panel.visible = text != ""
+	# Phase 2 (solo) has no "Lead:" banner at the top.
+	_lead_panel.visible = text != "" and not (GameState.phase == 2 and not Net.in_match)
 	_lead_label.text = "Lead:  " + text
 
 

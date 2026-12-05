@@ -253,7 +253,7 @@ func _decide_button(text: String, icon_kind: String, bg: Color, fg: Color) -> Bu
 func _on_like(d: Dictionary, why: Label) -> void:
 	if _busy:
 		return
-	why.text = d.get("like_why", "")
+	why.text = d.get("like_why", "Investigate all of this again.")
 	why.visible = true
 	decided.emit("like")
 	var tw := create_tween()
