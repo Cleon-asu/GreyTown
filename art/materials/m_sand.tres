@@ -4,5 +4,5 @@
 
 [resource]
 shader = ExtResource("1_shader")
-shader_parameter/albedo = Color(0.933, 0.851, 0.682, 1)
+shader_parameter/albedo = Color(0.78, 0.6, 0.34, 1)
 shader_parameter/color_group = 2

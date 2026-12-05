@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://bw4eqpl085r5r" path="res://mechanics/main.gd" id="1_main"]
 [ext_resource type="PackedScene" path="res://world/island.tscn" id="2_island"]
 [ext_resource type="Shader" uid="uid://yh13hvpyjni1" path="res://art/shaders/magnifier_lens.gdshader" id="3_lens"]
+[ext_resource type="Shader" path="res://art/shaders/vignette.gdshader" id="4_vignette"]
 [ext_resource type="Script" uid="uid://3gy6gs8ts4nt" path="res://ui/hud/hud.gd" id="4_hud"]
 [ext_resource type="Script" uid="uid://blg6vg06o6ns8" path="res://ui/multiplayer/board.gd" id="5_board"]
 [ext_resource type="Script" uid="uid://c8auucx22jye0" path="res://ui/common/touch_stick.gd" id="6_ilr3x"]
@@ -23,6 +24,11 @@ shader_parameter/dim_color = Color(0.04, 0.1, 0.11, 0.6)
 shader_parameter/ring_color = Color(0.96, 0.95, 0.91, 1)
 shader_parameter/jam = 0.0
 
+[sub_resource type="ShaderMaterial" id="VignetteMaterial"]
+shader = ExtResource("4_vignette")
+shader_parameter/tint = Color(0.015, 0.03, 0.055, 1)
+shader_parameter/strength = 0.55
+
 [node name="Main" type="Node" unique_id=1292557861]
 script = ExtResource("1_main")
 
@@ -41,6 +47,15 @@ script = ExtResource("11_view")
 [node name="Lens" type="ColorRect" parent="UI" unique_id=522396498]
 visible = false
 material = SubResource("LensMaterial")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Vignette" type="ColorRect" parent="UI"]
+material = SubResource("VignetteMaterial")
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0

@@ -20,8 +20,11 @@ const LAYER_BUILDING := 1 << 1
 const LAYER_INTERACT := 1 << 3
 const MODEL_NODE := "Model"
 const FADE_SHADER := preload("res://art/shaders/greyable_fade.gdshader")
+const LIT_WINDOW := preload("res://art/materials/m_window_lit.tres")
+const PLINTH := preload("res://art/materials/m_wall_plinth.tres")
+const CORNICE := preload("res://art/materials/m_wall_cornice.tres")
 const FADE_PARAMS := ["albedo", "albedo_texture", "color_group", "restore", "roughness",
-	"emission_strength", "grey_tint"]
+	"emission_strength", "grey_tint", "uv_scale"]
 ## How far the roof lifts while the building opens.
 const ROOF_LIFT := 1.5
 
@@ -65,9 +68,19 @@ const ROOF_LIFT := 1.5
 	set(v):
 		windows = v
 		_queue_rebuild()
+## Share of the windows that glow (picked from the building position, so it is stable).
+@export_range(0.0, 1.0) var lit_windows := 0.15:
+	set(v):
+		lit_windows = v
+		_queue_rebuild()
+## Scalloped baroque parapet on the +Z wall (the chapel).
+@export var scalloped_front := false:
+	set(v):
+		scalloped_front = v
+		_queue_rebuild()
 
 @export_group("Materials")
-@export var wall_material: Material = preload("res://art/materials/m_wall_white.tres"):
+@export var wall_material: Material = preload("res://art/materials/m_wall_stucco.tres"):
 	set(v):
 		wall_material = v
 		_queue_rebuild()
@@ -75,7 +88,7 @@ const ROOF_LIFT := 1.5
 	set(v):
 		roof_material = v
 		_queue_rebuild()
-@export var window_material: Material = preload("res://art/materials/m_window.tres"):
+@export var window_material: Material = preload("res://art/materials/m_window_night.tres"):
 	set(v):
 		window_material = v
 		_queue_rebuild()
@@ -91,6 +104,7 @@ var door_area: Area3D
 
 var _gen: Node3D
 var _pending := false
+var _rng := RandomNumberGenerator.new()
 var _fade_materials := {}
 var _roof_base_y := 0.0
 
@@ -225,11 +239,16 @@ func _build_greybox() -> void:
 	_box(back_walls, Vector3(w, h, WALL), Vector3(0, h / 2, -d / 2 + WALL / 2), wall_material)
 	_box(front_walls, Vector3(WALL, h, d), Vector3(w / 2 - WALL / 2, h / 2, 0), wall_material)
 	_box(front_walls, Vector3(w, h, WALL), Vector3(0, h / 2, d / 2 - WALL / 2), wall_material)
+	_add_trim()
+	_rng.seed = hash(Vector2(position.x, position.z))
 	if windows:
 		_add_windows(DoorSide.PLUS_Z)
 		_add_windows(DoorSide.PLUS_X)
-	_box(front_walls, _face_size(door_side, Vector2(1.1, 2.0), 0.08),
-		_face_pos(door_side, door_offset, 1.0), door_material)
+	# Arched door; deep enough to stand proud of the plinth band.
+	_add_arched(DoorSide.PLUS_Z if door_side == DoorSide.PLUS_Z else DoorSide.PLUS_X,
+		door_offset, 1.0, 1.1, 2.0, 0.3, door_material)
+	if scalloped_front:
+		_add_scallops()
 	_add_roof()
 
 
@@ -246,8 +265,65 @@ func _add_windows(side: DoorSide) -> void:
 			var t := -along / 2.0 + spacing * (i + 1)
 			if f == 0 and side == door_side and absf(t - door_offset) < 1.0:
 				continue
-			_box(front_walls, _face_size(side, Vector2(0.55, 0.85), 0.06),
-				_face_pos(side, t, y), window_material)
+			var m: Material = LIT_WINDOW if _rng.randf() < lit_windows else window_material
+			_add_arched(side, t, y, 0.55, 0.85, 0.06, m)
+
+
+## A plinth band at the base and a cornice band under the roof, on all four sides.
+## The back sides go with BackWalls and the front sides with FrontWalls, so the
+## cutaway still fades the right ones.
+func _add_trim() -> void:
+	var w := size.x
+	var d := size.z
+	var h := size.y
+	var pl := 0.16 # how far the plinth stands out
+	var co := 0.24
+	_box(back_walls, Vector3(w + pl, 0.35, pl), Vector3(0, 0.175, -d / 2 - pl / 4), PLINTH)
+	_box(back_walls, Vector3(pl, 0.35, d + pl), Vector3(-w / 2 - pl / 4, 0.175, 0), PLINTH)
+	_box(front_walls, Vector3(pl, 0.35, d + pl), Vector3(w / 2 + pl / 4, 0.175, 0), PLINTH)
+	_box(front_walls, Vector3(w + pl, 0.35, pl), Vector3(0, 0.175, d / 2 + pl / 4), PLINTH)
+	_box(back_walls, Vector3(w + co, 0.22, co), Vector3(0, h - 0.11, -d / 2 - co / 4), CORNICE)
+	_box(back_walls, Vector3(co, 0.22, d + co), Vector3(-w / 2 - co / 4, h - 0.11, 0), CORNICE)
+	_box(front_walls, Vector3(co, 0.22, d + co), Vector3(w / 2 + co / 4, h - 0.11, 0), CORNICE)
+	_box(front_walls, Vector3(w + co, 0.22, co), Vector3(0, h - 0.11, d / 2 + co / 4), CORNICE)
+
+
+## An arched opening (rectangle plus half-round top) centred at height `y`.
+func _add_arched(side: DoorSide, t: float, y: float, w: float, h: float, depth: float, mat: Material) -> void:
+	var rect_h := h - w / 2.0
+	var rect_y := y - h / 2.0 + rect_h / 2.0
+	_box(front_walls, _face_size(side, Vector2(w, rect_h), depth), _face_pos(side, t, rect_y), mat)
+	var cap := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = w / 2.0
+	cm.bottom_radius = w / 2.0
+	cm.height = depth
+	cm.radial_segments = 12
+	cm.rings = 1
+	cm.material = mat
+	cap.mesh = cm
+	cap.position = _face_pos(side, t, y - h / 2.0 + rect_h)
+	cap.rotation_degrees = Vector3(90, 0, 0) if side == DoorSide.PLUS_Z else Vector3(0, 0, 90)
+	front_walls.add_child(cap)
+
+
+## Stacked half-round humps along the top of the +Z wall (baroque parapet).
+func _add_scallops() -> void:
+	var r0 := minf(size.x * 0.25, 1.1)
+	var humps := [[0.0, r0], [-r0 * 1.75, r0 * 0.7], [r0 * 1.75, r0 * 0.7]]
+	for hump in humps:
+		var cm := CylinderMesh.new()
+		cm.top_radius = hump[1]
+		cm.bottom_radius = hump[1]
+		cm.height = 0.5
+		cm.radial_segments = 14
+		cm.rings = 1
+		cm.material = wall_material
+		var mi := MeshInstance3D.new()
+		mi.mesh = cm
+		mi.position = Vector3(hump[0], size.y - 0.1, size.z / 2.0 - 0.2)
+		mi.rotation_degrees = Vector3(90, 0, 0)
+		front_walls.add_child(mi)
 
 
 func _face_size(side: DoorSide, v: Vector2, depth: float) -> Vector3:

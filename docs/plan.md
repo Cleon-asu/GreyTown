@@ -54,6 +54,7 @@ Status legend: `todo` · `in progress` · `done` · `blocked (why)`
 | 2026-12-05 | Mission placement as in section 4 (question 1). |
 | 2026-12-05 | The player is the storyboard spy: teal coat, coral scarf, dark hat (question 2). |
 | 2026-12-05 | The target art style is the render (third reference image): white walls, terracotta and blue roofs, a forested hill, a sandy beach (question 3). |
+| 2026-12-05 | **Night look.** The town is lit as a night scene (moonlight, fog, glow), with the same shapes and color mapping as before: cool blue-grey when grey, deeper colors when restored. Interiors stay bright. Details are in `art/README.md`. |
 | 2026-12-05 | Color mapping as in section 4. The models are painted in full color and the game greys them (question 4). |
 | 2026-12-05 | The magnifier also works outdoors (question 5). |
 | 2026-12-05 | NPCs: a looping crowd plus a few one-line remarks, no dialogue trees (question 6). |

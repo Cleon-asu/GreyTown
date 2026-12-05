@@ -63,6 +63,7 @@ var _magnifier_told := false
 @onready var interiors: Node3D = $Interiors
 @onready var lens: ColorRect = $UI/Lens
 @onready var stick: TouchStick = $UI/TouchStick
+@onready var vignette: ColorRect = $UI/Vignette
 @onready var hud: Hud = $UI/Hud
 @onready var board: Board = $UI/Board
 @onready var phone: Phone = $UI/Phone
@@ -597,6 +598,8 @@ func _enter(b: Building) -> void:
 		tw.tween_method(o.set_ghost, 1.0, 0.0, 0.5)
 	await tw.finished
 	await _fade_to(1.0, 0.25)
+	island.set_indoor(true)
+	vignette.visible = false
 	_interior = b.interior_scene.instantiate() as Interior
 	_interior.position = INTERIOR_ORIGIN
 	interiors.add_child(_interior)
@@ -627,6 +630,8 @@ func _exit_interior() -> void:
 	hud.set_inside("")
 	island.marker.hide()
 	await _fade_to(1.0, 0.25)
+	island.set_indoor(false)
+	vignette.visible = true
 	var b := _building
 	_interior.queue_free()
 	_interior = null
