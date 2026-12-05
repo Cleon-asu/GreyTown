@@ -6,11 +6,12 @@ extends Node3D
 ##
 ## The .glb holds one skeleton (root, hips, spine, head, thighs, shins) and three
 ## looping clips: "idle", "walk", "run". Arms and the upper body never animate.
-## Every imported material is swapped for a greyable one so the character greys
-## and regains color with the town. The eye plate from Blender is painted skin and
-## replaced by one 3D eye (see the Eyes group), which takes light and shadow.
+## Every imported material is swapped for a greyable toon material so the character
+## greys and regains color with the town. The eye plate from Blender is painted skin
+## and replaced by one 3D eye (see the Eyes group), which takes light and shadow.
 
 const GREYABLE := preload("res://art/shaders/greyable.gdshader")
+const CHARACTER_TOON := preload("res://art/shaders/character_toon.gdshader")
 const BLOB_SHADER := preload("res://art/shaders/blob_shadow.gdshader")
 
 ## Colors painted in Blender, by material name (sRGB).
@@ -31,10 +32,13 @@ const COLORS := {
 	"MW_loafer": Color(0.290, 0.200, 0.141),
 	"MW_bomber": Color(0.741, 0.702, 0.604),
 	"MW_bomber_rib": Color(0.549, 0.518, 0.439),
+	"MW_accent_blue": Color8(0, 117, 200),
 }
 ## Materials that follow `neutral_group` (skin, shirts, shoes, trousers).
 const NEUTRAL := ["MW_det_skin", "MW_black", "MW_shirt", "MW_det_hat", "MW_det_suit",
 		"MW_lady_tights", "MW_pants", "MW_loafer"]
+const NEUTRAL_HINTS := ["skin", "hair", "black", "white", "charcoal", "grey", "gray",
+		"shirt", "pants", "trouser", "shoe", "sneaker", "sock", "stocking", "tights"]
 const EYE_MATERIAL := "MW_det_eye"
 const EYE_WHITE := Color(0.97, 0.96, 0.93)
 const EYE_INK := Color(0.06, 0.06, 0.07)
@@ -49,6 +53,9 @@ const RUN_SPEED := 1.5
 ## ColorFX group for the outfit (0 neutral, 1 blue, 2 yellow, 3 green, 4 red, 5 always).
 @export var color_group := 0
 @export var neutral_group := 0
+## The new cast uses the shared blue-shadow character shader. The detective keeps
+## the established Grey Town material until its own art pass is requested.
+@export var use_character_toon := true
 
 @export_group("Shadow")
 ## Characters cast no real shadow; a soft round one is drawn on the ground under
@@ -240,14 +247,33 @@ func _swap_materials(root: Node) -> void:
 
 func _greyable(mat_name: String, src: Material) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	m.shader = GREYABLE
-	var color: Color = COLORS.get(mat_name, Color(0.8, 0.8, 0.8))
-	if not COLORS.has(mat_name) and src is BaseMaterial3D:
+	m.shader = CHARACTER_TOON if use_character_toon else GREYABLE
+	var color := Color(0.8, 0.8, 0.8)
+	if src is BaseMaterial3D:
 		color = (src as BaseMaterial3D).albedo_color
+	# Preserve the detective's established overrides. The delivered cast reads its
+	# base colours from glTF, with the shared accent pinned to the requested RGB.
+	if not use_character_toon and COLORS.has(mat_name):
+		color = COLORS[mat_name]
+	elif use_character_toon and mat_name == "MW_accent_blue":
+		color = Color8(0, 117, 200)
 	m.set_shader_parameter("albedo", color)
-	m.set_shader_parameter("color_group", neutral_group if mat_name in NEUTRAL else color_group)
+	# The delivered cast must keep the authored Blender colours. The old detective
+	# continues to use its existing Grey Town colour-group setup.
+	var group := 5 if use_character_toon else (neutral_group if _is_neutral(mat_name) else color_group)
+	m.set_shader_parameter("color_group", group)
 	_register(m)
 	return m
+
+
+func _is_neutral(mat_name: String) -> bool:
+	if mat_name in NEUTRAL:
+		return true
+	var lower := mat_name.to_lower()
+	for hint in NEUTRAL_HINTS:
+		if lower.contains(hint):
+			return true
+	return false
 
 
 ## The body never casts a real shadow (the blob stands in for it). It still
@@ -426,9 +452,9 @@ static func snap_yaw(yaw: float) -> float:
 
 func _flat(color: Color) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	m.shader = GREYABLE
+	m.shader = CHARACTER_TOON if use_character_toon else GREYABLE
 	m.set_shader_parameter("albedo", color)
-	m.set_shader_parameter("color_group", neutral_group)
+	m.set_shader_parameter("color_group", 5 if use_character_toon else neutral_group)
 	_register(m)
 	return m
 
