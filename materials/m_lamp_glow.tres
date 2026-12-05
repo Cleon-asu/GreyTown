@@ -1,0 +1,9 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+
+[ext_resource type="Shader" path="res://shaders/greyable.gdshader" id="1_shader"]
+
+[resource]
+shader = ExtResource("1_shader")
+shader_parameter/albedo = Color(1.000, 0.827, 0.420, 1)
+shader_parameter/color_group = 2
+shader_parameter/emission_strength = 0.8

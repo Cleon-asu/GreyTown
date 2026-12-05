@@ -1,0 +1,68 @@
+class_name Spy
+extends Node3D
+## The player. Walks along navigation paths, and the body bobs while walking.
+
+signal arrived
+
+const LAYER_GROUND := 1 << 0
+
+@export var speed := 4.5
+@export var turn_sharpness := 14.0
+
+var walking := false
+var _bob := 0.0
+
+@onready var agent: NavigationAgent3D = $NavigationAgent3D
+@onready var visual: Node3D = $Visual
+
+
+func get_navigation_map() -> RID:
+	return agent.get_navigation_map()
+
+
+func walk_to(target: Vector3) -> void:
+	agent.target_position = target
+	walking = true
+
+
+func stop() -> void:
+	walking = false
+	agent.target_position = global_position
+
+
+func _physics_process(delta: float) -> void:
+	if not walking:
+		visual.position.y = lerpf(visual.position.y, 0.0, 1.0 - exp(-12.0 * delta))
+		return
+	if agent.is_navigation_finished() or _flat_distance(agent.target_position) < 0.12:
+		walking = false
+		arrived.emit()
+		return
+	var next := agent.get_next_path_position()
+	var to := next - global_position
+	to.y = 0.0
+	var step := speed * delta
+	if to.length() <= step:
+		global_position.x = next.x
+		global_position.z = next.z
+	else:
+		global_position += to.normalized() * step
+	_snap_to_ground()
+	if to.length_squared() > 0.0001:
+		var yaw := atan2(to.x, to.z)
+		visual.rotation.y = lerp_angle(visual.rotation.y, yaw, 1.0 - exp(-turn_sharpness * delta))
+	_bob += delta * speed * 2.6
+	visual.position.y = absf(sin(_bob)) * 0.12
+
+
+func _flat_distance(p: Vector3) -> float:
+	return Vector2(p.x - global_position.x, p.z - global_position.z).length()
+
+
+## Keeps the feet on the ground (the navigation mesh floats a little above it).
+func _snap_to_ground() -> void:
+	var query := PhysicsRayQueryParameters3D.create(
+		global_position + Vector3.UP * 3.0, global_position + Vector3.DOWN * 3.0, LAYER_GROUND)
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if not hit.is_empty():
+		global_position.y = hit.position.y

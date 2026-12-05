@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/island/island.tscn" id="1_island"]
+
+[node name="Main" type="Node"]
+
+[node name="Island" parent="." instance=ExtResource("1_island")]
+
+[node name="UI" type="CanvasLayer" parent="."]

@@ -1,0 +1,88 @@
+[gd_scene load_steps=14 format=3]
+
+[ext_resource type="Script" path="res://scenes/actors/spy.gd" id="1_script"]
+[ext_resource type="Material" path="res://materials/m_spy_coat.tres" id="2_coat"]
+[ext_resource type="Material" path="res://materials/m_spy_legs.tres" id="3_legs"]
+[ext_resource type="Material" path="res://materials/m_spy_scarf.tres" id="4_scarf"]
+[ext_resource type="Material" path="res://materials/m_spy_skin.tres" id="5_skin"]
+[ext_resource type="Material" path="res://materials/m_spy_hat.tres" id="6_hat"]
+
+[sub_resource type="CapsuleMesh" id="Leg"]
+material = ExtResource("3_legs")
+radius = 0.11
+height = 0.8
+
+[sub_resource type="CapsuleMesh" id="Coat"]
+material = ExtResource("2_coat")
+radius = 0.3
+height = 1.0
+
+[sub_resource type="TorusMesh" id="Scarf"]
+material = ExtResource("4_scarf")
+inner_radius = 0.16
+outer_radius = 0.3
+
+[sub_resource type="BoxMesh" id="ScarfTail"]
+material = ExtResource("4_scarf")
+size = Vector3(0.12, 0.4, 0.05)
+
+[sub_resource type="SphereMesh" id="Head"]
+material = ExtResource("5_skin")
+radius = 0.22
+height = 0.44
+
+[sub_resource type="CylinderMesh" id="Brim"]
+material = ExtResource("6_hat")
+top_radius = 0.34
+bottom_radius = 0.34
+height = 0.04
+
+[sub_resource type="CylinderMesh" id="Crown"]
+material = ExtResource("6_hat")
+top_radius = 0.17
+bottom_radius = 0.2
+height = 0.24
+
+[node name="Spy" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="Visual" type="Node3D" parent="."]
+
+[node name="LegL" type="MeshInstance3D" parent="Visual"]
+position = Vector3(-0.12, 0.4, 0)
+mesh = SubResource("Leg")
+
+[node name="LegR" type="MeshInstance3D" parent="Visual"]
+position = Vector3(0.12, 0.4, 0)
+mesh = SubResource("Leg")
+
+[node name="Coat" type="MeshInstance3D" parent="Visual"]
+position = Vector3(0, 1.05, 0)
+mesh = SubResource("Coat")
+
+[node name="Scarf" type="MeshInstance3D" parent="Visual"]
+position = Vector3(0, 1.45, 0)
+mesh = SubResource("Scarf")
+
+[node name="ScarfTail" type="MeshInstance3D" parent="Visual"]
+position = Vector3(0.1, 1.27, 0.29)
+rotation_degrees = Vector3(-12, 0, 8)
+mesh = SubResource("ScarfTail")
+
+[node name="Head" type="MeshInstance3D" parent="Visual"]
+position = Vector3(0, 1.68, 0)
+mesh = SubResource("Head")
+
+[node name="HatBrim" type="MeshInstance3D" parent="Visual"]
+position = Vector3(0, 1.86, 0)
+mesh = SubResource("Brim")
+
+[node name="HatCrown" type="MeshInstance3D" parent="Visual"]
+position = Vector3(0, 1.99, 0)
+mesh = SubResource("Crown")
+
+[node name="NavigationAgent3D" type="NavigationAgent3D" parent="."]
+path_desired_distance = 0.5
+target_desired_distance = 0.45
+radius = 0.4
+height = 1.6
