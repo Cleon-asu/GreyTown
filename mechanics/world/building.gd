@@ -60,8 +60,9 @@ const ROOF_LIFT := 1.5
 	set(v):
 		roof_curve = v
 		_queue_rebuild()
-## How far the eaves flick up at the edge (world units), for a playful,
-## tent-like roof. 0 keeps the eaves flat.
+## How strongly the slopes flick up toward the eaves, for a playful, tent-like
+## roof (world units of curve). The eave edge itself stays at the top of the wall,
+## so the roof has no thickness there. 0 keeps the slopes plain.
 @export_range(0.0, 1.0, 0.05) var eave_lift := 0.35:
 	set(v):
 		eave_lift = v
@@ -506,16 +507,6 @@ func _roof_mesh(W: float, D: float, H: float, gable: bool, ridge_x: bool) -> Arr
 			_curved_slope(slopes, e, c, p2, p2, Vector3.BACK)
 			_curved_slope(slopes, b, a, p1, p1, Vector3.FORWARD)
 	_poly(slopes, [a, b, c, e], Vector3.DOWN)
-	# The lifted eave edges stand on a thin band, so no gap shows under them.
-	# Gable ends close their own gap (see _curved_gable).
-	if eave_lift > 0.0:
-		var up := Vector3(0, eave_lift, 0)
-		if not gable or along_x:
-			_poly(slopes, [e, c, c + up, e + up], Vector3.BACK)
-			_poly(slopes, [b, a, a + up, b + up], Vector3.FORWARD)
-		if not gable or not along_x:
-			_poly(slopes, [c, b, b + up, c + up], Vector3.RIGHT)
-			_poly(slopes, [a, e, e + up, a + up], Vector3.LEFT)
 
 	var mesh := slopes.commit()
 	mesh.surface_set_material(0, roof_material)
@@ -526,10 +517,12 @@ func _roof_mesh(W: float, D: float, H: float, gable: bool, ridge_x: bool) -> Arr
 
 
 ## Height of the roof at `s` (0 at the eave, 1 at the ridge) for a ridge `h`
-## above the eave: a gentle inward sag, plus a lift that makes the eave edge
-## flick up and fades out well before the ridge.
+## above the eave: a gentle inward sag, plus a curve that makes the slope flick up
+## toward the eave. Both ends stay put (0 at the eave, `h` at the ridge), so the
+## eave edge is thin, with no band under it.
 func _roof_height(s: float, h: float) -> float:
-	return h * (s - roof_curve * s * (1.0 - s)) + eave_lift * pow(1.0 - s, 4.0)
+	var t := 1.0 - s
+	return maxf(0.0, h * (s - roof_curve * s * t) + eave_lift * (pow(t, 4.0) - t))
 
 
 ## The point `s` of the way from eave point `eave` up to ridge point `top`.
