@@ -155,7 +155,7 @@ script = ExtResource("1_island")
 environment = SubResource("Env")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
-rotation_degrees = Vector3(-50, -25, 0)
+rotation_degrees = Vector3(-70.4, -35.4, 12.8)
 light_color = Color(0.62, 0.76, 1, 1)
 light_energy = 0.75
 shadow_enabled = true
