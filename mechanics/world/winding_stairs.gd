@@ -1,19 +1,22 @@
 @tool
 class_name WindingStairs
 extends Node3D
-## The island's wavy front edge and the stairs that wind down it to a sand cove,
-## all built from one curve: the child Path3D "Edge".
+## The island's wavy stone rim, all the way round, and the stairs that wind down
+## its east side to the beach, all built from one closed curve: the child Path3D
+## "Edge".
 ##
-## The Edge points run along the outer (sea-side) edge, from the island's
-## front-right corner toward the cove. Only the points' x and z are used; the
-## line through them is smoothed, so there is no need to drag handles.
+## The Edge points run round the outer (sea-side) edge of the rim with the island
+## on their left as seen from above: down the east side (back to front), along the
+## front (east to west), up the west side, and along the back. Only the points' x
+## and z are used; the loop through them is smoothed, so there is no need to drag
+## handles. Keep every point outside the island's paved square.
 ##
-## - Before `stair_start` the curve is the edge of the quay: stone floor at
-##   `top_y` out to the curve, and a wall down to the sea.
-## - From `stair_start` on, the stairs run along the curve, `stair_width` wide,
-##   stepping down to `bottom_y`. The quay floor now stops at the stairs' inner
-##   edge, so on the island side of the stairs is a wall whose top is the floor.
-## - The last point is the foot of the stairs, where the cove's sand starts.
+## - The stone floor fills the whole loop at `top_y` (the paving sits on top of it
+##   in the middle) and a wall runs down to the sea all round.
+## - Between `stair_start` and `stair_end` the stairs run along the loop,
+##   `stair_width` wide, down to `bottom_y`: short flights of steps with flat
+##   landings between them. There the floor stops at the stairs' inner edge, so on
+##   the island side of the stairs is a wall whose top is the floor.
 ##
 ## Collision is built too (ground layer), so the walkable area bakes onto it.
 ## Keep this node under the NavigationRegion3D.
@@ -24,22 +27,12 @@ const SAMPLES_PER_SEGMENT := 24
 ## Longest distance between two cross-sections of the mesh, in metres.
 const MAX_STEP := 0.25
 
-## Where the island's front edge is (z), and how far it reaches either side (x).
-## The quay floor fills from this line out to the curve.
-@export var island_front_z := 15.0:
-	set(v):
-		island_front_z = v
-		_queue_rebuild()
-@export var island_half_width := 15.0:
-	set(v):
-		island_half_width = v
-		_queue_rebuild()
-## Height of the quay floor (the island's stone rim is at -0.05).
+## Height of the rim's floor (just under the paving, whose top is at 0).
 @export var top_y := -0.05:
 	set(v):
 		top_y = v
 		_queue_rebuild()
-## Height of the last step, where the cove's sand is.
+## Height of the last step, where the beach's sand is.
 @export var bottom_y := -0.84:
 	set(v):
 		bottom_y = v
@@ -49,11 +42,17 @@ const MAX_STEP := 0.25
 	set(v):
 		wall_bottom_y = v
 		_queue_rebuild()
-## Where the stairs begin, as a position along the Edge points
+
+@export_group("Stairs")
+## Where the stairs begin and end, as positions along the Edge points
 ## (3.0 = at the fourth point, 3.5 = halfway to the fifth).
 @export var stair_start := 3.0:
 	set(v):
 		stair_start = v
+		_queue_rebuild()
+@export var stair_end := 9.0:
+	set(v):
+		stair_end = v
 		_queue_rebuild()
 ## Keep it at 1.6 or more: the walkable area keeps 0.5 m off the wall and the
 ## drop, so narrower stairs leave the spy no room to walk down them.
@@ -61,15 +60,22 @@ const MAX_STEP := 0.25
 	set(v):
 		stair_width = v
 		_queue_rebuild()
+## How many flights of steps. Flat landings lie between them, with a shorter one
+## at the top and at the bottom.
+@export_range(1, 8) var flights := 3:
+	set(v):
+		flights = v
+		_queue_rebuild()
 ## Height of one step; the drop is split into equal steps of about this height.
-@export_range(0.02, 0.3, 0.005) var step_rise := 0.06:
+## Keep it under 0.25, the most the spy can step up.
+@export_range(0.02, 0.24, 0.005) var step_rise := 0.1:
 	set(v):
 		step_rise = v
 		_queue_rebuild()
-## Radius of the round sand cove at the foot of the stairs (0 = none).
-@export_range(0.0, 10.0, 0.1) var cove_radius := 3.6:
+## Depth of one step in a flight. The landings get whatever length is left.
+@export_range(0.15, 1.5, 0.01) var step_depth := 0.4:
 	set(v):
-		cove_radius = v
+		step_depth = v
 		_queue_rebuild()
 
 @export_group("Materials")
@@ -85,16 +91,14 @@ const MAX_STEP := 0.25
 	set(v):
 		tread_material = v
 		_queue_rebuild()
-@export var sand_material: Material = preload("res://art/materials/m_sand.tres"):
-	set(v):
-		sand_material = v
-		_queue_rebuild()
 
 var _built: Node3D
 var _curve: Curve3D
 var _rebuild_queued := false
 
-# Dense samples of the smoothed curve: position (x, z), inward normal, arc length.
+# Dense samples of the smoothed loop: position (x, z), inward normal, arc length.
+# The first sample is repeated at the end, so the arc length runs 0 .. the loop's
+# full length.
 var _pos: PackedVector2Array
 var _nrm: PackedVector2Array
 var _len: PackedFloat32Array
@@ -130,7 +134,7 @@ func _rebuild() -> void:
 	if _built:
 		_built.free()
 		_built = null
-	if _curve == null or _curve.point_count < 2:
+	if _curve == null or _curve.point_count < 3:
 		return
 	_built = Node3D.new()
 	_built.name = "Built"
@@ -142,10 +146,13 @@ func _rebuild() -> void:
 	var treads := _new_surface()
 	var col := PackedVector3Array()
 
-	var s_top := _length_at(clampf(stair_start, 0.0, _curve.point_count - 1.0))
-	var s_end: float = _len[_len.size() - 1]
-	_build_quay(s_top, quay, walls, col)
-	if s_end - s_top > 0.1:
+	var n := float(_curve.point_count)
+	var s_top := _length_at(clampf(stair_start, 0.0, n))
+	var s_end := _length_at(clampf(stair_end, 0.0, n))
+	if s_end - s_top < 0.1:
+		s_end = s_top
+	_build_rim(s_top, s_end, quay, walls, col)
+	if s_end > s_top:
 		_build_stairs(s_top, s_end, treads, walls, col)
 
 	_add_mesh("Quay", quay, quay_material)
@@ -163,41 +170,38 @@ func _rebuild() -> void:
 	body.add_child(cs)
 	_built.add_child(body)
 
-	if cove_radius > 0.0 and s_end - s_top > 0.1:
-		_build_cove(s_end, body)
-
 
 # --- curve -------------------------------------------------------------------
 
-## Catmull-Rom through the Edge points (x and z only).
+## Closed Catmull-Rom through the Edge points (x and z only).
 func _sample_curve() -> void:
 	var pts: Array[Vector2] = []
 	for i in _curve.point_count:
 		var p := _curve.get_point_position(i)
 		pts.append(Vector2(p.x, p.z))
-	_pos = PackedVector2Array()
-	_len = PackedFloat32Array()
 	var n := pts.size()
-	for seg in n - 1:
-		var p0 := pts[maxi(seg - 1, 0)]
+	_pos = PackedVector2Array()
+	for seg in n:
+		var p0 := pts[(seg - 1 + n) % n]
 		var p1 := pts[seg]
-		var p2 := pts[seg + 1]
-		var p3 := pts[mini(seg + 2, n - 1)]
-		var last := 1 if seg == n - 2 else 0
-		for k in SAMPLES_PER_SEGMENT + last:
-			var t := float(k) / SAMPLES_PER_SEGMENT
-			_pos.append(_catmull(p0, p1, p2, p3, t))
+		var p2 := pts[(seg + 1) % n]
+		var p3 := pts[(seg + 2) % n]
+		for k in SAMPLES_PER_SEGMENT:
+			_pos.append(_catmull(p0, p1, p2, p3, float(k) / SAMPLES_PER_SEGMENT))
+	_pos.append(pts[0])
+	_len = PackedFloat32Array()
 	var total := 0.0
 	for i in _pos.size():
 		if i > 0:
 			total += _pos[i].distance_to(_pos[i - 1])
 		_len.append(total)
 	_nrm = PackedVector2Array()
+	var m := _pos.size() - 1   # distinct samples (the last repeats the first)
 	for i in _pos.size():
-		var a := _pos[maxi(i - 1, 0)]
-		var b := _pos[mini(i + 1, _pos.size() - 1)]
+		var a := _pos[(i - 1 + m) % m]
+		var b := _pos[(i + 1) % m]
 		var t := (b - a).normalized()
-		# Inward (toward the island): the curve runs right to left along the front.
+		# Inward (toward the island), which is on the loop's left.
 		_nrm.append(Vector2(-t.y, t.x))
 
 
@@ -235,35 +239,38 @@ func _stations(a: float, b: float) -> PackedFloat32Array:
 	return out
 
 
-# --- quay ----------------------------------------------------------------------
+# --- rim -----------------------------------------------------------------------
 
-## The stone floor between the island's straight front and the curve (or the
-## stairs' inner edge, once they start), and the wall around its outside.
-func _build_quay(s_top: float, quay: SurfaceTool, walls: SurfaceTool, col: PackedVector3Array) -> void:
+## The stone floor inside the loop (stopping at the stairs' inner edge along the
+## stairs) and the wall all round its outside.
+func _build_rim(s_top: float, s_end: float, quay: SurfaceTool, walls: SurfaceTool, col: PackedVector3Array) -> void:
 	var outline := PackedVector2Array()
-	for s in _stations(0.0, s_top):
-		outline.append(_at(s)[0])
-	var s_end: float = _len[_len.size() - 1]
-	if s_end - s_top > 0.1:
+	var total: float = _len[_len.size() - 1]
+	if s_end > s_top:
+		# The stairs' inner edge, then the rest of the loop round to the stairs' top.
 		for s in _stations(s_top, s_end):
 			var a: Array = _at(s)
 			outline.append(a[0] + a[1] * stair_width)
-	outline.append(Vector2(-island_half_width, island_front_z))
-	outline.append(Vector2(island_half_width, island_front_z))
+		var rest := _stations(s_end, s_top + total)
+		for k in range(1, rest.size() - 1):
+			outline.append(_at(fposmod(rest[k], total))[0])
+	else:
+		var all := _stations(0.0, total)
+		for k in all.size() - 1:
+			outline.append(_at(all[k])[0])
 	if Geometry2D.is_polygon_clockwise(outline):
 		outline.reverse()   # counter-clockwise in (x, z)
 	var tris := Geometry2D.triangulate_polygon(outline)
+	if tris.is_empty():
+		push_warning("WindingStairs: the rim outline crosses itself; move the Edge points apart.")
 	for t in range(0, tris.size(), 3):
 		var a := _v3(outline[tris[t]], top_y)
 		var b := _v3(outline[tris[t + 1]], top_y)
 		var c := _v3(outline[tris[t + 2]], top_y)
 		_tri(quay, a, b, c, Vector3.UP, col)
-	# Walls along every edge but the one against the island.
 	for i in outline.size():
 		var p := outline[i]
 		var q := outline[(i + 1) % outline.size()]
-		if is_equal_approx(p.y, island_front_z) and is_equal_approx(q.y, island_front_z):
-			continue
 		var d := q - p
 		if d.length() < 0.001:
 			continue
@@ -274,15 +281,14 @@ func _build_quay(s_top: float, quay: SurfaceTool, walls: SurfaceTool, col: Packe
 
 # --- stairs --------------------------------------------------------------------
 
+## Flights of `step_depth`-deep steps with flat landings between them, laid along
+## the loop from s_top to s_end.
 func _build_stairs(s_top: float, s_end: float, treads: SurfaceTool, walls: SurfaceTool, col: PackedVector3Array) -> void:
-	var drop := top_y - bottom_y
-	var count := maxi(1, int(round(drop / step_rise)))
-	var rise := drop / count
-	var run := (s_end - s_top) / count
-	for i in count:
-		var y := top_y - rise * (i + 1)
-		var a := s_top + run * i
-		var b := s_top + run * (i + 1)
+	for lv in _stair_levels(s_top, s_end):
+		var a: float = lv[0]
+		var b: float = lv[1]
+		var y: float = lv[2]
+		var low: float = lv[3]
 		var st := _stations(a, b)
 		for k in st.size() - 1:
 			var e0: Array = _at(st[k])
@@ -295,43 +301,59 @@ func _build_stairs(s_top: float, s_end: float, treads: SurfaceTool, walls: Surfa
 			# Sea side of the step, down into the water.
 			var out := -Vector3(e0[1].x, 0.0, e0[1].y)
 			_quad(walls, _v3(o0, y), _v3(o1, y), _v3(o1, wall_bottom_y), _v3(o0, wall_bottom_y), out, col)
-		# The riser down to the next step (or, after the last, down to the sea floor).
+		if low >= y:
+			continue
+		# The riser down to the next level (after the last, down to the sea floor).
 		var e: Array = _at(b)
 		var ob: Vector2 = e[0]
 		var ib: Vector2 = ob + e[1] * stair_width
-		var low := top_y - rise * (i + 2) if i < count - 1 else wall_bottom_y
 		var fwd: Vector2 = (_at(b + 0.05)[0] - _at(b - 0.05)[0]).normalized()
 		_quad(walls, _v3(ob, y), _v3(ib, y), _v3(ib, low), _v3(ob, low), Vector3(fwd.x, 0.0, fwd.y), col)
 
 
-# --- cove ----------------------------------------------------------------------
-
-## A round patch of sand at the foot of the stairs, its top level with the last step.
-func _build_cove(s_end: float, body: StaticBody3D) -> void:
-	var e: Array = _at(s_end)
-	var mid: Vector2 = e[0] + e[1] * (stair_width / 2.0)
-	var fwd: Vector2 = (_at(s_end)[0] - _at(s_end - 0.2)[0]).normalized()
-	var centre := mid + fwd * cove_radius * 0.8
-	var h := bottom_y - wall_bottom_y
-	var mesh := CylinderMesh.new()
-	mesh.top_radius = cove_radius
-	mesh.bottom_radius = cove_radius
-	mesh.height = h
-	mesh.radial_segments = 48
-	mesh.rings = 1
-	mesh.material = sand_material
-	var mi := MeshInstance3D.new()
-	mi.name = "Cove"
-	mi.mesh = mesh
-	mi.position = Vector3(centre.x, wall_bottom_y + h / 2.0, centre.y)
-	_built.add_child(mi)
-	var shape := CylinderShape3D.new()
-	shape.radius = cove_radius
-	shape.height = h
-	var cs := CollisionShape3D.new()
-	cs.shape = shape
-	cs.position = mi.position
-	body.add_child(cs)
+## The stairs as flat pieces, top to bottom: [from, to, height, height after].
+## A short landing at the top, then each flight's steps, each flight followed by a
+## landing (shorter at the bottom). Landings share whatever length the flights
+## leave; if the flights do not fit, the steps get shallower and there are none.
+func _stair_levels(s_top: float, s_end: float) -> Array:
+	var length := s_end - s_top
+	var drop := top_y - bottom_y
+	var f := maxi(1, flights)
+	var steps := maxi(f, int(round(drop / step_rise)))
+	var rise := drop / steps
+	var depth := step_depth
+	var flat := length - steps * depth
+	if flat < 0.0:
+		depth = length / steps
+		flat = 0.0
+	# Top and bottom landings weigh half an inner one: f landings' worth in all.
+	var landing := flat / f
+	var pieces := []   # [length, height]
+	var y := top_y
+	pieces.append([landing * 0.5, y])
+	for i in f:
+		var in_flight := steps / f + (1 if i < steps % f else 0)
+		for k in in_flight:
+			y -= rise
+			pieces.append([depth, y])
+		pieces.append([landing * (0.5 if i == f - 1 else 1.0), y])
+	# Lay them end to end; same-height neighbours (a flight's last step and the
+	# landing after it) become one piece, with no riser between them.
+	var out := []
+	var s := s_top
+	for p in pieces:
+		var len_p: float = p[0]
+		var h: float = p[1]
+		if len_p <= 0.0001:
+			continue
+		if not out.is_empty() and is_equal_approx(out[-1][2], h):
+			out[-1][1] = s + len_p
+		else:
+			out.append([s, s + len_p, h, wall_bottom_y])
+		s += len_p
+	for i in out.size() - 1:
+		out[i][3] = out[i + 1][2]
+	return out
 
 
 # --- mesh helpers ----------------------------------------------------------------
