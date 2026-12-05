@@ -1,3 +1,4 @@
+class_name ClickMarker
 extends MeshInstance3D
 ## The pulsing ring that shows where the spy is walking to.
 

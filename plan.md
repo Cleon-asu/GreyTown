@@ -1,6 +1,6 @@
 # Grey Town: game plan and status
 
-**Last updated:** 2026-12-05
+**Last updated:** 2026-12-05 (M2 to M8)
 **Engine:** Godot 4.7.2, GDScript, GL Compatibility renderer
 **Target:** web build on itch.io, played in a desktop browser
 **Source:** storyboard `cascais-spy-storyboard-A3.html` (Version A, v3), adapted here to one isometric 3D island
@@ -15,14 +15,14 @@ Status legend: `todo` · `in progress` · `done` · `blocked (why)`
 |---|---|---|
 | M0 | Project setup: Godot MCP, folders, main scene, web export preset | in progress (web export templates still missing) |
 | M1 | Island: grey-box 3D layout, iso camera, click to walk with pathfinding, camera follow | **done** |
-| M2 | Buildings: door click, zoom plus cutaway transition, dollhouse interior, exit | todo |
-| M3 | Magnifier: hold to reveal hidden spots, click to collect scraps, HUD counter | todo |
-| M4 | Evidence board: click two scraps to link, lock or bounce back with a reason | todo |
-| M5 | Tip card, color returns on the island, next lead marker | in progress (grey-to-color shader and ColorFX done) |
-| M6 | Phase 1 complete end to end, with the opening | todo |
-| M7 | Phases 2, 3 and 4: interiors, scraps and case data | todo |
-| M8 | News finale | todo |
-| M9 | Web export uploaded to itch.io and tested in a browser | todo |
+| M2 | Buildings: door click, zoom plus cutaway transition, dollhouse interior, exit | **done** |
+| M3 | Magnifier: hold to reveal hidden spots, click to collect scraps, HUD counter | **done** |
+| M4 | Evidence board: click two scraps to link, lock or bounce back with a reason | **done** |
+| M5 | Tip card, color returns on the island, next lead marker | **done** |
+| M6 | Phase 1 complete end to end, with the opening | **done** |
+| M7 | Phases 2, 3 and 4: interiors, scraps and case data | **done** |
+| M8 | News finale | **done** |
+| M9 | Web export uploaded to itch.io and tested in a browser | blocked (web export templates not installed) |
 | M10 | Polish and playtest: decoys, reasons, sound | todo |
 | ART | Swap the grey-box buildings for the real 3D models | blocked (models not delivered yet) |
 
@@ -45,6 +45,11 @@ Status legend: `todo` · `in progress` · `done` · `blocked (why)`
 | 2026-12-05 | The magnifier also works outdoors (question 5). |
 | 2026-12-05 | NPCs: a looping crowd plus a few one-line remarks, no dialogue trees (question 6). |
 | 2026-12-05 | Buildings with no mission are decorative, with a locked door and a one-line message (question 7). |
+| 2026-12-05 | The title shows the town in full color. The opening drains it to grey (siren, fake alert, panic), then "You are the spy". Skippable. |
+| 2026-12-05 | Entering a building also fades out the buildings standing between it and the camera (the bell tower hid the Town Hall). The Town Hall door moved 2 m left so it shows from the street. |
+| 2026-12-05 | The magnifier is held with Space or the right mouse button, or switched on and off with the HUD button. Clues show only inside the lens. Clicking a clue walks the spy to it and collects it. |
+| 2026-12-05 | Clicking anywhere on a building the spy may enter takes the spy to its door and inside. Clicking near its door does the same. |
+| 2026-12-05 | After a case: tip card, the spy steps out, the camera pulls back, the color fades in over the island, then the camera shows the next lead. |
 
 **Assumed until you say otherwise:**
 
@@ -112,10 +117,10 @@ The spy and UI markers are always in color.
 |---|---|---|
 | Left click on the ground or a building | Walk there (a building: walk to its side) | done |
 | Mouse wheel | Zoom in and out | done |
-| Left click on a door or spot | Walk there and use it | todo (M2, M3) |
-| Hold right mouse button or Space | Magnifier | todo (M3) |
-| B, or the HUD button | Open the board | todo (M4) |
-| Esc | Close a panel, or leave a building | todo (M2) |
+| Left click on a door, an open building, a clue, a person or the doormat | Walk there and use it (people answer with one line) | done |
+| Hold right mouse button or Space (or click the HUD magnifier) | Magnifier | done |
+| B, or the HUD button | Open the board | done |
+| Esc | Close a panel, or leave a building | done |
 | 1, 2, 3, 4 / 0 | Debug builds only: toggle blue, yellow, green, red / all colors | done |
 
 ---
@@ -124,14 +129,15 @@ The spy and UI markers are always in color.
 
 | Scene | Shows | Status |
 |---|---|---|
-| Main (`scenes/main.tscn`) | Island plus a UI layer | done (UI empty) |
-| Island (`scenes/island/island.tscn`) | Grey-box island, spy, camera, click marker | done |
-| Title | Logo over the grey island | todo |
-| Opening | Calm, siren, panic, then "you are the spy" (in-engine on the island, skippable) | todo |
-| Interiors (4) | Dollhouse room, hidden spots, exit door | todo |
-| Board (overlay) | Scrap cards, locked lines, progress, one-line message | todo |
-| Tip card (overlay) | The skill, one habit, the color that returns | todo |
-| Finale | Newspaper front page, the island in full color, four skill badges | todo |
+| Main (`scenes/main.tscn` + `main.gd`) | Island, interiors, UI layer; runs the whole flow | done |
+| Island (`scenes/island/island.tscn`) | Grey-box island, spy, camera, click marker, lead marker, siren, crowd of 5, outdoor clues | done |
+| Title (`ui/story.gd`) | "GREY TOWN" over the island in color | done |
+| Opening (`main.gd` + `ui/story.gd`) | Calm, siren and fake alert, panic, colors drain, then "You are the spy" with the controls. Skippable | done |
+| Interiors (`scenes/interiors/`) | Town Hall, café, laundromat back room, hotel office: dollhouse rooms with furniture and clues | done (grey box) |
+| HUD (`ui/hud.gd`) | Alert badge, lead, scrap counter, messages, board and magnifier buttons, place name and Leave | done |
+| Board (`ui/board.gd`) | Scrap cards, locked lines, wrong links bounce with their reason, Close the case | done |
+| Tip card (`ui/tip_card.gd`) | The skill, one habit, "<Color> returns" | done |
+| Finale (`main.gd` + `ui/story.gd`) | The Daily Tide front page, the town in full color, four skill badges, Play again | done |
 
 ---
 
@@ -143,18 +149,27 @@ The spy and UI markers are always in color.
 res://
   scenes/
     main.tscn                   root: Island + UI layer
-    island/island.tscn          sea, hill, ground, buildings, props, spy, camera rig
-    island/island.gd            bakes navigation, turns clicks into walk targets
+    main.gd                     game flow: title, opening, cases, finale, input, transitions
+    island/island.tscn          sea, hill, ground, buildings, props, spy, camera rig, crowd, siren, clues
+    island/island.gd            bakes navigation, siren, crowd mode, lead marker
     island/building.tscn/.gd    @tool grey-box building (see below)
     island/camera_rig.gd        iso camera follow and zoom
     island/click_marker.gd      pulsing ring at the walk target
     actors/spy.tscn/.gd         the player
-    interiors/                  (M2) townhall, cafe, laundromat, hotel, newspaper
-    ui/                         (M3+) hud, board, tip_card, title, opening, finale
+    actors/npc.gd               a townsperson: stroll, stare at phone, panic; one-line remarks
+    interiors/room.gd           @tool dollhouse room: floor, back walls, doormat exit, walkable area
+    interiors/interior.gd       root of an interior scene (camera zoom, welcome line)
+    interiors/*.tscn            townhall, cafe, laundromat, hotel
+    props/prop.gd               @tool grey-box object (box, cylinder, sphere)
+    props/hidden_spot.gd        where a scrap is found (scrap_id, phase)
+    props/lead_marker.gd        coral pin and door ring over the next lead
+    ui/                         ui_style, hud, board, tip_card, story
   scripts/autoload/color_fx.gd  grey to color
-  shaders/greyable.gdshader     every material uses it
+  scripts/autoload/game_state.gd  phase, scraps found, links found, case data
+  shaders/greyable.gdshader(inc)  every material uses it; greyable_fade for the cutaway
+  shaders/magnifier_lens.gdshader the lens overlay
   materials/                    one shared material per palette color (m_*.tres)
-  data/cases/                   (M4) phase1.json ... phase4.json
+  data/cases/                   phase1.json ... phase4.json
   models/                       (ART) the delivered .glb files
   audio/  fonts/
 ```
@@ -165,32 +180,40 @@ res://
 - **Island:** a `Node3D`. The walkable ground and beach are `StaticBody3D` on physics layer 1. The `NavigationRegion3D` bakes from layer-1 colliders when the game starts.
 - **Building (`building.gd`, `@tool`):** generates its walls, windows, door, hip, gable, flat or spire roof, a collision box (layer 2) and a `NavigationObstacle3D` that cuts its footprint out of the navigation mesh. It exposes `building_id`, `display_name`, `enterable`, `unlock_phase`, `door_side` and `door_offset`, and `get_door_point()`. Enterable buildings also get a `Door` `Area3D` on layer 4, ready for M2. The generated nodes are never saved into the scene.
 - **Spy (`spy.gd`):** a `Node3D` with a `NavigationAgent3D`. It moves along the path, snaps its feet to the ground, turns to face where it walks, and bobs. It emits `arrived`.
-- **Physics layers:** 1 ground (walkable), 2 buildings, 4 interactables (doors, hidden spots).
+- **Physics layers:** 1 ground (walkable), 2 buildings, 4 interactables (doors, the interior doormat, people). Hidden spots are not physics objects: while the magnifier is on, `main.gd` projects each active `HiddenSpot` to the screen and the HUD draws a clickable marker for the ones inside the lens.
 - **Grey to color (`greyable.gdshader` and `ColorFX`):** every material is a `ShaderMaterial` with `albedo` and `color_group` (0 neutral, 1 blue, 2 yellow, 3 green, 4 red, 5 always in color). `ColorFX` loads everything in `res://materials/` and sets each material's `restore` from 0 (grey, slightly dark and cool) to 1 (full color). Call `ColorFX.set_restored(ColorFX.Group.BLUE, true)` to fade a color in. Neutral surfaces follow the average of the four colors. In the editor `restore` defaults to 1, so you see real colors while editing.
-- **Cutaway (M2, planned):** tween the camera to the door and zoom in, fade the building's `Roof` and `FrontWalls` (a temporary per-building material override), then cross-fade to the interior scene. Leaving plays it backwards.
-- **Game state (M3, planned):** a `GameState` autoload for the current phase, scraps collected, links found and colors restored. No saving.
-- **Case data (M4, planned):** one JSON file per phase, close to the storyboard's format:
+- **Cutaway:** the camera tweens to the building and zooms in while the `Roof` lifts and the `Roof` and `FrontWalls` fade (`Building.set_cutaway`). `GeometryInstance3D.transparency` does nothing in the Compatibility renderer, so fading swaps in a see-through copy of each material (`greyable_fade.gdshader`) and restores the original at full opacity. Buildings in front of it fade out completely (`Building.set_ghost`). Then a quick fade to dark, the interior scene is placed far from the island (z = 400) and the camera keeps zooming in. Leaving plays it backwards.
+- **Interiors:** an `Interior` root, a `Room` (`NavigationRegion3D` that builds the floor, the two back walls, back-wall windows, the coral doormat exit and a backdrop, and bakes its walkable area at runtime), `Prop` furniture (children of the `Room`, cut out of the walkable area) and `HiddenSpot` clues. Each enterable `Building` points at its interior with `interior_scene`.
+- **Game state:** the `GameState` autoload holds the phase (0 opening, 1 to 4 cases, 5 finale), the scraps found and the links found, and loads the case files. No saving.
+- **Flow (`main.gd`):** states TITLE, CUTSCENE, PLAY, INSIDE, BOARD, TRANSITION. It turns clicks into walking plus an action on arrival (door, clue, doormat), runs the magnifier, opens the board, and plays the opening, the after-case sequence and the finale with tweens.
+- **Case data:** one JSON file per phase in `data/cases/`. Hidden spots in the scenes reference scrap ids.
 
 ```json
 {
-  "phase": 1, "color": "blue", "building": "townhall",
+  "phase": 1, "case": "Fake emergency alert", "question": "Who sent it?",
+  "building": "townhall",
+  "lead": "Who sent the alert? Search the promenade, then the Town Hall.",
   "scraps": [
-    { "id": "alert",    "title": "The alert",        "detail": "Sender 7702" },
-    { "id": "townhall", "title": "Town hall alerts", "detail": "Sender TOWNHALL" },
-    { "id": "official", "title": "Official channel", "detail": "No notice today" },
+    { "id": "alert",    "title": "The alert",        "detail": "Sent by number 7702" },
     { "id": "crowd",    "title": "Crowd footage",    "detail": "People running",
       "nope": "Real footage, but it says nothing about who sent the alert." }
   ],
-  "links": [
-    ["alert", "townhall", "7702 is not the town's real sender."],
-    ["alert", "official", "The official channel says nothing."]
-  ],
+  "links": [ ["alert", "townhall", "7702 is not the town's real sender."] ],
   "verdict": "Fake alert exposed",
   "skill": "Check the sender and the official channel",
-  "habit": "Compare sender and link with the real ones.",
-  "lead": { "building": "cafe", "text": "The alert quoted a photo." }
+  "habit": "Compare the sender and the link with the real ones."
 }
 ```
+
+### Where the clues are
+
+| Phase | Scrap ids (decoy in italics) | Where |
+|---|---|---|
+| 1 | alert, *crowd* | Island: a dropped phone on the promenade, the person filming on the beach |
+| 1 | townhall, official | Town Hall: the clerk's monitor, the notice board |
+| 2 | photo, sign, hand, *weather* | Café: the TV, a printout on a table, a phone on a table, the newspaper on the counter |
+| 3 | hashtag, posts, maria, joao, *baker* | Laundromat: a laptop, the printouts, two phones on the rack, a phone on a washer |
+| 4 | invoice, payment, seafront, fund, *speech* | Hotel office: the desk, the filing cabinet, the brass plaque, the safe, the TV |
 
 ---
 
@@ -216,7 +239,7 @@ res://
 - Magnifier, hidden spots, scrap pickup, HUD (M3)
 - Board: link, lock, bounce back (M4)
 - Phase 1 end to end, grey to color, the opening (M5, M6)
-- Web export test on itch.io, to catch problems early (M9)
+- Web export test on itch.io, to catch problems early (M9, blocked: install the web export templates)
 
 **Day 2**
 - Drop in the 3D models as they arrive
@@ -231,7 +254,7 @@ res://
 
 ## 10. Open questions
 
-Questions 1 to 7 are answered (section 2). Still open; each has a default I use until you say otherwise.
+Questions 1 to 7 are answered (section 2). Still open; each has a default I use until you say otherwise. Defaults 8 to 11 are what is built now.
 
 8. **Opening and finale.** In-engine on the island, or drawn stills like the storyboard? *Default: in-engine with overlay cards.*
 9. **Board.** Click two scraps, or drag a thread? Wrong links: free bounce, or a small cost? *Default: click two, free bounce.*
@@ -249,3 +272,5 @@ Questions 1 to 7 are answered (section 2). Still open; each has a default I use 
 - **2026-12-05:** Godot MCP verified (godot-ai 4.4.2, Godot 4.7.2). Plan created. Decided: title Grey Town, walkable island, dollhouse interiors, full scope.
 - **2026-12-05:** Questions 1 to 7 answered. Switched from layered PNGs to a 3D island with an orthographic iso camera and grey-box geometry until the models arrive.
 - **2026-12-05:** M1 done. Grey-box island of 11 buildings laid out like the sketch, the spy walks by click with pathfinding around buildings, the beach is reachable, the camera follows and zooms. Grey-to-color shader and `ColorFX` working; tested grey and full color in the running game.
+- **2026-12-05:** M2 to M8 done and played through in the running game: title, opening (and Skip), phase 1 outdoors and in the Town Hall, the magnifier (Space, right mouse, HUD button), clue pickup with walking, the board (wrong link bounces with its reason, right links lock), tip card, color return, leads for phases 2 to 4, all four interiors, the finale (front page, skills, Play again). No errors in the game log.
+- **2026-12-05:** Not done yet: **M9 web export** (templates missing). When adding the Web preset, add `data/cases/*.json` to "Filters to export non-resource files", or the cases will not load in the browser. Also not done: sound (M10), the repository commit (not made; the work is on `main`, so a branch comes first).

@@ -16,6 +16,20 @@
 [ext_resource type="Material" path="res://materials/m_lamp_glow.tres" id="18_glow"]
 [ext_resource type="Material" path="res://materials/m_roof_blue.tres" id="19_roof_blue"]
 [ext_resource type="Material" path="res://materials/m_marker.tres" id="20_marker"]
+[ext_resource type="Material" path="res://materials/m_siren.tres" id="21_siren"]
+[ext_resource type="Script" path="res://scenes/props/lead_marker.gd" id="22_lead"]
+[ext_resource type="Script" path="res://scenes/actors/npc.gd" id="23_npc"]
+[ext_resource type="Material" path="res://materials/m_npc_red.tres" id="24_npc_red"]
+[ext_resource type="Material" path="res://materials/m_npc_blue.tres" id="25_npc_blue"]
+[ext_resource type="Material" path="res://materials/m_npc_yellow.tres" id="26_npc_yellow"]
+[ext_resource type="Material" path="res://materials/m_npc_green.tres" id="27_npc_green"]
+[ext_resource type="Script" path="res://scenes/props/prop.gd" id="28_prop"]
+[ext_resource type="Script" path="res://scenes/props/hidden_spot.gd" id="29_spot"]
+[ext_resource type="Material" path="res://materials/m_phone.tres" id="30_phone"]
+[ext_resource type="PackedScene" path="res://scenes/interiors/townhall.tscn" id="31_int_townhall"]
+[ext_resource type="PackedScene" path="res://scenes/interiors/cafe.tscn" id="32_int_cafe"]
+[ext_resource type="PackedScene" path="res://scenes/interiors/laundromat.tscn" id="33_int_laundromat"]
+[ext_resource type="PackedScene" path="res://scenes/interiors/hotel.tscn" id="34_int_hotel"]
 
 [sub_resource type="Environment" id="Env"]
 background_mode = 1
@@ -89,6 +103,13 @@ radial_segments = 8
 [sub_resource type="BoxMesh" id="LanternMesh"]
 material = ExtResource("18_glow")
 size = Vector3(0.35, 0.45, 0.35)
+
+[sub_resource type="SphereMesh" id="SirenMesh"]
+material = ExtResource("21_siren")
+radius = 0.4
+height = 0.8
+radial_segments = 16
+rings = 8
 
 [sub_resource type="TorusMesh" id="MarkerMesh"]
 material = ExtResource("20_marker")
@@ -249,10 +270,12 @@ building_id = "townhall"
 display_name = "Town Hall"
 enterable = true
 unlock_phase = 1
+interior_scene = ExtResource("31_int_townhall")
 size = Vector3(9, 4.5, 5)
 roof = 1
 roof_height = 2.2
 roof_material = ExtResource("19_roof_blue")
+door_offset = -2.0
 
 [node name="B2_Cafe" parent="NavRegion/Buildings" instance=ExtResource("2_building")]
 position = Vector3(2, 0, 7)
@@ -260,6 +283,7 @@ building_id = "cafe"
 display_name = "Café"
 enterable = true
 unlock_phase = 2
+interior_scene = ExtResource("32_int_cafe")
 size = Vector3(7, 4.5, 6)
 roof_height = 2.4
 door_offset = 1.0
@@ -267,12 +291,14 @@ door_offset = 1.0
 [node name="B2_CafeAnnex" parent="NavRegion/Buildings" instance=ExtResource("2_building")]
 position = Vector3(-3.5, 0, 5)
 building_id = "cafe_annex"
+closed_line = "The café's storeroom. Locked."
 size = Vector3(4, 4, 6)
 roof = 2
 
 [node name="B3_HouseA" parent="NavRegion/Buildings" instance=ExtResource("2_building")]
 position = Vector3(-11.5, 0, -2)
 building_id = "house_a"
+closed_line = "Nobody answers. Everyone is out, staring at their phones."
 size = Vector3(3.6, 4.6, 5)
 roof = 2
 roof_height = 2.2
@@ -283,6 +309,7 @@ building_id = "laundromat"
 display_name = "Laundromat"
 enterable = true
 unlock_phase = 3
+interior_scene = ExtResource("33_int_laundromat")
 size = Vector3(3.6, 4.2, 5)
 roof = 2
 roof_height = 2.2
@@ -290,6 +317,7 @@ roof_height = 2.2
 [node name="B3_HouseB" parent="NavRegion/Buildings" instance=ExtResource("2_building")]
 position = Vector3(-3.5, 0, -2)
 building_id = "house_b"
+closed_line = "Nobody answers. A dog barks somewhere inside."
 size = Vector3(3.6, 3.8, 5)
 roof = 2
 
@@ -299,6 +327,7 @@ building_id = "hotel"
 display_name = "Old hotel"
 enterable = true
 unlock_phase = 4
+interior_scene = ExtResource("34_int_hotel")
 size = Vector3(6, 8, 6)
 roof_height = 2.8
 door_side = 0
@@ -306,6 +335,7 @@ door_side = 0
 [node name="B5_BellTower" parent="NavRegion/Buildings" instance=ExtResource("2_building")]
 position = Vector3(8, 0, -2.5)
 building_id = "bell_tower"
+closed_line = "The bell tower is locked. The siren up top won't stop."
 size = Vector3(2.6, 10, 2.6)
 roof = 4
 roof_height = 4.5
@@ -314,6 +344,7 @@ roof_material = ExtResource("19_roof_blue")
 [node name="B5_Chapel" parent="NavRegion/Buildings" instance=ExtResource("2_building")]
 position = Vector3(11.5, 0, -8)
 building_id = "chapel"
+closed_line = "The chapel is quiet. Nobody inside."
 size = Vector3(4, 5, 6)
 roof = 2
 roof_height = 2.2
@@ -331,6 +362,7 @@ size = Vector3(5, 3.6, 4.5)
 [node name="B7_Tower" parent="NavRegion/Buildings" instance=ExtResource("2_building")]
 position = Vector3(-6.5, 0, 8)
 building_id = "tower"
+closed_line = "An old water tower. Nothing to see here."
 size = Vector3(1.8, 7.5, 1.8)
 
 [node name="Props" type="Node3D" parent="."]
@@ -395,3 +427,75 @@ far = 200.0
 [node name="ClickMarker" type="MeshInstance3D" parent="."]
 mesh = SubResource("MarkerMesh")
 script = ExtResource("5_marker")
+
+[node name="LeadMarker" type="Node3D" parent="."]
+script = ExtResource("22_lead")
+
+[node name="Siren" type="Node3D" parent="."]
+position = Vector3(8, 15, -2.5)
+
+[node name="Bulb" type="MeshInstance3D" parent="Siren"]
+mesh = SubResource("SirenMesh")
+
+[node name="Light" type="OmniLight3D" parent="Siren"]
+light_color = Color(0.95, 0.38, 0.28, 1)
+light_energy = 0.5
+omni_range = 18.0
+
+[node name="Crowd" type="Node3D" parent="."]
+
+[node name="Npc1" type="Node3D" parent="Crowd"]
+position = Vector3(-6, 0, 12.6)
+script = ExtResource("23_npc")
+coat_material = ExtResource("24_npc_red")
+walk_offset = Vector3(9, 0, 0)
+barks = Array[String](["Did you get the alert? The sea wall broke!", "My cousin shared it, so it must be true.", "I sent it to all my groups. Just in case."])
+
+[node name="Npc2" type="Node3D" parent="Crowd"]
+position = Vector3(8, 0, 13.4)
+script = ExtResource("23_npc")
+coat_material = ExtResource("25_npc_blue")
+walk_offset = Vector3(-5, 0, 0)
+barks = Array[String](["Everyone is leaving the promenade!", "The Town Hall would never send a scary text like that... right?"])
+
+[node name="Npc3" type="Node3D" parent="Crowd"]
+position = Vector3(2, 0, 1.5)
+script = ExtResource("23_npc")
+coat_material = ExtResource("26_npc_yellow")
+walk_offset = Vector3(4, 0, -3)
+barks = Array[String](["Who is 7702 anyway?", "I heard the flood photo came from the café.", "So many brand-new accounts in the comments today."])
+
+[node name="Npc4" type="Node3D" parent="Crowd"]
+position = Vector3(17.5, -0.2, 9)
+script = ExtResource("23_npc")
+coat_material = ExtResource("27_npc_green")
+walk_offset = Vector3(0, 0, 0)
+films = true
+barks = Array[String](["I'm filming everything! This is going viral.", "Look at them all running!"])
+
+[node name="Npc5" type="Node3D" parent="Crowd"]
+position = Vector3(-13.5, 0, 1.3)
+script = ExtResource("23_npc")
+coat_material = ExtResource("25_npc_blue")
+walk_offset = Vector3(8, 0, 0)
+barks = Array[String](["The laundromat's back room is always full of phones. Weird, right?", "Somebody is paying for all this noise."])
+
+[node name="Clues" type="Node3D" parent="."]
+
+[node name="DroppedPhone" type="Node3D" parent="Clues"]
+position = Vector3(3.2, 0, 12.2)
+rotation_degrees = Vector3(0, 30, 0)
+script = ExtResource("28_prop")
+size = Vector3(0.18, 0.03, 0.32)
+material = ExtResource("30_phone")
+blocks_path = false
+
+[node name="Spot_alert" type="Marker3D" parent="Clues"]
+position = Vector3(3.2, 0.1, 12.2)
+script = ExtResource("29_spot")
+scrap_id = "alert"
+
+[node name="Spot_crowd" type="Marker3D" parent="Clues"]
+position = Vector3(17.6, 1.35, 9.3)
+script = ExtResource("29_spot")
+scrap_id = "crowd"

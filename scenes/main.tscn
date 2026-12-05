@@ -1,9 +1,81 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://scenes/island/island.tscn" id="1_island"]
+[ext_resource type="Script" path="res://scenes/main.gd" id="1_main"]
+[ext_resource type="PackedScene" path="res://scenes/island/island.tscn" id="2_island"]
+[ext_resource type="Shader" path="res://shaders/magnifier_lens.gdshader" id="3_lens"]
+[ext_resource type="Script" path="res://scenes/ui/hud.gd" id="4_hud"]
+[ext_resource type="Script" path="res://scenes/ui/board.gd" id="5_board"]
+[ext_resource type="Script" path="res://scenes/ui/tip_card.gd" id="6_tip"]
+[ext_resource type="Script" path="res://scenes/ui/story.gd" id="7_story"]
+
+[sub_resource type="ShaderMaterial" id="LensMaterial"]
+shader = ExtResource("3_lens")
+shader_parameter/radius = 0.17
 
 [node name="Main" type="Node"]
+script = ExtResource("1_main")
 
-[node name="Island" parent="." instance=ExtResource("1_island")]
+[node name="Island" parent="." instance=ExtResource("2_island")]
+
+[node name="Interiors" type="Node3D" parent="."]
 
 [node name="UI" type="CanvasLayer" parent="."]
+
+[node name="Lens" type="ColorRect" parent="UI"]
+visible = false
+material = SubResource("LensMaterial")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Hud" type="Control" parent="UI"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("4_hud")
+
+[node name="Board" type="Control" parent="UI"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("5_board")
+
+[node name="TipCard" type="Control" parent="UI"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("6_tip")
+
+[node name="Story" type="Control" parent="UI"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("7_story")
+
+[node name="Fade" type="ColorRect" parent="UI"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.078, 0.157, 0.169, 0)

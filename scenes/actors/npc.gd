@@ -1,0 +1,129 @@
+class_name Npc
+extends Node3D
+## A grey-box townsperson. Calm: strolls. Phones: stops to stare at the alert.
+## Panic: runs back and forth (or keeps filming). Click one for a one-line remark.
+## Each coat belongs to a color group, so people regain color with the town.
+
+enum Mode { CALM, PHONES, PANIC }
+
+const LAYER_INTERACT := 1 << 3
+const SKIN := preload("res://materials/m_npc_skin.tres")
+const LEGS := preload("res://materials/m_npc_legs.tres")
+const HAIR := preload("res://materials/m_npc_hair.tres")
+const PHONE := preload("res://materials/m_phone.tres")
+
+@export var coat_material: Material = preload("res://materials/m_npc_red.tres")
+## The far end of this person's walk, relative to where they stand.
+@export var walk_offset := Vector3(6, 0, 0)
+## Stands and films instead of running.
+@export var films := false
+@export var calm_speed := 0.8
+@export var panic_speed := 4.5
+@export var barks: Array[String] = []
+
+var mode := Mode.CALM
+var _start := Vector3.ZERO
+var _k := 0.0
+var _dir := 1.0
+var _t := 0.0
+var _bark := 0
+var _visual: Node3D
+var _phone: MeshInstance3D
+
+
+func _ready() -> void:
+	_start = position
+	_k = randf()
+	_t = randf() * TAU
+	_build()
+	set_mode(Mode.CALM)
+
+
+func set_mode(m: Mode) -> void:
+	mode = m
+	_phone.visible = m != Mode.CALM or films
+	if films or m == Mode.PHONES:
+		_phone.position = Vector3(0.12, 1.55, 0.32)
+	else:
+		_phone.position = Vector3(0.3, 1.0, 0.15)
+
+
+## The next remark, in order.
+func bark() -> String:
+	if barks.is_empty():
+		return ""
+	var line := barks[_bark % barks.size()]
+	_bark += 1
+	return line
+
+
+func _process(delta: float) -> void:
+	_t += delta
+	var moving := (mode == Mode.CALM or mode == Mode.PANIC) and not films
+	if moving and walk_offset.length() > 0.1:
+		var speed := panic_speed if mode == Mode.PANIC else calm_speed
+		_k += _dir * speed * delta / walk_offset.length()
+		if _k > 1.0 or _k < 0.0:
+			_k = clampf(_k, 0.0, 1.0)
+			_dir = -_dir
+		position = _start + walk_offset * _k
+		var face := walk_offset * _dir
+		_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(face.x, face.z), 1.0 - exp(-10.0 * delta))
+		var rate := 14.0 if mode == Mode.PANIC else 6.0
+		_visual.position.y = absf(sin(_t * rate)) * (0.14 if mode == Mode.PANIC else 0.05)
+		_visual.rotation.x = 0.18 if mode == Mode.PANIC else 0.0
+	else:
+		_visual.position.y = 0.0
+		_visual.rotation.x = 0.0
+		_visual.rotation.z = sin(_t * 1.5) * 0.04
+
+
+func _build() -> void:
+	_visual = Node3D.new()
+	add_child(_visual)
+	for x in [-0.12, 0.12]:
+		_part(_capsule(0.11, 0.8, LEGS), Vector3(x, 0.4, 0))
+	_part(_capsule(0.29, 1.0, coat_material), Vector3(0, 1.05, 0))
+	_part(_sphere(0.21, SKIN), Vector3(0, 1.66, 0))
+	_part(_sphere(0.22, HAIR), Vector3(0, 1.74, -0.04)).scale = Vector3(1, 0.6, 1)
+	var phone_mesh := BoxMesh.new()
+	phone_mesh.size = Vector3(0.12, 0.22, 0.03)
+	phone_mesh.material = PHONE
+	_phone = _part(phone_mesh, Vector3.ZERO)
+	var area := Area3D.new()
+	area.collision_layer = LAYER_INTERACT
+	area.collision_mask = 0
+	area.monitoring = false
+	area.set_meta("npc", self)
+	var shape := CollisionShape3D.new()
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.45
+	capsule.height = 2.0
+	shape.shape = capsule
+	shape.position.y = 1.0
+	area.add_child(shape)
+	add_child(area)
+
+
+func _part(mesh: Mesh, pos: Vector3) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.position = pos
+	_visual.add_child(mi)
+	return mi
+
+
+func _capsule(radius: float, height: float, mat: Material) -> CapsuleMesh:
+	var m := CapsuleMesh.new()
+	m.radius = radius
+	m.height = height
+	m.material = mat
+	return m
+
+
+func _sphere(radius: float, mat: Material) -> SphereMesh:
+	var m := SphereMesh.new()
+	m.radius = radius
+	m.height = radius * 2.0
+	m.material = mat
+	return m

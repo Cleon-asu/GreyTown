@@ -32,6 +32,13 @@ func set_restored(group: Group, on: bool, duration := 1.5) -> void:
 	create_tween().tween_method(_set_value.bind(group), float(_restore[group]), to, duration)
 
 
+## Every color group at once, instantly (a new game starts grey).
+func set_all(on: bool) -> void:
+	for g in _restore.keys():
+		_restore[g] = 1.0 if on else 0.0
+	_apply()
+
+
 func is_restored(group: Group) -> bool:
 	return _restore.get(group, 0.0) >= 1.0
 

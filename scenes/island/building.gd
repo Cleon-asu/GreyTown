@@ -19,12 +19,21 @@ const WALL := 0.2
 const LAYER_BUILDING := 1 << 1
 const LAYER_INTERACT := 1 << 3
 const MODEL_NODE := "Model"
+const FADE_SHADER := preload("res://shaders/greyable_fade.gdshader")
+const FADE_PARAMS := ["albedo", "albedo_texture", "color_group", "restore", "roughness",
+	"emission_strength", "grey_tint"]
+## How far the roof lifts while the building opens.
+const ROOF_LIFT := 1.5
 
 @export var building_id := ""
 @export var display_name := ""
 @export var enterable := false
 ## Phase that unlocks this building's door (0 = never needed).
 @export var unlock_phase := 0
+## The dollhouse room shown when the spy goes in.
+@export var interior_scene: PackedScene
+## Said when a decorative building's door is clicked.
+@export var closed_line := "Nobody answers. Nothing to see here."
 
 @export_group("Shape")
 @export var size := Vector3(6, 4, 6):
@@ -82,6 +91,8 @@ var door_area: Area3D
 
 var _gen: Node3D
 var _pending := false
+var _fade_materials := {}
+var _roof_base_y := 0.0
 
 
 func _ready() -> void:
@@ -126,8 +137,78 @@ func _rebuild() -> void:
 		roof_node = model.get_node_or_null("Roof")
 	else:
 		_build_greybox()
+	_roof_base_y = roof_node.position.y if roof_node else 0.0
 	_build_collision()
-	door_area = _build_door_area() if enterable else null
+	# Every building has a clickable door: decorative ones answer with closed_line.
+	door_area = _build_door_area()
+
+
+## The point the camera looks at while the building opens.
+func get_focus_point() -> Vector3:
+	return to_global(Vector3(0, size.y * 0.4, 0))
+
+
+## How far to zoom in so the building fills the screen.
+func get_focus_zoom() -> float:
+	return maxf(size.x, size.z) * 1.5 + 2.0
+
+
+## The cutaway: 1 is solid, 0 is roof and front walls gone. While fading, those
+## meshes use a see-through copy of their material; at 1 the originals return.
+func set_cutaway(amount: float) -> void:
+	var opaque := amount >= 0.999
+	for part in [roof_node, front_walls]:
+		if part == null:
+			continue
+		for mi in part.find_children("*", "MeshInstance3D", true, false):
+			_fade_mesh(mi, amount, opaque)
+	if roof_node:
+		roof_node.position.y = _roof_base_y + (1.0 - amount) * ROOF_LIFT
+
+
+## Fades the whole building, for when it stands between the camera and the
+## building being entered. At 0 it is hidden (shadow included).
+func set_ghost(amount: float) -> void:
+	var opaque := amount >= 0.999
+	for part in [back_walls, front_walls, roof_node]:
+		if part == null:
+			continue
+		part.visible = amount > 0.01
+		for mi in part.find_children("*", "MeshInstance3D", true, false):
+			_fade_mesh(mi, amount, opaque)
+
+
+## How far the footprint reaches across the screen, from the center.
+func get_screen_half_width() -> float:
+	return (size.x + size.z) / 2.0 * 0.7072
+
+
+func _fade_mesh(mi: MeshInstance3D, amount: float, opaque: bool) -> void:
+	if mi.mesh == null:
+		return
+	for i in mi.mesh.get_surface_count():
+		if opaque:
+			mi.set_surface_override_material(i, null)
+			continue
+		var fade := _fade_material(mi.mesh.surface_get_material(i))
+		fade.set_shader_parameter("fade", amount)
+		mi.set_surface_override_material(i, fade)
+
+
+func _fade_material(base: Material) -> ShaderMaterial:
+	var fade: ShaderMaterial = _fade_materials.get(base)
+	if fade == null:
+		fade = ShaderMaterial.new()
+		fade.shader = FADE_SHADER
+		_fade_materials[base] = fade
+	if base is ShaderMaterial:
+		for p in FADE_PARAMS:
+			var v = base.get_shader_parameter(p)
+			if v != null:
+				fade.set_shader_parameter(p, v)
+	elif base is StandardMaterial3D:
+		fade.set_shader_parameter("albedo", base.albedo_color)
+	return fade
 
 
 # --- grey box ---------------------------------------------------------------

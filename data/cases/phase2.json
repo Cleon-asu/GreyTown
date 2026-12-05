@@ -1,0 +1,21 @@
+{
+  "phase": 2,
+  "case": "AI-generated photo",
+  "question": "Does it look real?",
+  "building": "cafe",
+  "lead": "The alert quoted a photo of the flood. It was first posted at the café.",
+  "scraps": [
+    { "id": "photo",   "title": "Flood photo",       "detail": "Posted 21:04, shared 2,000 times" },
+    { "id": "sign",    "title": "Sign in the photo", "detail": "Reads \u201cGREY TOWM PROMNEADE\u201d" },
+    { "id": "hand",    "title": "Hand in the photo", "detail": "Six fingers" },
+    { "id": "weather", "title": "Weather report",    "detail": "Clear night, calm sea",
+      "nope": "Weather can't tell you whether a picture was made by AI. Look inside the photo." }
+  ],
+  "links": [
+    ["photo", "sign", "Garbled letters are a classic AI image glitch."],
+    ["photo", "hand", "Six fingers: AI image tools still get hands wrong."]
+  ],
+  "verdict": "Fake photo exposed",
+  "skill": "Spot AI image glitches",
+  "habit": "Zoom in on text, hands and shadows."
+}

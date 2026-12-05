@@ -30,6 +30,20 @@ func stop() -> void:
 	agent.target_position = global_position
 
 
+## Moves instantly (entering or leaving a building).
+func teleport(p: Vector3) -> void:
+	global_position = p
+	walking = false
+	agent.target_position = p
+	visual.position.y = 0.0
+	_snap_to_ground()
+
+
+## True when already standing (almost) on p.
+func is_at(p: Vector3, tolerance := 0.35) -> bool:
+	return _flat_distance(p) < tolerance
+
+
 func _physics_process(delta: float) -> void:
 	if not walking:
 		visual.position.y = lerpf(visual.position.y, 0.0, 1.0 - exp(-12.0 * delta))
