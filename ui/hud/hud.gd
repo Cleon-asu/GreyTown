@@ -233,7 +233,7 @@ func _build() -> void:
 	_hint.offset_top = -76
 	_hint.offset_bottom = -28
 	_hint_label = UIStyle.label(
-		"Click: walk / use     Hold Space or right mouse: magnifier     P: phone     Wheel: zoom",
+		"WASD: move     Click: use     Hold Space or right mouse: magnifier     P: phone     Wheel: zoom",
 		19, UIStyle.MIST)
 	_hint.add_child(_hint_label)
 	add_child(_hint)

@@ -190,6 +190,12 @@ func _look(delta: float) -> void:
 		turn.y += key_turn_speed * 0.6
 	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
 		turn.y -= key_turn_speed * 0.6
+	# the touch stick turns the head
+	for stick in get_tree().get_nodes_in_group("virtual_joystick"):
+		if "output" in stick:
+			var out: Vector2 = stick.output
+			turn.x -= out.x * key_turn_speed
+			turn.y -= out.y * key_turn_speed * 0.6
 	yaw = wrapf(yaw + deg_to_rad(turn.x) * delta, -PI, PI)
 	pitch = clampf(pitch + turn.y * delta, PITCH_MIN, PITCH_MAX)
 

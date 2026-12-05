@@ -25,8 +25,10 @@ const COLOR_GROUPS := [1, 2, 3, 4]
 ## The calm walk lasts this long, or until the spy has walked this far.
 const CALM_TIME := 16.0
 const CALM_WALK := 10.0
-const HINT_WALK := "Click: walk / talk     Wheel: zoom"
-const HINT_FULL := "Click: walk / use     Hold Space or right mouse: magnifier     P: phone     Wheel: zoom"
+const HINT_WALK := "WASD: move     Click: talk     Wheel: zoom"
+const HINT_FULL := "WASD: move     Click: use     Hold Space or right mouse: magnifier     P: phone     Wheel: zoom"
+const HINT_WALK_TOUCH := "Drag at the bottom left: move     Tap: talk"
+const HINT_FULL_TOUCH := "Drag at the bottom left: move     Tap: use     Magnifier button: search     Phone button"
 
 var state := State.TITLE
 var magnifier := false
@@ -60,6 +62,7 @@ var _magnifier_told := false
 @onready var island: Island = $Island
 @onready var interiors: Node3D = $Interiors
 @onready var lens: ColorRect = $UI/Lens
+@onready var stick: TouchStick = $UI/TouchStick
 @onready var hud: Hud = $UI/Hud
 @onready var board: Board = $UI/Board
 @onready var phone: Phone = $UI/Phone
@@ -118,6 +121,32 @@ func _process(delta: float) -> void:
 
 # --- input --------------------------------------------------------------
 
+## Direct movement: WASD / arrows / gamepad stick, or the touch stick. It is camera-relative
+## (up is up the screen), it takes over from a click walk, and it works on the island and
+## inside buildings. While the magnifier is out the spy stands still and WASD turns the head.
+func _physics_process(delta: float) -> void:
+	stick.set_enabled(_can_act() and not magnifier)
+	if not _can_act() or magnifier:
+		return
+	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	if stick.output.length_squared() > input.length_squared():
+		input = stick.output
+	if input == Vector2.ZERO:
+		return
+	if spy.walking or not _pending.is_empty():
+		_pending = {}
+		island.marker.hide()
+	var right := camera.global_basis.x
+	right.y = 0.0
+	var forward := -camera.global_basis.z
+	forward.y = 0.0
+	spy.drive(right.normalized() * input.x + forward.normalized() * -input.y, delta)
+
+
+func _controls_hint(desktop: String, touch: String) -> String:
+	return touch if TouchStick.touch_device() else desktop
+
+
 func _input(event: InputEvent) -> void:
 	# The magnifier is held with Space or the right mouse button. Releases are
 	# caught here so a panel opening on top cannot swallow them.
@@ -145,7 +174,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			_mag_mouse = true
 			_refresh_magnifier()
 		elif mb.button_index == MOUSE_BUTTON_LEFT:
-			_click(mb.position)
+			# a touch that starts the stick is also emulated as a click: ignore it
+			if not stick.owns_point(mb.position):
+				_click(mb.position)
 		return
 	var key := event as InputEventKey
 	if key and key.pressed and not key.echo:
@@ -198,15 +229,13 @@ func _click(pos: Vector2) -> void:
 		# The door itself, or anywhere on a building that is open to the spy.
 		if c is Area3D or _is_open(b):
 			_walk_then({"type": "door", "building": b}, b.get_door_point())
-		else:
-			_walk_to(point)
 		return
 	if state == State.PLAY:
 		var near := _door_near(point)
 		if near:
 			_walk_then({"type": "door", "building": near}, near.get_door_point())
 			return
-	_walk_to(point)
+	# bare ground: nothing happens (the spy moves with WASD or the touch stick)
 
 
 func _walk_to(point: Vector3) -> void:
@@ -650,7 +679,7 @@ func _begin_walk() -> void:
 	hud.set_lead("")
 	hud.refresh()
 	hud.set_magnifier_available(false)
-	hud.set_hint(HINT_WALK)
+	hud.set_hint(_controls_hint(HINT_WALK, HINT_WALK_TOUCH))
 	await _tween_camera(spy.global_position, PLAY_ZOOM, 1.6).finished
 	_resume_play()
 	hud.say(GameState.opening.get("walk_line", ""), 7.0)
@@ -685,7 +714,7 @@ func _trigger_alert() -> void:
 	hud.set_lead(GameState.lead_text())
 	hud.refresh()
 	hud.set_magnifier_available(true)
-	hud.set_hint(HINT_FULL)
+	hud.set_hint(_controls_hint(HINT_FULL, HINT_FULL_TOUCH))
 	_intro_pending = true
 	_resume_play()
 	hud.say(o.get("drop_line", ""), 7.0)
