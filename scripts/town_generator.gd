@@ -9,6 +9,14 @@ extends Node3D
 		regenerate = false
 		if v and is_inside_tree():
 			build()
+## Rebuild with the layout written in code (forget buildings moved by hand).
+@export var reset_layout: bool = false:
+	set(v):
+		reset_layout = false
+		if v and is_inside_tree():
+			_ignore_saved = true
+			build()
+			_ignore_saved = false
 @export var cam_size: float = 36.0
 @export var cam_target: Vector3 = Vector3(1.4, 1.0, 2.0)
 
@@ -27,6 +35,9 @@ var rng := RandomNumberGenerator.new()
 var gen: Node3D
 var mats := {}
 var dome_cache := {}
+var _ignore_saved := false
+## Parents of the building blocks. Their children are named and can be moved by hand.
+const BLOCK_PARENTS := ["Town", "Tower"]
 
 
 func _ready() -> void:
@@ -37,7 +48,10 @@ func _ready() -> void:
 # ───────────────────────────── build ─────────────────────────────
 func build() -> void:
 	var old := get_node_or_null("Generated")
+	var moved := {} # building name -> [position, rotation, scale] set by hand
 	if old:
+		if not _ignore_saved:
+			moved = _snapshot_blocks(old)
 		remove_child(old)
 		old.queue_free()
 	rng.seed = seed_value
@@ -50,14 +64,41 @@ func build() -> void:
 	build_island()
 	build_water()
 	build_town()
+	_restore_blocks(moved)
 	build_props()
-	build_trees()
 	build_environment()
 	build_camera()
 
 	var o: Node = owner if owner else self
 	gen.owner = o
 	_own(gen, o)
+
+
+## Remembers where every building block stands, so regenerate keeps hand-made moves.
+func _snapshot_blocks(root: Node) -> Dictionary:
+	var out := {}
+	for parent_name in BLOCK_PARENTS:
+		var parent := root.get_node_or_null(parent_name)
+		if parent == null:
+			continue
+		for c in parent.get_children():
+			if c is Node3D:
+				out[c.name] = [c.position, c.rotation_degrees, c.scale]
+	return out
+
+
+func _restore_blocks(moved: Dictionary) -> void:
+	if moved.is_empty():
+		return
+	for parent_name in BLOCK_PARENTS:
+		var parent := gen.get_node_or_null(parent_name)
+		if parent == null:
+			continue
+		for c in parent.get_children():
+			if c is Node3D and moved.has(c.name):
+				c.position = moved[c.name][0]
+				c.rotation_degrees = moved[c.name][1]
+				c.scale = moved[c.name][2]
 
 
 func _own(n: Node, o: Node) -> void:
@@ -119,9 +160,9 @@ func node3(parent: Node, pos: Vector3) -> Node3D:
 
 
 ## Static collider (physics layer 1 = "world"). Returns the body so more shapes can be added.
-func solid_body(parent: Node, pos := Vector3.ZERO, rot := Vector3.ZERO) -> StaticBody3D:
+func solid_body(parent: Node, pos := Vector3.ZERO, rot := Vector3.ZERO, node_name := "Collision") -> StaticBody3D:
 	var body := StaticBody3D.new()
-	body.name = "Solid"
+	body.name = node_name
 	body.collision_layer = 1
 	body.collision_mask = 0
 	body.position = pos
@@ -130,8 +171,8 @@ func solid_body(parent: Node, pos := Vector3.ZERO, rot := Vector3.ZERO) -> Stati
 	return body
 
 
-func add_solid(parent: Node, shape: Shape3D, pos := Vector3.ZERO, rot := Vector3.ZERO) -> StaticBody3D:
-	var body := solid_body(parent, pos, rot)
+func add_solid(parent: Node, shape: Shape3D, pos := Vector3.ZERO, rot := Vector3.ZERO, node_name := "Collision") -> StaticBody3D:
+	var body := solid_body(parent, pos, rot, node_name)
 	var cs := CollisionShape3D.new()
 	cs.shape = shape
 	body.add_child(cs)
@@ -428,68 +469,92 @@ func windows(parent: Node, hx: float, hz: float, wh: float, floors: int, lit: fl
 				window(parent, pos, ax, 0.55, minf(slot * 0.46, 1.25), rng.randf() < lit)
 
 
+## A building block: one named root at the base centre (move this node to move
+## the whole building) with Body, Roof, Windows and Collision children.
+func block(parent: Node, node_name: String, pos: Vector3) -> Node3D:
+	var n := node3(parent, pos)
+	n.name = node_name
+	n.add_to_group("building", true)
+	return n
+
+
+func part(parent: Node, node_name: String) -> Node3D:
+	var n := node3(parent, Vector3.ZERO)
+	n.name = node_name
+	return n
+
+
 func house(p: Vector3, hx: float, hz: float, wh: float, roof: String, o := {}) -> Node3D:
-	var n := node3(gen, p)
+	var n := block(gen, o.get("name", "House"), p)
 	var tint: float = o.get("tint", 0.0)
 	var wc := WALL.lightened(tint) if tint >= 0.0 else WALL.darkened(-tint)
 	var wm := mat(wc, 0.95)
-	add_mi(n, box(Vector3(hx * 2, wh, hz * 2)), wm, Vector3(0, wh * 0.5, 0))
-	add_mi(n, box(Vector3(hx * 2 + 0.16, 0.35, hz * 2 + 0.16)), mat(wc.darkened(0.15), 0.95), Vector3(0, 0.17, 0))
-	add_mi(n, box(Vector3(hx * 2 + 0.3, 0.18, hz * 2 + 0.3)), mat(wc.lightened(0.08), 0.9), Vector3(0, wh - 0.09, 0))
+	var body := part(n, "Body")
+	add_mi(body, box(Vector3(hx * 2, wh, hz * 2)), wm, Vector3(0, wh * 0.5, 0))
+	add_mi(body, box(Vector3(hx * 2 + 0.16, 0.35, hz * 2 + 0.16)), mat(wc.darkened(0.15), 0.95), Vector3(0, 0.17, 0))
+	add_mi(body, box(Vector3(hx * 2 + 0.3, 0.18, hz * 2 + 0.3)), mat(wc.lightened(0.08), 0.9), Vector3(0, wh - 0.09, 0))
+	var roof_n := part(n, "Roof")
 	match roof:
 		"hip":
-			hip_roof(n, hx, hz, wh, o.get("slope", 0.55), 0.35, mat(ROOF, 0.85))
+			hip_roof(roof_n, hx, hz, wh, o.get("slope", 0.55), 0.35, mat(ROOF, 0.85))
 		"gable_z":
-			gable_roof(n, hx, hz, wh, o.get("rise", hx * 0.9), 0.3, false, wm)
+			gable_roof(roof_n, hx, hz, wh, o.get("rise", hx * 0.9), 0.3, false, wm)
 		"gable_x":
-			gable_roof(n, hx, hz, wh, o.get("rise", hz * 0.9), 0.3, true, wm)
+			gable_roof(roof_n, hx, hz, wh, o.get("rise", hz * 0.9), 0.3, true, wm)
 		"flat":
-			add_mi(n, box(Vector3(hx * 2 + 0.3, 0.25, hz * 2 + 0.3)), mat(ROOF, 0.85), Vector3(0, wh + 0.1, 0))
-	windows(n, hx, hz, wh, o.get("floors", 2), o.get("lit", 0.12), o.get("yf", 0.28), o.get("door", -1))
+			add_mi(roof_n, box(Vector3(hx * 2 + 0.3, 0.25, hz * 2 + 0.3)), mat(ROOF, 0.85), Vector3(0, wh + 0.1, 0))
+	var win := part(n, "Windows")
+	windows(win, hx, hz, wh, o.get("floors", 2), o.get("lit", 0.12), o.get("yf", 0.28), o.get("door", -1))
 	add_solid(n, box_shape(Vector3(hx * 2 + 0.16, wh, hz * 2 + 0.16)), Vector3(0, wh * 0.5, 0))
 	n.position.y = GROUND
 	return n
 
 
 func bell_tower(p: Vector3) -> void:
-	var n := node3(gen, p + Vector3(0, GROUND, 0))
+	var n := block(gen, "BellTower", p + Vector3(0, GROUND, 0))
+	var body := part(n, "Body")
+	var win := part(n, "Windows")
+	var roof := part(n, "Roof")
 	var wm := mat(WALL.lightened(0.02), 0.95)
 	var sh := 8.2
-	add_mi(n, frustum_mesh(1.35, 1.35, 1.0, 1.0, sh, true), wm)
-	add_mi(n, box(Vector3(2.9, 0.4, 2.9)), mat(WALL.darkened(0.15), 0.95), Vector3(0, 0.2, 0))
+	add_mi(body, frustum_mesh(1.35, 1.35, 1.0, 1.0, sh, true), wm)
+	add_mi(body, box(Vector3(2.9, 0.4, 2.9)), mat(WALL.darkened(0.15), 0.95), Vector3(0, 0.2, 0))
 	for y in [2.7, 4.7, 6.5]:
 		var half := lerpf(1.35, 1.0, y / sh)
-		window(n, Vector3(0, y, half), "z", 0.5, 1.2, false)
-		window(n, Vector3(half, y, 0), "x", 0.5, 1.2, false)
-	window(n, Vector3(0, 0.35, 1.35), "z", 0.95, 2.1, false)
+		window(win, Vector3(0, y, half), "z", 0.5, 1.2, false)
+		window(win, Vector3(half, y, 0), "x", 0.5, 1.2, false)
+	window(win, Vector3(0, 0.35, 1.35), "z", 0.95, 2.1, false)
 	# belfry with open arches
-	add_mi(n, box(Vector3(2.2, 0.3, 2.2)), mat(WALL.lightened(0.1), 0.9), Vector3(0, sh + 0.1, 0))
-	add_mi(n, box(Vector3(1.9, 1.9, 1.9)), wm, Vector3(0, sh + 1.2, 0))
+	add_mi(body, box(Vector3(2.2, 0.3, 2.2)), mat(WALL.lightened(0.1), 0.9), Vector3(0, sh + 0.1, 0))
+	add_mi(body, box(Vector3(1.9, 1.9, 1.9)), wm, Vector3(0, sh + 1.2, 0))
 	for k in 3:
 		var u := -0.55 + 0.55 * k
-		window(n, Vector3(u, sh + 0.55, 0.95), "z", 0.38, 1.3, false)
-		window(n, Vector3(0.95, sh + 0.55, u), "x", 0.38, 1.3, false)
-	add_mi(n, box(Vector3(2.3, 0.22, 2.3)), mat(WALL.lightened(0.12), 0.9), Vector3(0, sh + 2.15, 0))
-	hip_roof(n, 1.0, 1.0, sh + 2.2, 3.1, 0.3, mat(ROOF.lightened(0.05), 0.8))
-	add_mi(n, cyl(0.02, 0.07, 0.6, 6), mat(DARK), Vector3(0, sh + 2.2 + 3.1 + 0.45, 0))
+		window(win, Vector3(u, sh + 0.55, 0.95), "z", 0.38, 1.3, false)
+		window(win, Vector3(0.95, sh + 0.55, u), "x", 0.38, 1.3, false)
+	add_mi(body, box(Vector3(2.3, 0.22, 2.3)), mat(WALL.lightened(0.12), 0.9), Vector3(0, sh + 2.15, 0))
+	hip_roof(roof, 1.0, 1.0, sh + 2.2, 3.1, 0.3, mat(ROOF.lightened(0.05), 0.8))
+	add_mi(roof, cyl(0.02, 0.07, 0.6, 6), mat(DARK), Vector3(0, sh + 2.2 + 3.1 + 0.45, 0))
 	add_solid(n, box_shape(Vector3(2.9, sh, 2.9)), Vector3(0, sh * 0.5, 0))
 
 
 func baroque_facade(p: Vector3) -> void:
-	var n := node3(gen, p + Vector3(0, GROUND, 0))
+	var n := block(gen, "BaroqueFacade", p + Vector3(0, GROUND, 0))
+	var body := part(n, "Body")
+	var win := part(n, "Windows")
+	var low_wall := part(n, "LowWall")
 	var wm := mat(WALL.lightened(0.05), 0.92)
-	add_mi(n, box(Vector3(4.2, 3.2, 1.0)), wm, Vector3(0, 1.6, 0))
-	add_mi(n, box(Vector3(4.4, 0.35, 1.2)), mat(WALL.darkened(0.12), 0.95), Vector3(0, 0.17, 0))
+	add_mi(body, box(Vector3(4.2, 3.2, 1.0)), wm, Vector3(0, 1.6, 0))
+	add_mi(body, box(Vector3(4.4, 0.35, 1.2)), mat(WALL.darkened(0.12), 0.95), Vector3(0, 0.17, 0))
 	var humps := [Vector3(0, 3.2, 1.05), Vector3(-1.45, 3.15, 0.65), Vector3(1.45, 3.15, 0.65), Vector3(-1.95, 3.1, 0.42), Vector3(1.95, 3.1, 0.42)]
 	for h in humps:
-		add_mi(n, cyl(h.z, h.z, 1.0, 14), wm, Vector3(h.x, h.y, 0), Vector3(90, 0, 0))
-	add_mi(n, cyl(0.9, 0.9, 0.08, 14), mat(WALL.lightened(0.14), 0.9), Vector3(0, 2.65, 0.5), Vector3(90, 0, 0))
-	window(n, Vector3(0, 1.2, 0.5), "z", 1.1, 2.0, false)
+		add_mi(body, cyl(h.z, h.z, 1.0, 14), wm, Vector3(h.x, h.y, 0), Vector3(90, 0, 0))
+	add_mi(body, cyl(0.9, 0.9, 0.08, 14), mat(WALL.lightened(0.14), 0.9), Vector3(0, 2.65, 0.5), Vector3(90, 0, 0))
+	window(win, Vector3(0, 1.2, 0.5), "z", 1.1, 2.0, false)
 	# low wall running from facade toward the quay
-	add_mi(n, box(Vector3(4.2, 1.1, 0.5)), wm, Vector3(0, 0.55, 1.4))
-	add_mi(n, box(Vector3(4.4, 0.12, 0.7)), mat(WALL.lightened(0.14), 0.9), Vector3(0, 1.16, 1.4))
+	add_mi(low_wall, box(Vector3(4.2, 1.1, 0.5)), wm, Vector3(0, 0.55, 1.4))
+	add_mi(low_wall, box(Vector3(4.4, 0.12, 0.7)), mat(WALL.lightened(0.14), 0.9), Vector3(0, 1.16, 1.4))
 	add_solid(n, box_shape(Vector3(4.4, 3.2, 1.2)), Vector3(0, 1.6, 0))
-	add_solid(n, box_shape(Vector3(4.4, 1.2, 0.7)), Vector3(0, 0.6, 1.4))
+	add_solid(n, box_shape(Vector3(4.4, 1.2, 0.7)), Vector3(0, 0.6, 1.4), Vector3.ZERO, "WallCollision")
 
 
 func build_town() -> void:
@@ -498,20 +563,20 @@ func build_town() -> void:
 	var prev := gen
 	gen = town
 	# tall central block (hip roof)
-	house(Vector3(-3.6, 0, -3.8), 2.5, 2.5, 8.2, "hip", {"floors": 1, "yf": 0.66, "lit": 0.4, "slope": 0.5, "tint": 0.01})
+	house(Vector3(-3.6, 0, -3.8), 2.5, 2.5, 8.2, "hip", {"name": "CentralBlock", "floors": 1, "yf": 0.66, "lit": 0.4, "slope": 0.5, "tint": 0.01})
 	# stepped row of gabled houses on the left
-	house(Vector3(-8.0, 0, 1.4), 1.6, 2.7, 4.4, "gable_z", {"rise": 1.7, "lit": 0.0, "tint": 0.0, "door": 0})
-	house(Vector3(-5.2, 0, 0.0), 1.6, 2.9, 5.6, "gable_z", {"rise": 1.8, "lit": 0.0, "tint": 0.03})
-	house(Vector3(-2.4, 0, -1.4), 1.6, 3.0, 6.0, "gable_z", {"rise": 1.8, "lit": 0.0, "tint": -0.02})
+	house(Vector3(-8.0, 0, 1.4), 1.6, 2.7, 4.4, "gable_z", {"name": "RowHouseWest", "rise": 1.7, "lit": 0.0, "tint": 0.0, "door": 0})
+	house(Vector3(-5.2, 0, 0.0), 1.6, 2.9, 5.6, "gable_z", {"name": "RowHouseMid", "rise": 1.8, "lit": 0.0, "tint": 0.03})
+	house(Vector3(-2.4, 0, -1.4), 1.6, 3.0, 6.0, "gable_z", {"name": "RowHouseEast", "rise": 1.8, "lit": 0.0, "tint": -0.02})
 	# church nave on the right, plus annex
-	house(Vector3(3.6, 0, -3.4), 3.8, 2.4, 4.0, "hip", {"floors": 1, "yf": 0.5, "slope": 0.5, "lit": 0.0})
-	house(Vector3(3.2, 0, 0.2), 2.2, 1.9, 2.8, "hip", {"floors": 1, "yf": 0.5, "slope": 0.5, "lit": 0.0, "tint": -0.03})
+	house(Vector3(3.6, 0, -3.4), 3.8, 2.4, 4.0, "hip", {"name": "ChurchNave", "floors": 1, "yf": 0.5, "slope": 0.5, "lit": 0.0})
+	house(Vector3(3.2, 0, 0.2), 2.2, 1.9, 2.8, "hip", {"name": "ChurchAnnex", "floors": 1, "yf": 0.5, "slope": 0.5, "lit": 0.0, "tint": -0.03})
 	# small house far left
-	house(Vector3(-6.2, 0, 7.6), 2.2, 2.2, 3.4, "hip", {"floors": 1, "yf": 0.4, "slope": 0.55, "lit": 0.5})
+	house(Vector3(-6.2, 0, 7.6), 2.2, 2.2, 3.4, "hip", {"name": "SmallHouse", "floors": 1, "yf": 0.4, "slope": 0.55, "lit": 0.5})
 	# front hip-roofed house, narrow tower-annex and the block behind it
-	house(Vector3(4.2, 0, 6.2), 2.7, 2.7, 4.8, "hip", {"floors": 2, "slope": 0.55, "lit": 0.12, "door": 1})
-	house(Vector3(-0.4, 0, 5.2), 1.1, 1.1, 6.4, "hip", {"floors": 1, "yf": 0.62, "slope": 1.0, "lit": 0.0, "tint": 0.02})
-	house(Vector3(0.6, 0, 3.0), 1.5, 3.0, 4.0, "gable_x", {"floors": 1, "yf": 0.55, "lit": 0.0, "tint": -0.04})
+	house(Vector3(4.2, 0, 6.2), 2.7, 2.7, 4.8, "hip", {"name": "FrontHouse", "floors": 2, "slope": 0.55, "lit": 0.12, "door": 1})
+	house(Vector3(-0.4, 0, 5.2), 1.1, 1.1, 6.4, "hip", {"name": "AnnexTower", "floors": 1, "yf": 0.62, "slope": 1.0, "lit": 0.0, "tint": 0.02})
+	house(Vector3(0.6, 0, 3.0), 1.5, 3.0, 4.0, "gable_x", {"name": "MiddleHouse", "floors": 1, "yf": 0.55, "lit": 0.0, "tint": -0.04})
 	gen = prev
 	var t := Node3D.new()
 	t.name = "Tower"
@@ -524,7 +589,7 @@ func build_town() -> void:
 
 
 # ───────────────────────────── props ─────────────────────────────
-func lamp(p: Vector3, energy := 2.4) -> void:
+func lamp(p: Vector3, energy := 2.4) -> Node3D:
 	var n := node3(gen, p + Vector3(0, GROUND, 0))
 	var dm := mat(DARK.lightened(0.05), 0.6, false, 1.0, 0.3)
 	add_mi(n, cyl(0.26, 0.34, 0.55, 8), dm, Vector3(0, 0.27, 0))
@@ -540,9 +605,10 @@ func lamp(p: Vector3, energy := 2.4) -> void:
 	l.shadow_enabled = true
 	l.position = Vector3(0, 3.7, 0)
 	n.add_child(l)
+	return n
 
 
-func planter(p: Vector3, n_blooms := 7) -> void:
+func planter(p: Vector3, n_blooms := 7) -> Node3D:
 	var n := node3(gen, p + Vector3(0, GROUND, 0))
 	add_mi(n, cyl(0.62, 0.5, 0.55, 10), mat(STONE.lightened(0.08), 0.9), Vector3(0, 0.27, 0))
 	add_mi(n, dome_mesh(8, 4), mat(Color("1e2d3a"), 0.95), Vector3(0, 0.5, 0), Vector3.ZERO, Vector3(0.6, 0.45, 0.6))
@@ -557,6 +623,7 @@ func planter(p: Vector3, n_blooms := 7) -> void:
 		var a := rng.randf() * TAU
 		var d := rng.randf_range(0.0, 0.42)
 		add_mi(n, sm, bm, Vector3(cos(a) * d, rng.randf_range(0.7, 1.0), sin(a) * d))
+	return n
 
 
 func character(p: Vector3) -> void:
@@ -598,8 +665,10 @@ func character(p: Vector3) -> void:
 	add_mi(v, box(Vector3(0.26, 0.38, 0.14)), mat(Color("3a4a5c"), 0.9), Vector3(0, 0.7, -0.19)).name = "Backpack"
 
 
-func ivy(parent_pos: Vector3, count := 16) -> void:
-	var n := node3(gen, parent_pos)
+## Ivy patch on a building's wall; `local_pos` is relative to the building block.
+func ivy(parent: Node, local_pos: Vector3, count := 16) -> void:
+	var n := node3(parent, local_pos)
+	n.name = "Ivy"
 	var dm := dome_mesh(6, 3)
 	for i in count:
 		var s := rng.randf_range(0.14, 0.28)
@@ -613,57 +682,19 @@ func build_props() -> void:
 	props.name = "Props"
 	var prev := gen
 	gen = props
-	lamp(Vector3(7.9, 0, 9.3), 3.0)
-	lamp(Vector3(11.0, 0, 0.4), 2.2)
-	planter(Vector3(2.0, 0, 9.4))
-	planter(Vector3(8.8, 0, 8.0), 8)
-	planter(Vector3(10.6, 0, 3.2), 8)
-	planter(Vector3(-1.9, 0, 8.3), 6)
-	planter(Vector3(-8.6, 0, 8.4), 7)
-	planter(Vector3(-5.6, 0, 10.2), 6)
-	planter(Vector3(-9.3, 0, 4.2), 7)
-	planter(Vector3(-0.6, 0, 7.2), 6)
+	lamp(Vector3(7.9, 0, 9.3), 3.0).name = "Lamp1"
+	lamp(Vector3(11.0, 0, 0.4), 2.2).name = "Lamp2"
+	planter(Vector3(2.0, 0, 9.4)).name = "Planter1"
+	planter(Vector3(8.8, 0, 8.0), 8).name = "Planter2"
+	planter(Vector3(10.6, 0, 3.2), 8).name = "Planter3"
+	planter(Vector3(-1.9, 0, 8.3), 6).name = "Planter4"
+	planter(Vector3(-8.6, 0, 8.4), 7).name = "Planter5"
+	planter(Vector3(-5.6, 0, 10.2), 6).name = "Planter6"
+	planter(Vector3(-9.3, 0, 4.2), 7).name = "Planter7"
+	planter(Vector3(-0.6, 0, 7.2), 6).name = "Planter8"
 	character(Vector3(4.6, 0, 10.4))
-	ivy(Vector3(6.9, GROUND + 1.0, 6.4))
+	ivy(prev.get_node("Town/FrontHouse"), Vector3(2.7, 1.0, 0.2))
 	gen = prev
-
-
-# ───────────────────────────── trees ─────────────────────────────
-func build_trees() -> void:
-	var trees := node3(gen, Vector3.ZERO)
-	trees.name = "Trees"
-	# dark rolling hill so the canopy is grounded
-	var hill := dome_mesh(14, 5)
-	add_mi(trees, hill, mat(Color("101a25"), 1.0), Vector3(-13, -1.0, -13), Vector3.ZERO, Vector3(22, 5.5, 22))
-	var exclude := island_points(ISLAND_C, ISLAND_R, 2.5)
-	var arc_center := deg_to_rad(225.0)
-	var placed := 0
-	var tries := 0
-	var base_dome := dome_mesh(9, 5)
-	var candidates := []
-	while placed < 85 and tries < 4000:
-		tries += 1
-		var a := arc_center + rng.randf_range(-1.75, 1.75)
-		var d := rng.randf_range(9.5, 26.0)
-		var p := ISLAND_C + Vector2(cos(a), sin(a)) * d
-		if Geometry2D.is_point_in_polygon(p, exclude):
-			continue
-		var r := rng.randf_range(2.6, 5.0)
-		var y := (d - 9.0) * 0.28 - 0.4
-		var lum := rng.randf_range(0.0, 0.05)
-		var c := Color(0.08 + lum, 0.12 + lum, 0.17 + lum)
-		candidates.append([p, r, y, c])
-		placed += 1
-	candidates.sort_custom(func(a, b): return a[2] < b[2])
-	for cd in candidates:
-		var p: Vector2 = cd[0]
-		var r: float = cd[1]
-		add_mi(trees, base_dome, mat(cd[3], 0.95), Vector3(p.x, cd[2], p.y), Vector3(0, rng.randf_range(0, 360), 0), Vector3(r, r * rng.randf_range(0.75, 1.0), r))
-	# a couple of trunked trees to the right
-	for tp in [Vector3(14.0, 0, -7.5), Vector3(11.5, 0, -11.0)]:
-		var n := node3(trees, tp)
-		add_mi(n, cyl(0.25, 0.4, 4.0, 7), mat(Color("0e1722"), 1.0), Vector3(0, 1.8, 0))
-		add_mi(n, base_dome, mat(Color("131f2b"), 0.95), Vector3(0, 3.4, 0), Vector3.ZERO, Vector3(3.0, 2.4, 3.0))
 
 
 # ───────────────────────────── environment / light / camera ─────────────────────────────
