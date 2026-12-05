@@ -15,7 +15,9 @@ signal clue_found(id: String)
 ## Under the post: "like" or "report" (see the case's "decide").
 signal decided(choice: String)
 
-const FRAME := Vector2(500, 1000)
+const FRAME := Vector2(500, 940)
+## The phone sits a little above the middle, so the tip line fits under it.
+const LIFT := 40.0
 const WIDTH := 436.0
 const NOTE_BG := Color("F4EFE1")
 const SCREEN_BG := Color("FDFCF8")
@@ -29,10 +31,9 @@ var _back: Button
 var _scroll: ScrollContainer
 var _content: VBoxContainer
 var _bar: HBoxContainer
-var _count: Label
 var _post_button: Button
 ## The tip under the feed ("Investigate the account ...").
-var _tip: PanelContainer
+var _tip: Label
 var _tip_label: Label
 var _logo: Control
 var _dim: ColorRect
@@ -131,10 +132,8 @@ func _show(page: String) -> void:
 
 
 func _refresh_bar() -> void:
-	var total := GameState.scrap_count()
-	var found := GameState.found_count()
-	_bar.visible = _page != POST_PAGE and not _busy
-	_count.text = "Clues  %d / %d" % [found, total]
+	# A Like / Report case has nothing to count or post: no bottom bar.
+	_bar.visible = _page != POST_PAGE and not _busy and not GameState.current_case().has("decide")
 	# A case that ends with Like / Report has no "Post the truth".
 	_post_button.visible = not GameState.current_case().has("decide")
 	var can_post := GameState.all_collected()
@@ -187,7 +186,8 @@ func _feed_page() -> void:
 			var question: Control = null
 			if decide_ready and decide.get("post", "") == s["id"]:
 				question = _decide_card(decide)
-				tip = "-"
+				# The question stands under the phone, the buttons under the post.
+				tip = decide.get("prompt", "-")
 			_post_block(s, true, question)
 			shown += 1
 			var account: String = s.get("account", "")
@@ -213,7 +213,6 @@ func _decide_card(d: Dictionary) -> Control:
 	var card := PanelContainer.new()
 	card.add_theme_stylebox_override("panel", UIStyle.box(UIStyle.CARD, 22, 16, UIStyle.CORAL, 3))
 	var v := _vbox(card, 12)
-	v.add_child(UIStyle.wrapped(d.get("prompt", ""), 22, UIStyle.INK, WIDTH - 60, true))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	var like := _decide_button("Like", "like", UIStyle.TEAL_TINT, UIStyle.TEAL_DEEP)
@@ -732,7 +731,23 @@ func _build() -> void:
 	body.set_border_width_all(3)
 	frame.add_theme_stylebox_override("panel", body)
 	UIStyle.center(frame, FRAME)
+	frame.offset_top -= LIFT
+	frame.offset_bottom -= LIFT
 	add_child(frame)
+	# The tip line: plain text under the phone, not on its screen.
+	_tip = UIStyle.wrapped("", 26, UIStyle.PAPER, 900, true)
+	_tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_tip.add_theme_color_override("font_outline_color", UIStyle.INK)
+	_tip.add_theme_constant_override("outline_size", 8)
+	_tip.mouse_filter = MOUSE_FILTER_IGNORE
+	_tip.set_anchors_preset(PRESET_CENTER)
+	_tip.offset_left = -450.0
+	_tip.offset_right = 450.0
+	_tip.offset_top = FRAME.y / 2.0 - LIFT + 18.0
+	_tip.offset_bottom = _tip.offset_top + 70.0
+	_tip_label = _tip
+	_tip.visible = false
+	add_child(_tip)
 	var screen := PanelContainer.new()
 	var glass := UIStyle.box(SCREEN_BG, 60)
 	glass.content_margin_left = 18
@@ -798,14 +813,6 @@ func _build() -> void:
 	_scroll.size_flags_vertical = SIZE_EXPAND_FILL
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	v.add_child(_scroll)
-	_tip = PanelContainer.new()
-	_tip.add_theme_stylebox_override("panel", UIStyle.box(UIStyle.CORAL_TINT, 22, 12))
-	_tip.mouse_filter = MOUSE_FILTER_IGNORE
-	_tip_label = UIStyle.wrapped("", 17, UIStyle.INK, WIDTH - 40, true)
-	_tip_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_tip.add_child(_tip_label)
-	_tip.visible = false
-	v.add_child(_tip)
 	_content = VBoxContainer.new()
 	_content.add_theme_constant_override("separation", 16)
 	_content.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -813,11 +820,8 @@ func _build() -> void:
 
 	_bar = HBoxContainer.new()
 	_bar.add_theme_constant_override("separation", 12)
-	_count = UIStyle.label("", 19, UIStyle.SOFT, true)
-	_count.size_flags_horizontal = SIZE_EXPAND_FILL
-	_count.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_bar.add_child(_count)
 	_post_button = UIStyle.button("Post the truth", UIStyle.CORAL, UIStyle.PAPER, 20)
+	_post_button.size_flags_horizontal = SIZE_EXPAND_FILL
 	_post_button.pressed.connect(_go.bind(POST_PAGE))
 	_bar.add_child(_post_button)
 	v.add_child(_bar)
@@ -857,7 +861,7 @@ func _draw_logo() -> void:
 	_logo.draw_polyline(wave, UIStyle.PAPER, 3.0, true)
 
 
-## The tip line at the bottom of the screen; empty hides it.
+## The tip line under the phone; empty hides it.
 func _set_tip(text: String) -> void:
 	_tip_label.text = text
 	_tip.visible = text != ""

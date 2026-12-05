@@ -1,7 +1,7 @@
 class_name TipCard
 extends Control
-## The tip card shown when a case is solved: the skill, one habit, and the
-## color that comes back.
+## The card shown when a case is solved: what the player did, the giveaways,
+## and one habit for next time.
 
 signal continued
 
@@ -23,43 +23,50 @@ func open(case_data: Dictionary, color_info: Dictionary) -> void:
 	add_child(_layer)
 	_layer.add_child(UIStyle.dim(0.65))
 
-	var color: Color = color_info.get("color", UIStyle.TEAL)
+	# Same look as the phone and the decide card: paper, a dark outline,
+	# coral and teal accents.
 	var card := PanelContainer.new()
-	var sb := UIStyle.box(UIStyle.PAPER, 28, 36)
-	sb.border_width_top = 34
-	sb.border_color = color
-	sb.content_margin_top = 60
-	card.add_theme_stylebox_override("panel", sb)
-	UIStyle.center(card, Vector2(820, 600))
+	card.add_theme_stylebox_override("panel", UIStyle.box(UIStyle.CARD, 32, 34, UIStyle.INK, 4))
+	UIStyle.center(card, Vector2(640, 400))
 	_layer.add_child(card)
 
 	var v := VBoxContainer.new()
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.add_theme_constant_override("separation", 18)
+	v.add_theme_constant_override("separation", 20)
 	card.add_child(v)
+
 	# A case can say in its own words what the player did ("result"); else
 	# the card shows the skill and the habit.
 	var result: Dictionary = case_data.get("result", {})
-	var eyebrow := UIStyle.label(result.get("eyebrow", "TIP CARD  ·  " + case_data.get("verdict", "")), 22, UIStyle.SOFT, true)
-	eyebrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(eyebrow)
+	var head := HBoxContainer.new()
+	head.alignment = BoxContainer.ALIGNMENT_CENTER
+	head.add_theme_constant_override("separation", 10)
 	var check := Control.new()
-	check.custom_minimum_size = Vector2(0, 90)
-	check.draw.connect(_draw_check.bind(check, color))
-	v.add_child(check)
-	var skill := UIStyle.wrapped(result.get("title", case_data.get("skill", "")), 40 if result else 46, UIStyle.INK, 700, true)
-	skill.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(skill)
-	var habit := UIStyle.wrapped(result.get("text", case_data.get("habit", "")), 26 if result else 28, UIStyle.SOFT, 700)
-	habit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(habit)
+	check.custom_minimum_size = Vector2(26, 26)
+	check.draw.connect(_draw_check.bind(check))
+	head.add_child(check)
+	head.add_child(UIStyle.label(result.get("eyebrow", case_data.get("verdict", "")).to_upper(), 18, UIStyle.TEAL_DEEP, true))
+	v.add_child(head)
+
+	var title := UIStyle.wrapped(result.get("title", case_data.get("skill", "")), 38, UIStyle.INK, 560, true)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(title)
+
+	var body := UIStyle.wrapped(result.get("text", case_data.get("habit", "")), 22, UIStyle.SOFT, 540)
+	body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(body)
+
 	if result.has("tip"):
-		var tip := UIStyle.wrapped(result["tip"], 24, color, 700, true)
-		tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var tip := PanelContainer.new()
+		tip.add_theme_stylebox_override("panel", UIStyle.box(UIStyle.PAPER, 16, 12, UIStyle.LINE, 2))
+		var tl := UIStyle.wrapped("Next time: " + String(result["tip"]), 20, UIStyle.SOFT, 520)
+		tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		tip.add_child(tl)
 		v.add_child(tip)
-	var fg := UIStyle.PAPER if color_info.get("light_text", true) else UIStyle.INK
-	var button := UIStyle.button("Continue", color, fg, 30)
+
+	var button := UIStyle.button("Continue", UIStyle.CORAL, UIStyle.PAPER, 26)
 	button.size_flags_horizontal = SIZE_SHRINK_CENTER
+	button.custom_minimum_size = Vector2(240, 58)
 	button.pressed.connect(_on_continue)
 	v.add_child(button)
 	visible = true
@@ -70,8 +77,8 @@ func _on_continue() -> void:
 	continued.emit()
 
 
-func _draw_check(c: Control, color: Color) -> void:
-	var center := Vector2(c.size.x / 2.0, 45)
-	c.draw_circle(center, 40.0, color)
-	c.draw_polyline(PackedVector2Array([center + Vector2(-18, 0), center + Vector2(-5, 14),
-		center + Vector2(20, -14)]), UIStyle.PAPER, 8.0, true)
+func _draw_check(c: Control) -> void:
+	var center := c.size / 2.0
+	c.draw_circle(center, 13.0, UIStyle.TEAL)
+	c.draw_polyline(PackedVector2Array([center + Vector2(-6, 0), center + Vector2(-2, 5),
+		center + Vector2(7, -5)]), UIStyle.PAPER, 3.0, true)

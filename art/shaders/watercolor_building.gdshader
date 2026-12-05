@@ -11,6 +11,6 @@ void fragment() {
 	vec3 shown = watercolor_color(UV, FRAGCOORD.xy, wc_world, wc_local, n_world, debug);
 	// Debug views glow flat so the mask reads without lighting.
 	ALBEDO = shown * (1.0 - debug);
-	EMISSION = mix(shown * emission_strength, shown, debug);
+	EMISSION = mix(shown * emission_strength, shown, debug) + greyable_wave_rim(wc_world);
 	ROUGHNESS = roughness;
 }

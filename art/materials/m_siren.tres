@@ -7,7 +7,6 @@ render_priority = 0
 shader = ExtResource("1_shader")
 shader_parameter/albedo = Color(0.88, 0.18, 0.12, 1)
 shader_parameter/color_group = 5
-shader_parameter/restore = 1.0
 shader_parameter/roughness = 0.9
 shader_parameter/emission_strength = 0.7
 shader_parameter/grey_tint = Color(0.72, 0.75, 0.76, 1)
