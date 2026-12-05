@@ -6,12 +6,19 @@ extends Control
 
 signal magnifier_pressed
 signal magnifier_released
-## The phone (solo) or the evidence board (multiplayer).
+## The evidence board (multiplayer).
 signal phone_pressed
+## Solo: an inventory slot was clicked ("phone", or a clue's id).
+signal inventory_item(id: String)
 signal leave_pressed
 signal spot_clicked(spot: HiddenSpot)
 
 const SPOT_SIZE := 76.0
+const SPOT_LIFT := 44.0
+
+## The clue the lens is held on, and how full its ring is (0..1).
+var _progress_spot: HiddenSpot
+var _progress := 0.0
 
 var _alert_panel: PanelContainer
 var _alert_dot: Control
@@ -34,6 +41,14 @@ var _message_time := 0.0
 var _t := 0.0
 var _board_pulse := false
 var _magnifier_on := false
+## Solo: the inventory (round button, bar of slots, what is in it).
+var _inv_button: Button
+var _inv_panel: PanelContainer
+var _inv_row: HBoxContainer
+var _inv_items: Array = []
+## Solo counter: objects picked up in town this case, of how many.
+var _objects_found := 0
+var _objects_total := 0
 ## Multiplayer only: the Town Panic bar.
 var _panic: Meter
 
@@ -52,7 +67,7 @@ func _process(delta: float) -> void:
 		_message_panel.modulate.a = clampf(_message_time / 0.4, 0.0, 1.0)
 		_message_panel.visible = _message_time > 0.0
 	if _board_pulse:
-		_board_button.modulate = Color.WHITE.lerp(Color(1.25, 1.25, 1.25), 0.5 + 0.5 * sin(_t * 6.0))
+		_pulse_target().modulate = Color.WHITE.lerp(Color(1.25, 1.25, 1.25), 0.5 + 0.5 * sin(_t * 6.0))
 	for b in _spot_buttons:
 		if b.visible:
 			b.queue_redraw()
@@ -67,8 +82,39 @@ func refresh() -> void:
 		# Vex's fakes count too, so the total would give them away.
 		_count_label.text = "Clues found  %d" % GameState.collected.size()
 	else:
-		_count_label.text = "Clues  %d / %d" % [GameState.found_count(), total]
-	_board_button.visible = total > 0
+		# Solo: picked-up objects, not what is inside them (the phone is one).
+		_count_panel.visible = not _inv_items.is_empty()
+		_count_label.text = "Clues  %d / %d" % [_objects_found, _objects_total]
+	_board_button.visible = total > 0 and Net.in_match
+	_inv_button.visible = not Net.in_match and not _inv_items.is_empty()
+
+
+## Solo: what the spy carries. items: Array of {id, title, kind}; "phone" is
+## the phone itself, every other id a clue found in town.
+func set_inventory(items: Array, found := 0, total := 0) -> void:
+	_inv_items = items
+	_objects_found = found
+	_objects_total = total
+	for child in _inv_row.get_children():
+		child.queue_free()
+	for item in items:
+		_inv_row.add_child(_inv_slot(item))
+	if items.is_empty():
+		close_inventory()
+	refresh()
+
+
+## I or the inventory button: opens or closes the bar above the buttons.
+func toggle_inventory() -> void:
+	if _inv_panel.visible:
+		close_inventory()
+	elif not _inv_items.is_empty():
+		_inv_panel.visible = true
+		pulse_board(false)
+
+
+func close_inventory() -> void:
+	_inv_panel.visible = false
 
 
 func set_lead(text: String) -> void:
@@ -119,7 +165,12 @@ func set_magnifier_available(on: bool) -> void:
 func pulse_board(on: bool) -> void:
 	_board_pulse = on
 	if not on:
-		_board_button.modulate = Color.WHITE
+		_pulse_target().modulate = Color.WHITE
+
+
+## Something new to look at: the board pulses (multiplayer), the inventory solo.
+func _pulse_target() -> Button:
+	return _board_button if Net.in_match else _inv_button
 
 
 ## Shows a one-line message for a few seconds.
@@ -132,7 +183,20 @@ func say(text: String, seconds := 4.0) -> void:
 	_message_panel.modulate.a = 1.0
 
 
+## Hides the message line, but only if it still shows `text`.
+func clear_message(text: String) -> void:
+	if _message_label.text == text:
+		_message_time = 0.0
+		_message_panel.visible = false
+
+
 ## spots: Array of [HiddenSpot, Vector2 screen position].
+## Holding the lens on a clue: a ring fills around its flower.
+func set_spot_progress(spot: HiddenSpot, progress: float) -> void:
+	_progress_spot = spot
+	_progress = clampf(progress, 0.0, 1.0)
+
+
 func update_spots(spots: Array) -> void:
 	while _spot_buttons.size() < spots.size():
 		_spot_buttons.append(_make_spot_button())
@@ -142,7 +206,8 @@ func update_spots(spots: Array) -> void:
 		if i < spots.size():
 			_spot_targets[i] = spots[i][0]
 			var pos: Vector2 = spots[i][1]
-			b.position = pos - Vector2(SPOT_SIZE, SPOT_SIZE) / 2.0
+			# The flower floats above the object, not on top of it.
+			b.position = pos - Vector2(SPOT_SIZE, SPOT_SIZE) / 2.0 - Vector2(0, SPOT_LIFT)
 			b.visible = true
 		else:
 			_spot_targets[i] = null
@@ -233,9 +298,11 @@ func _build() -> void:
 	_hint.offset_top = -76
 	_hint.offset_bottom = -28
 	_hint_label = UIStyle.label(
-		"WASD: move     Click: use     Hold Space or right mouse: magnifier     P: phone     Wheel: zoom",
+		"WASD: walk     Click: use     Hold Space or right mouse: magnifier     P: phone     Wheel: zoom",
 		19, UIStyle.MIST)
 	_hint.add_child(_hint_label)
+	# Off: the controls line bottom left is not shown any more.
+	_hint.visible = false
 	add_child(_hint)
 
 	# Phone and magnifier buttons, bottom right.
@@ -251,6 +318,12 @@ func _build() -> void:
 	_board_button.size_flags_vertical = SIZE_SHRINK_CENTER
 	_board_button.pressed.connect(func(): phone_pressed.emit())
 	row.add_child(_board_button)
+	# Solo: the round inventory button, left of the magnifier.
+	_inv_button = _round_button(_draw_bag_icon)
+	_inv_button.tooltip_text = "Inventory (I)"
+	_inv_button.pressed.connect(toggle_inventory)
+	_inv_button.visible = false
+	row.add_child(_inv_button)
 	_mag_button = UIStyle.button("", UIStyle.INK, UIStyle.PAPER, 24)
 	_mag_button.custom_minimum_size = Vector2(96, 96)
 	_mag_button.add_theme_stylebox_override("normal", UIStyle.box(UIStyle.INK, 48, 10))
@@ -266,6 +339,67 @@ func _build() -> void:
 	_mag_button.add_child(icon)
 	row.add_child(_mag_button)
 	add_child(row)
+
+	# The inventory bar: opens above the buttons, one round slot per item.
+	_inv_panel = UIStyle.panel(Color(UIStyle.INK, 0.85), 30, 12)
+	_inv_panel.set_anchors_preset(PRESET_BOTTOM_RIGHT)
+	_inv_panel.grow_horizontal = GROW_DIRECTION_BEGIN
+	_inv_panel.grow_vertical = GROW_DIRECTION_BEGIN
+	_inv_panel.offset_left = -28
+	_inv_panel.offset_right = -28
+	_inv_panel.offset_top = -140
+	_inv_panel.offset_bottom = -140
+	_inv_row = HBoxContainer.new()
+	_inv_row.add_theme_constant_override("separation", 14)
+	_inv_panel.add_child(_inv_row)
+	_inv_panel.visible = false
+	add_child(_inv_panel)
+
+
+## A 96 px round button like the magnifier, with a drawn icon.
+func _round_button(draw_icon: Callable) -> Button:
+	var b := UIStyle.button("", UIStyle.INK, UIStyle.PAPER, 24)
+	b.custom_minimum_size = Vector2(96, 96)
+	b.add_theme_stylebox_override("normal", UIStyle.box(UIStyle.INK, 48, 10))
+	b.add_theme_stylebox_override("hover", UIStyle.box(UIStyle.TEAL_DEEP, 48, 10))
+	b.add_theme_stylebox_override("pressed", UIStyle.box(UIStyle.CORAL, 48, 10))
+	var icon := Control.new()
+	icon.set_anchors_preset(PRESET_FULL_RECT)
+	icon.mouse_filter = MOUSE_FILTER_IGNORE
+	icon.draw.connect(draw_icon.bind(icon))
+	b.add_child(icon)
+	return b
+
+
+## One slot in the inventory bar: a round button with the item's icon, its
+## name underneath.
+func _inv_slot(item: Dictionary) -> Control:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 4)
+	var b := UIStyle.button("", UIStyle.PAPER, UIStyle.INK, 20)
+	b.custom_minimum_size = Vector2(76, 76)
+	b.size_flags_horizontal = SIZE_SHRINK_CENTER
+	b.add_theme_stylebox_override("normal", UIStyle.box(UIStyle.PAPER, 38))
+	b.add_theme_stylebox_override("hover", UIStyle.box(UIStyle.TEAL_TINT, 38))
+	b.add_theme_stylebox_override("pressed", UIStyle.box(UIStyle.MIST, 38))
+	b.tooltip_text = item.get("title", "")
+	var kind: String = item.get("kind", "")
+	var icon := Control.new()
+	icon.set_anchors_preset(PRESET_FULL_RECT)
+	icon.mouse_filter = MOUSE_FILTER_IGNORE
+	icon.draw.connect(_draw_item_icon.bind(icon, kind))
+	b.add_child(icon)
+	var id: String = item.get("id", "")
+	b.pressed.connect(func():
+		close_inventory()
+		inventory_item.emit(id))
+	box.add_child(b)
+	var caption := UIStyle.label(item.get("title", ""), 15, UIStyle.PAPER, true)
+	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	caption.custom_minimum_size.x = 96
+	caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(caption)
+	return box
 
 
 func _make_spot_button() -> Button:
@@ -299,6 +433,31 @@ func _draw_alert_dot() -> void:
 	_alert_dot.draw_circle(c, 7.0, UIStyle.CORAL)
 
 
+## A satchel: body, flap and handle.
+func _draw_bag_icon(icon: Control) -> void:
+	var c := icon.size / 2.0
+	var body := Rect2(c + Vector2(-22, -10), Vector2(44, 32))
+	icon.draw_arc(c + Vector2(0, -10), 11.0, PI, TAU, 20, UIStyle.PAPER, 5.0, true)
+	icon.draw_rect(body, UIStyle.PAPER)
+	icon.draw_rect(Rect2(body.position, Vector2(44, 10)), UIStyle.MIST)
+	icon.draw_rect(Rect2(c + Vector2(-4, -2), Vector2(8, 8)), UIStyle.INK)
+
+
+## Item icons in the inventory bar: the phone, or a clue by its kind.
+func _draw_item_icon(icon: Control, kind: String) -> void:
+	var c := icon.size / 2.0
+	if kind == "phone":
+		icon.draw_rect(Rect2(c + Vector2(-13, -23), Vector2(26, 46)), UIStyle.INK)
+		icon.draw_rect(Rect2(c + Vector2(-10, -18), Vector2(20, 32)), UIStyle.TEAL)
+		icon.draw_circle(c + Vector2(0, 19), 2.5, UIStyle.PAPER)
+		return
+	var letter: String = {"post": "P", "profile": "@", "photo": "I", "list": "#"}.get(kind, "N")
+	icon.draw_circle(c, 28.0, UIStyle.TEAL_TINT)
+	var font := UIStyle.bold_font()
+	var w := font.get_string_size(letter, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
+	icon.draw_string(font, c + Vector2(-w / 2.0, 11), letter, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, UIStyle.TEAL_DEEP)
+
+
 func _draw_magnifier_icon(icon: Control) -> void:
 	var c := icon.size / 2.0 - Vector2(5, 5)
 	icon.draw_arc(c, 18.0, 0.0, TAU, 40, UIStyle.PAPER, 5.0, true)
@@ -306,10 +465,21 @@ func _draw_magnifier_icon(icon: Control) -> void:
 
 
 func _draw_spot(b: Button) -> void:
-	var c := b.size / 2.0
-	var k := 0.5 + 0.5 * sin(_t * 5.0)
-	b.draw_circle(c, 30.0, Color(UIStyle.CORAL, 0.22 + 0.14 * k))
-	b.draw_arc(c, 22.0 + 8.0 * k, 0.0, TAU, 40, UIStyle.INK, 7.0, true)
-	b.draw_arc(c, 22.0 + 8.0 * k, 0.0, TAU, 40, UIStyle.CORAL, 4.0, true)
-	b.draw_circle(c, 9.0, UIStyle.INK)
-	b.draw_circle(c, 6.5, UIStyle.PAPER)
+	# A small yellow flower, no background, bobbing gently above the object.
+	var c := b.size / 2.0 + Vector2(0, 3.0 * sin(_t * 3.0))
+	var petal := Color(1.0, 0.82, 0.18)
+	var petal_light := Color(1.0, 0.92, 0.45)
+	for i in 8:
+		var a := TAU * i / 8.0 + PI / 8.0
+		var tip := c + Vector2(cos(a), sin(a)) * 15.0
+		b.draw_circle(tip, 8.5, Color(UIStyle.INK, 0.55))
+	for i in 8:
+		var a := TAU * i / 8.0 + PI / 8.0
+		b.draw_circle(c + Vector2(cos(a), sin(a)) * 15.0, 7.0, petal)
+	b.draw_circle(c, 10.0, petal_light)
+	b.draw_circle(c, 5.0, petal)
+	# Held on with the lens: a ring fills clockwise; full, the clue opens.
+	var i := _spot_buttons.find(b)
+	if _progress_spot and i >= 0 and _spot_targets[i] == _progress_spot and _progress > 0.0:
+		b.draw_arc(c, 32.0, 0.0, TAU, 48, Color(UIStyle.INK, 0.35), 6.0, true)
+		b.draw_arc(c, 32.0, -PI / 2.0, -PI / 2.0 + TAU * _progress, 48, petal, 6.0, true)

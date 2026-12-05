@@ -3,7 +3,7 @@
   "case": "The shark alert",
   "question": "Who posted it?",
   "building": "townhall",
-  "lead": "Read the dropped phone. Then check who really posted the alert: the Town Hall has a notice by its door.",
+  "lead": "Check who really posted the alert: the Town Hall has a notice by its door.",
   "intro_line": "A man shouts: \"Wait... was this posted by the official Town Hall?\"",
   "barks": {
     "Npc1": [
