@@ -25,9 +25,11 @@ const PHONE := preload("res://art/materials/m_phone.tres")
 @export var barks: Array[String] = []
 ## Rigged character to show. Empty: the grey-box person.
 @export var model: PackedScene
-## Height of the eye's flat top on the model (see CharacterModel.eye_top). Bare
-## heads sit it a little higher than the detective's, which tucks under the brim.
-@export_range(0.75, 0.9, 0.001) var eye_top := 0.87
+## Only the detective and the boss have eyes; townsfolk don't.
+@export var eyes := false
+## Height of the eye's flat top on the model (see CharacterModel.eye_top), when
+## `eyes` is on.
+@export_range(0.75, 1.1, 0.001) var eye_top := 0.87
 
 var mode := Mode.CALM
 var _start := Vector3.ZERO
@@ -41,6 +43,8 @@ var _surge_to := Vector3.ZERO
 var _surge_left := 0.0
 var _returning := false
 var _model: CharacterModel
+## The facing the body turns to (one of four, see CharacterModel.four_way_yaw).
+var _facing := 0.0
 
 
 func _ready() -> void:
@@ -84,6 +88,7 @@ func bark() -> String:
 
 func _process(delta: float) -> void:
 	_t += delta
+	_visual.rotation.y = wrapf(lerp_angle(_visual.rotation.y, _facing, 1.0 - exp(-10.0 * delta)), -PI, PI)
 	if _surge_left > 0.0 or _returning:
 		_step_surge(delta)
 		return
@@ -95,8 +100,7 @@ func _process(delta: float) -> void:
 			_k = clampf(_k, 0.0, 1.0)
 			_dir = -_dir
 		position = _start + walk_offset * _k
-		var face := walk_offset * _dir
-		_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(face.x, face.z), 1.0 - exp(-10.0 * delta))
+		_facing = CharacterModel.four_way_yaw(walk_offset * _dir, _facing)
 		if _model:
 			_model.set_motion(speed)
 			_visual.rotation.x = 0.08 if mode == Mode.PANIC else 0.0
@@ -126,7 +130,7 @@ func _step_surge(delta: float) -> void:
 	to.y = 0.0
 	if to.length() > stop:
 		position += to.normalized() * minf(panic_speed * delta, to.length() - stop)
-		_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(to.x, to.z), 1.0 - exp(-10.0 * delta))
+		_facing = CharacterModel.four_way_yaw(to, _facing)
 		_visual.position.y = absf(sin(_t * 14.0)) * 0.14
 		_visual.rotation.x = 0.18
 	elif _surge_left <= 0.0:
@@ -139,6 +143,7 @@ func _build() -> void:
 	if model:
 		_model = CharacterModel.new()
 		_model.model = model
+		_model.eyes = eyes
 		_model.eye_top = eye_top
 		var group = coat_material.get_shader_parameter("color_group") if coat_material is ShaderMaterial else 0
 		_model.color_group = group if group != null else 0

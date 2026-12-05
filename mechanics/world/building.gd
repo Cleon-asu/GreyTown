@@ -20,11 +20,11 @@ const LAYER_BUILDING := 1 << 1
 const LAYER_INTERACT := 1 << 3
 const MODEL_NODE := "Model"
 const FADE_SHADER := preload("res://art/shaders/greyable_fade.gdshader")
+const WATERCOLOR_SHADER := preload("res://art/shaders/watercolor_building.gdshader")
+const WATERCOLOR_FADE_SHADER := preload("res://art/shaders/watercolor_building_fade.gdshader")
 const LIT_WINDOW := preload("res://art/materials/m_window_lit.tres")
 const PLINTH := preload("res://art/materials/m_wall_plinth.tres")
 const CORNICE := preload("res://art/materials/m_wall_cornice.tres")
-const FADE_PARAMS := ["albedo", "albedo_texture", "color_group", "restore", "roughness",
-	"emission_strength", "grey_tint", "uv_scale", "grain", "paper"]
 ## How far the roof lifts while the building opens.
 const ROOF_LIFT := 1.5
 
@@ -80,11 +80,11 @@ const ROOF_LIFT := 1.5
 		_queue_rebuild()
 
 @export_group("Materials")
-@export var wall_material: Material = preload("res://art/materials/m_wall_stucco.tres"):
+@export var wall_material: Material = preload("res://art/materials/m_bld_wall.tres"):
 	set(v):
 		wall_material = v
 		_queue_rebuild()
-@export var roof_material: Material = preload("res://art/materials/m_roof_terracotta.tres"):
+@export var roof_material: Material = preload("res://art/materials/m_bld_roof_terracotta.tres"):
 	set(v):
 		roof_material = v
 		_queue_rebuild()
@@ -92,7 +92,7 @@ const ROOF_LIFT := 1.5
 	set(v):
 		window_material = v
 		_queue_rebuild()
-@export var door_material: Material = preload("res://art/materials/m_door.tres"):
+@export var door_material: Material = preload("res://art/materials/m_bld_door.tres"):
 	set(v):
 		door_material = v
 		_queue_rebuild()
@@ -152,6 +152,7 @@ func _rebuild() -> void:
 	else:
 		_build_greybox()
 	_roof_base_y = roof_node.position.y if roof_node else 0.0
+	_tag_meshes()
 	_build_collision()
 	# Every building has a clickable door: decorative ones answer with closed_line.
 	door_area = _build_door_area()
@@ -213,16 +214,51 @@ func _fade_material(base: Material) -> ShaderMaterial:
 	var fade: ShaderMaterial = _fade_materials.get(base)
 	if fade == null:
 		fade = ShaderMaterial.new()
-		fade.shader = FADE_SHADER
+		var watercolor: bool = base is ShaderMaterial and base.shader == WATERCOLOR_SHADER
+		fade.shader = WATERCOLOR_FADE_SHADER if watercolor else FADE_SHADER
 		_fade_materials[base] = fade
-	if base is ShaderMaterial:
-		for p in FADE_PARAMS:
-			var v = base.get_shader_parameter(p)
+	if base is ShaderMaterial and base.shader:
+		# Copy every setting (colour state, grime, wobble) so the fade matches.
+		for u in base.shader.get_shader_uniform_list():
+			var v = base.get_shader_parameter(u.name)
 			if v != null:
-				fade.set_shader_parameter(p, v)
+				fade.set_shader_parameter(u.name, v)
 	elif base is StandardMaterial3D:
 		fade.set_shader_parameter("albedo", base.albedo_color)
 	return fade
+
+
+## Tells the watercolor shaders about each mesh (instance uniforms, so the
+## materials stay shared): its local bounding box for the edge grime and the
+## outline, and the ground height for the floor dirt. Works for the grey box and
+## for an imported "Model" alike.
+## Budget: every mesh whose material has instance uniforms takes 16 slots of a
+## 4096-slot buffer (GL Compatibility), so at most ~250 such meshes can exist at
+## once. Keep the watercolor shader on the big pieces (walls, roofs, doors);
+## small, many-times-repeated parts (windows, trim) use plain greyable materials.
+func _tag_meshes() -> void:
+	var ground := global_position.y if is_inside_tree() else position.y
+	for mi in find_children("*", "MeshInstance3D", true, false):
+		# Only meshes painted with the watercolor shader: setting these on any
+		# other mesh would still use up instance slots.
+		if not _uses_watercolor(mi):
+			continue
+		var box: AABB = mi.get_aabb()
+		mi.set_instance_shader_parameter("edge_box_center", box.get_center())
+		mi.set_instance_shader_parameter("edge_box_half", box.size * 0.5)
+		mi.set_instance_shader_parameter("ground_y", ground)
+
+
+func _uses_watercolor(mi: MeshInstance3D) -> bool:
+	var mats: Array[Material] = [mi.material_override]
+	if mi.mesh:
+		for i in mi.mesh.get_surface_count():
+			mats.append(mi.get_surface_override_material(i))
+			mats.append(mi.mesh.surface_get_material(i))
+	for m in mats:
+		if m is ShaderMaterial and (m.shader == WATERCOLOR_SHADER or m.shader == WATERCOLOR_FADE_SHADER):
+			return true
+	return false
 
 
 # --- grey box ---------------------------------------------------------------
