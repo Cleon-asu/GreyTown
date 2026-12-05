@@ -14,7 +14,7 @@ const LAYER_INTERACT := 1 << 3
 ## Interiors are shown here, far from the island.
 const INTERIOR_ORIGIN := Vector3(0, 0, 400)
 const TOWN_CENTER := Vector3(0, 0, 1)
-const PLAY_ZOOM := 20.0
+## The play zoom is on the camera rig (rig.play_zoom): close, wider on touch screens.
 const WIDE_ZOOM := 30.0
 ## Clues this close (in meters) are collected without walking.
 const REACH := 2.4
@@ -44,7 +44,7 @@ var _building: Building
 var _interior: Interior
 ## Buildings faded out because they stand in front of the one being entered.
 var _ghosts: Array[Building] = []
-var _return_zoom := PLAY_ZOOM
+var _return_zoom := 12.0
 var _board_return := State.PLAY
 var _cam_tween: Tween
 var _found_any := false
@@ -113,6 +113,7 @@ func _ready() -> void:
 	story.leave_pressed.connect(Net.leave)
 	lens.material.set_shader_parameter("radius", LENS_RADIUS)
 	view.setup(rig, spy, island.get_node_or_null("Sun") as DirectionalLight3D)
+	_return_zoom = rig.play_zoom
 	_hang_newspaper()
 	if Net.in_match:
 		director.setup()
@@ -383,6 +384,7 @@ func _refresh_magnifier() -> void:
 	magnifier = on
 	lens.visible = on
 	hud.set_magnifier(on)
+	rig.freeze_effects = on # the close-up starts from exactly the view on screen
 	if on:
 		_show_explore_hint(false)
 	if Net.in_match:
@@ -841,7 +843,7 @@ func _begin_walk() -> void:
 	_refresh_hud()
 	hud.set_magnifier_available(false)
 	hud.set_hint(_controls_hint(HINT_WALK))
-	await _tween_camera(spy.global_position, PLAY_ZOOM, 1.6).finished
+	await _tween_camera(spy.global_position, rig.play_zoom, 1.6).finished
 	_resume_play()
 	hud.say(GameState.opening.get("walk_line", ""), 7.0)
 	_calm_from = spy.global_position
@@ -999,7 +1001,7 @@ func _present_lead() -> void:
 		await _tween_camera(b.get_focus_point(), 22.0, 1.4).finished
 		await _wait(1.8)
 	story.hide_caption()
-	await _tween_camera(spy.global_position, PLAY_ZOOM, 1.0).finished
+	await _tween_camera(spy.global_position, rig.play_zoom, 1.0).finished
 
 
 func _resume_play() -> void:
@@ -1072,7 +1074,7 @@ func _start_match() -> void:
 	var is_spy := Net.is_spy()
 	story.show_role_banner(is_spy)
 	if is_spy:
-		_tween_camera(spy.global_position, PLAY_ZOOM, 2.4)
+		_tween_camera(spy.global_position, rig.play_zoom, 2.4)
 	await _wait(2.4)
 	story.hide_all()
 	director.begin()
