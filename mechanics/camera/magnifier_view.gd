@@ -5,7 +5,7 @@ extends Camera3D
 ## put away. The swoop is a dolly zoom: it starts as a perspective camera so far
 ## away and so narrow that it looks like the orthographic view, then closes in
 ## while the field of view widens.
-## Looking around: point near a screen edge, or A/D/W/S or the arrow keys.
+## Looking around: point near a screen edge. (WASD walks the spy, also here.)
 ## The mouse wheel zooms in.
 
 ## Height of the spy's eyes above the feet.
@@ -182,14 +182,6 @@ func _look(delta: float) -> void:
 		var n := _mouse / get_viewport().get_visible_rect().size * 2.0 - Vector2.ONE
 		turn.x = -signf(n.x) * smoothstep(EDGE, 1.0, absf(n.x)) * edge_turn_speed
 		turn.y = -signf(n.y) * smoothstep(EDGE, 1.0, absf(n.y)) * edge_turn_speed * 0.6
-	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
-		turn.x += key_turn_speed
-	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
-		turn.x -= key_turn_speed
-	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
-		turn.y += key_turn_speed * 0.6
-	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
-		turn.y -= key_turn_speed * 0.6
 	yaw = wrapf(yaw + deg_to_rad(turn.x) * delta, -PI, PI)
 	pitch = clampf(pitch + turn.y * delta, PITCH_MIN, PITCH_MAX)
 

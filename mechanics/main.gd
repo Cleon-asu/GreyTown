@@ -20,13 +20,18 @@ const WIDE_ZOOM := 30.0
 const REACH := 2.4
 ## Lens radius as a fraction of the screen height (also set on the shader).
 const LENS_RADIUS := 0.17
+## Holding the lens on a clue this long (seconds) opens it, no click needed.
+const DWELL_TIME := 1.5
 ## ColorFX groups: blue, yellow, green, red.
 const COLOR_GROUPS := [1, 2, 3, 4]
 ## The calm walk lasts this long, or until the spy has walked this far.
 const CALM_TIME := 16.0
 const CALM_WALK := 10.0
-const HINT_WALK := "Click: walk / talk     Wheel: zoom"
-const HINT_FULL := "Click: walk / use     Hold Space or right mouse: magnifier     P: phone     Wheel: zoom"
+const HINT_WALK := "WASD: walk     Click: use / talk     Wheel: zoom"
+const HINT_FULL := "WASD: walk     Click: use     Hold Space or right mouse: magnifier     I: inventory     Wheel: zoom"
+const HINT_MATCH := "WASD: walk     Click: use     Hold Space or right mouse: magnifier     B: board     Wheel: zoom"
+## Solo, while the inventory is empty: no inventory in the controls yet.
+const HINT_NO_PHONE := "WASD: walk     Click: use     Hold Space or right mouse: magnifier     Wheel: zoom"
 
 var state := State.TITLE
 var magnifier := false
@@ -45,6 +50,11 @@ var _cam_tween: Tween
 var _found_any := false
 ## Last pointer position from input events (also right for simulated input).
 var _mouse := Vector2(-10000, -10000)
+## The clue the lens is held on, and for how long (see DWELL_TIME).
+var _dwell_spot: HiddenSpot
+var _dwell := 0.0
+## Already opened by holding: waits until the lens leaves it.
+var _dwell_done: HiddenSpot
 var _t := 0.0
 ## Multiplayer: the match is over, only the end screen is left.
 var _match_ended := false
@@ -56,6 +66,8 @@ var _calm_from := Vector3.ZERO
 ## Phase 1's intro line waits until the spy has read the dropped phone.
 var _intro_pending := false
 var _magnifier_told := false
+## Solo: the phone (button, P, "P: phone") only works once it is picked up.
+var _has_phone := false
 
 @onready var island: Island = $Island
 @onready var interiors: Node3D = $Interiors
@@ -80,6 +92,7 @@ func _ready() -> void:
 	spy.arrived.connect(_on_spy_arrived)
 	hud.magnifier_pressed.connect(_on_magnifier_button)
 	hud.phone_pressed.connect(_open_board)
+	hud.inventory_item.connect(_on_inventory_item)
 	hud.leave_pressed.connect(_leave)
 	hud.spot_clicked.connect(_on_spot_clicked)
 	board.closed.connect(_on_board_closed)
@@ -114,6 +127,31 @@ func _process(delta: float) -> void:
 			_trigger_alert()
 	if _can_act():
 		_update_spots()
+	_steer_spy()
+
+
+## WASD / arrow keys walk the spy. On the map "up" is -X -Z (the camera looks
+## from +X +Z). In the magnifier's close-up, W walks the way the eyes look.
+func _steer_spy() -> void:
+	var dir := Vector3.ZERO
+	if _can_act() and not Net.is_vex():
+		var up := Vector3(-1, 0, -1).normalized()
+		var right := Vector3(1, 0, -1).normalized()
+		if magnifier and view.amount > 0.5:
+			up = Vector3(-sin(view.yaw), 0, -cos(view.yaw))
+			right = Vector3(cos(view.yaw), 0, -sin(view.yaw))
+		if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
+			dir += up
+		if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
+			dir -= up
+		if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+			dir += right
+		if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+			dir -= right
+	if dir != Vector3.ZERO:
+		_pending = {}
+		island.marker.hide()
+	spy.drive = dir
 
 
 # --- input --------------------------------------------------------------
@@ -151,7 +189,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if key and key.pressed and not key.echo:
 		match key.keycode:
 			KEY_P, KEY_B:
-				_open_board()
+				if Net.in_match:
+					_open_board()
+			KEY_I:
+				if not Net.in_match:
+					hud.toggle_inventory()
 			KEY_ESCAPE:
 				if state == State.INSIDE:
 					_leave()
@@ -168,8 +210,11 @@ func _set_state(s: State) -> void:
 	if not _can_act():
 		_mag_toggle = false
 		hud.update_spots([])
+		hud.close_inventory()
+		_dwell_spot = null
+		_dwell = 0.0
+		hud.set_spot_progress(null, 0.0)
 	_refresh_magnifier()
-	hud.set_hint_visible(s == State.PLAY)
 
 
 func _click(pos: Vector2) -> void:
@@ -322,6 +367,8 @@ func _refresh_magnifier() -> void:
 	magnifier = on
 	lens.visible = on
 	hud.set_magnifier(on)
+	if on:
+		_show_explore_hint(false)
 	if Net.in_match:
 		director.spy_magnifier(on)
 	if on:
@@ -332,11 +379,21 @@ func _refresh_magnifier() -> void:
 			view.open()
 		if not _close_up_told:
 			_close_up_told = true
-			hud.say("Close-up: point at a screen edge (or A/D) to look around. The wheel zooms in.", 6.0)
+			hud.say("Close-up: point at a screen edge to look around, WASD to walk. The wheel zooms in.", 6.0)
 		_update_spots()
 	else:
 		# Put away by the player: swoop back out. A door or the board: cut.
 		view.close(not _can_act())
+
+
+## "Explore the city with the magnifier" stays in the bottom message line until
+## the magnifier is used for the first time.
+func _show_explore_hint(on: bool) -> void:
+	var text: String = GameState.opening.get("drop_line", "")
+	if on:
+		hud.say(text, 600.0)
+	else:
+		hud.clear_message(text)
 
 
 ## The ground or building point under the pointer, or Vector3.INF.
@@ -351,8 +408,9 @@ func _ground_under_mouse() -> Vector3:
 	return Vector3.INF if hit.is_empty() else hit["position"]
 
 
-## Each frame of play: moves the lens, and marks the clues to click. Obvious
-## ones (the dropped phone) always show; hidden ones only inside the lens.
+## Each frame of play: moves the lens, and marks the clues to click. Only with
+## the magnifier out: obvious ones (the dropped phone) show anywhere, hidden
+## ones only inside the lens.
 func _update_spots() -> void:
 	var size := get_viewport().get_visible_rect().size
 	var radius := LENS_RADIUS * size.y
@@ -365,7 +423,8 @@ func _update_spots() -> void:
 	var found := []
 	for node in get_tree().get_nodes_in_group("hidden_spots"):
 		var spot := node as HiddenSpot
-		if spot == null or not spot.is_active() or not (spot.obvious or magnifier):
+		# Nothing shows without the magnifier, the dropped phone included.
+		if spot == null or not spot.is_active() or not magnifier:
 			continue
 		if cam.is_position_behind(spot.global_position) or view.hides(spot.global_position):
 			continue
@@ -373,6 +432,37 @@ func _update_spots() -> void:
 		if spot.obvious or p.distance_to(_mouse) <= radius:
 			found.append([spot, p])
 	hud.update_spots(found)
+	_update_dwell(found, radius)
+
+
+## Holding the lens on a clue fills a ring around its flower; when full, the
+## clue opens as if clicked (the spy walks there first if it is far).
+func _update_dwell(found: Array, radius: float) -> void:
+	var target: HiddenSpot
+	var best := radius
+	for f in found:
+		var d: float = (f[1] as Vector2).distance_to(_mouse)
+		if d <= best:
+			best = d
+			target = f[0]
+	if target != _dwell_done:
+		_dwell_done = null
+	if target == null or target == _dwell_done:
+		_dwell_spot = null
+		_dwell = 0.0
+	elif target != _dwell_spot:
+		_dwell_spot = target
+		_dwell = 0.0
+	else:
+		_dwell += get_process_delta_time()
+	hud.set_spot_progress(_dwell_spot, _dwell / DWELL_TIME)
+	if _dwell_spot and _dwell >= DWELL_TIME:
+		var spot := _dwell_spot
+		_dwell_done = spot
+		_dwell_spot = null
+		_dwell = 0.0
+		hud.set_spot_progress(null, 0.0)
+		_on_spot_clicked(spot)
 
 
 func _on_spot_clicked(spot: HiddenSpot) -> void:
@@ -392,7 +482,7 @@ func _collect(spot: HiddenSpot) -> void:
 	if not GameState.collect(spot.scrap_id):
 		return
 	_pop_label(spot.global_position, s.get("title", ""))
-	hud.refresh()
+	_refresh_hud()
 	if Net.in_match:
 		director.spy_collected(spot)
 		hud.pulse_board(true)
@@ -405,15 +495,16 @@ func _collect(spot: HiddenSpot) -> void:
 		# Something to read at once: the spy picks up the dropped phone.
 		if spot == island.get_node_or_null("Clues/Spot_phone"):
 			_show_dropped_phone(false)
+			_take_phone()
 		_open_phone(spot.scrap_id)
 		return
 	hud.pulse_board(true)
 	if GameState.all_collected():
-		hud.say("That's every clue. Open your phone (P) and post the truth.", 6.0)
+		hud.say("That's every clue. Open your inventory (I), then the phone, and post the truth.", 6.0)
 	elif not GameState.open_leads(spot.scrap_id).is_empty():
-		hud.say("Found: %s. Open your phone (P): it leads to another clue." % s.get("title", ""), 6.0)
+		hud.say("Found: %s. It is in your inventory (I) and leads to another clue." % s.get("title", ""), 6.0)
 	elif not _found_any:
-		hud.say("Found: %s. Open your phone (P) to look at it." % s.get("title", ""), 6.0)
+		hud.say("Found: %s. It is in your inventory (I): click it to look at it." % s.get("title", ""), 6.0)
 	else:
 		hud.say("Found: %s  ·  %s" % [s.get("title", ""), s.get("detail", "")])
 	_found_any = true
@@ -444,6 +535,8 @@ func _pop_label(pos: Vector3, text: String) -> void:
 func _open_board() -> void:
 	if not _can_act() or GameState.scrap_count() == 0:
 		return
+	if not Net.in_match and not _has_phone:
+		return
 	if not Net.in_match:
 		_open_phone()
 		return
@@ -472,14 +565,14 @@ func _open_phone(clue_id := "") -> void:
 func _on_phone_closed() -> void:
 	rig.zoom_enabled = _board_return == State.PLAY
 	_set_state(_board_return)
-	hud.refresh()
+	_refresh_hud()
 	if _intro_pending:
 		_intro_pending = false
 		_say_intro()
 
 
 func _on_phone_clue(_id: String) -> void:
-	hud.refresh()
+	_refresh_hud()
 
 
 ## The case's opening line, then (once) how to use the magnifier.
@@ -521,7 +614,7 @@ func _after_case() -> void:
 	story.hide_caption()
 	var next := GameState.FINALE if p >= GameState.LAST_CASE else p + 1
 	GameState.start_phase(next)
-	hud.refresh()
+	_refresh_hud()
 	var c := GameState.current_case()
 	# The next lie arrives on every phone.
 	var alert: Dictionary = c.get("alert", {})
@@ -625,6 +718,9 @@ func _exit_interior() -> void:
 func _show_title() -> void:
 	state = State.TITLE
 	GameState.reset()
+	_show_explore_hint(false)
+	_has_phone = false
+	_refresh_inventory()
 	ColorFX.set_all(true)
 	island.set_alert(false)
 	island.set_crowd_mode(Npc.Mode.CALM)
@@ -648,7 +744,7 @@ func _begin_walk() -> void:
 	hud.visible = true
 	hud.set_alert(false)
 	hud.set_lead("")
-	hud.refresh()
+	_refresh_hud()
 	hud.set_magnifier_available(false)
 	hud.set_hint(HINT_WALK)
 	await _tween_camera(spy.global_position, PLAY_ZOOM, 1.6).finished
@@ -682,13 +778,14 @@ func _trigger_alert() -> void:
 	_apply_barks(GameState.current_case().get("barks", {}))
 	await _drop_phone()
 	island.show_lead(GameState.lead_building())
-	hud.set_lead(GameState.lead_text())
-	hud.refresh()
+	# Solo: no lead text at the top in the first case; later cases show theirs.
+	hud.set_lead(GameState.lead_text() if Net.in_match else "")
+	_refresh_hud()
 	hud.set_magnifier_available(true)
-	hud.set_hint(HINT_FULL)
+	hud.set_hint(HINT_MATCH if Net.in_match else HINT_NO_PHONE)
 	_intro_pending = true
 	_resume_play()
-	hud.say(o.get("drop_line", ""), 7.0)
+	_show_explore_hint(true)
 
 
 ## A panicked passer-by runs past the spy and drops their phone nearby.
@@ -720,6 +817,56 @@ func _drop_phone() -> void:
 	await tw.finished
 
 
+## The spy picks up the dropped phone: from now on it is in the inventory.
+func _take_phone() -> void:
+	_has_phone = true
+	_refresh_inventory()
+
+
+## The clue counter, the board button and the inventory.
+func _refresh_hud() -> void:
+	hud.refresh()
+	_refresh_inventory()
+
+
+## Solo: the inventory holds the phone (once picked up) and every clue of
+## this case found out in town. Clues found inside the phone stay there.
+func _refresh_inventory() -> void:
+	if Net.in_match:
+		return
+	var items := []
+	if _has_phone:
+		items.append({"id": "phone", "title": "Phone", "kind": "phone"})
+	var phone_spot := island.get_node_or_null("Clues/Spot_phone")
+	# The counter at the top: objects out in town, each one counts once (the
+	# phone too, however much is inside it).
+	var found := 0
+	var total := 0
+	for node in get_tree().get_nodes_in_group("hidden_spots"):
+		var spot := node as HiddenSpot
+		if spot == null or spot.phase != GameState.phase:
+			continue
+		total += 1
+		if not GameState.is_collected(spot.scrap_id):
+			continue
+		found += 1
+		if spot == phone_spot:
+			continue
+		var s := GameState.scrap(spot.scrap_id)
+		items.append({"id": spot.scrap_id, "title": s.get("title", ""), "kind": s.get("kind", "")})
+	hud.set_inventory(items, found, total)
+	if not items.is_empty():
+		hud.set_hint(HINT_FULL)
+
+
+## A click on an inventory slot: the phone opens on its case file, a clue
+## opens on its page.
+func _on_inventory_item(id: String) -> void:
+	if not _can_act():
+		return
+	_open_phone("" if id == "phone" else id)
+
+
 ## The dropped phone and its spot, hidden until the panic.
 func _show_dropped_phone(on: bool, at := Vector3.ZERO) -> void:
 	var prop := island.get_node_or_null("Clues/DroppedPhone") as Node3D
@@ -745,7 +892,7 @@ func _present_lead() -> void:
 	var id := GameState.lead_building()
 	island.show_lead(id)
 	hud.set_lead(GameState.lead_text())
-	hud.refresh()
+	_refresh_hud()
 	var c := GameState.current_case()
 	if not c.is_empty():
 		story.caption("Case %d: %s.  %s" % [GameState.phase, c.get("case", ""), c.get("question", "")])
@@ -841,7 +988,7 @@ func _start_match() -> void:
 	hud.set_alert(true)
 	island.show_lead(GameState.lead_building())
 	hud.set_lead(GameState.lead_text())
-	hud.refresh()
+	_refresh_hud()
 	var c := GameState.current_case()
 	hud.say("Case: %s. %s  Hold Space to search." % [c.get("case", ""), c.get("question", "")], 6.0)
 	_resume_play()
@@ -866,7 +1013,7 @@ func _next_case_quick() -> void:
 	hud.pulse_board(false)
 	island.show_lead(GameState.lead_building())
 	hud.set_lead(GameState.lead_text())
-	hud.refresh()
+	_refresh_hud()
 	var text := "%s returns! Panic -25%%." % info["name"]
 	if kept > 0:
 		text += "  But %d fake%s went out in your report: Panic +%d%%." % [kept, "s" if kept > 1 else "", kept * 10]

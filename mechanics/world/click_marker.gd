@@ -1,6 +1,6 @@
 class_name ClickMarker
 extends MeshInstance3D
-## The pulsing ring that shows where the spy is walking to.
+## Used to be a ring where the spy walks to; kept hidden.
 
 var _t := 0.0
 
@@ -9,10 +9,9 @@ func _ready() -> void:
 	visible = false
 
 
-func show_at(p: Vector3) -> void:
-	global_position = p + Vector3.UP * 0.05
-	_t = 0.0
-	visible = true
+## The ring on the ground is gone: clicking to walk shows nothing.
+func show_at(_p: Vector3) -> void:
+	visible = false
 
 
 func _process(delta: float) -> void:

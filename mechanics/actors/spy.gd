@@ -44,7 +44,15 @@ func is_at(p: Vector3, tolerance := 0.35) -> bool:
 	return _flat_distance(p) < tolerance
 
 
+## Keyboard steering (WASD): a flat world direction set every frame by the
+## player, or ZERO. Cancels any click-walk while held.
+var drive := Vector3.ZERO
+
+
 func _physics_process(delta: float) -> void:
+	if drive != Vector3.ZERO:
+		_drive_step(delta)
+		return
 	if not walking:
 		visual.position.y = lerpf(visual.position.y, 0.0, 1.0 - exp(-12.0 * delta))
 		return
@@ -65,6 +73,34 @@ func _physics_process(delta: float) -> void:
 	if to.length_squared() > 0.0001:
 		var yaw := atan2(to.x, to.z)
 		visual.rotation.y = lerp_angle(visual.rotation.y, yaw, 1.0 - exp(-turn_sharpness * delta))
+	_bob += delta * speed * 2.6
+	visual.position.y = absf(sin(_bob)) * 0.12
+
+
+## One step along `drive`, kept on the walkable area. Slides along walls by
+## trying each axis alone when the full step is blocked.
+func _drive_step(delta: float) -> void:
+	if walking:
+		stop()
+	var dir := drive.normalized()
+	var map := get_navigation_map()
+	var step := speed * delta
+	var moved := false
+	for d in [dir, Vector3(dir.x, 0, 0), Vector3(0, 0, dir.z)]:
+		if (d as Vector3).length() < 0.01:
+			continue
+		var want: Vector3 = global_position + (d as Vector3).normalized() * step * (d as Vector3).length()
+		var got := NavigationServer3D.map_get_closest_point(map, want)
+		if Vector2(got.x - want.x, got.z - want.z).length() < 0.03:
+			global_position.x = want.x
+			global_position.z = want.z
+			moved = true
+			break
+	if not moved:
+		visual.position.y = lerpf(visual.position.y, 0.0, 1.0 - exp(-12.0 * delta))
+		return
+	_snap_to_ground()
+	visual.rotation.y = lerp_angle(visual.rotation.y, atan2(dir.x, dir.z), 1.0 - exp(-turn_sharpness * delta))
 	_bob += delta * speed * 2.6
 	visual.position.y = absf(sin(_bob)) * 0.12
 
