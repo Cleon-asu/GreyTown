@@ -20,8 +20,8 @@ const LAYER_BUILDING := 1 << 1
 const LAYER_INTERACT := 1 << 3
 const MODEL_NODE := "Model"
 const FADE_SHADER := preload("res://shaders/greyable_fade.gdshader")
-const FADE_PARAMS := ["albedo", "albedo_texture", "color_group", "restore", "roughness",
-	"emission_strength", "grey_tint", "grain", "paper"]
+const WATERCOLOR_SHADER := preload("res://shaders/watercolor_building.gdshader")
+const WATERCOLOR_FADE_SHADER := preload("res://shaders/watercolor_building_fade.gdshader")
 ## How far the roof lifts while the building opens.
 const ROOF_LIFT := 1.5
 
@@ -67,19 +67,19 @@ const ROOF_LIFT := 1.5
 		_queue_rebuild()
 
 @export_group("Materials")
-@export var wall_material: Material = preload("res://materials/m_wall_white.tres"):
+@export var wall_material: Material = preload("res://materials/m_bld_wall.tres"):
 	set(v):
 		wall_material = v
 		_queue_rebuild()
-@export var roof_material: Material = preload("res://materials/m_roof_terracotta.tres"):
+@export var roof_material: Material = preload("res://materials/m_bld_roof_terracotta.tres"):
 	set(v):
 		roof_material = v
 		_queue_rebuild()
-@export var window_material: Material = preload("res://materials/m_window.tres"):
+@export var window_material: Material = preload("res://materials/m_bld_window.tres"):
 	set(v):
 		window_material = v
 		_queue_rebuild()
-@export var door_material: Material = preload("res://materials/m_door.tres"):
+@export var door_material: Material = preload("res://materials/m_bld_door.tres"):
 	set(v):
 		door_material = v
 		_queue_rebuild()
@@ -138,6 +138,7 @@ func _rebuild() -> void:
 	else:
 		_build_greybox()
 	_roof_base_y = roof_node.position.y if roof_node else 0.0
+	_tag_meshes()
 	_build_collision()
 	# Every building has a clickable door: decorative ones answer with closed_line.
 	door_area = _build_door_area()
@@ -199,16 +200,31 @@ func _fade_material(base: Material) -> ShaderMaterial:
 	var fade: ShaderMaterial = _fade_materials.get(base)
 	if fade == null:
 		fade = ShaderMaterial.new()
-		fade.shader = FADE_SHADER
+		var watercolor: bool = base is ShaderMaterial and base.shader == WATERCOLOR_SHADER
+		fade.shader = WATERCOLOR_FADE_SHADER if watercolor else FADE_SHADER
 		_fade_materials[base] = fade
-	if base is ShaderMaterial:
-		for p in FADE_PARAMS:
-			var v = base.get_shader_parameter(p)
+	if base is ShaderMaterial and base.shader:
+		# Copy every setting (colour state, grime, wobble) so the fade matches.
+		for u in base.shader.get_shader_uniform_list():
+			var v = base.get_shader_parameter(u.name)
 			if v != null:
-				fade.set_shader_parameter(p, v)
+				fade.set_shader_parameter(u.name, v)
 	elif base is StandardMaterial3D:
 		fade.set_shader_parameter("albedo", base.albedo_color)
 	return fade
+
+
+## Tells the watercolor shaders about each mesh (instance uniforms, so the
+## materials stay shared): its local bounding box for the edge grime and the
+## outline, and the ground height for the floor dirt. Works for the grey box and
+## for an imported "Model" alike.
+func _tag_meshes() -> void:
+	var ground := global_position.y if is_inside_tree() else position.y
+	for mi in find_children("*", "MeshInstance3D", true, false):
+		var box: AABB = mi.get_aabb()
+		mi.set_instance_shader_parameter("edge_box_center", box.get_center())
+		mi.set_instance_shader_parameter("edge_box_half", box.size * 0.5)
+		mi.set_instance_shader_parameter("ground_y", ground)
 
 
 # --- grey box ---------------------------------------------------------------

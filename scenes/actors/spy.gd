@@ -11,10 +11,17 @@ const LAYER_GROUND := 1 << 0
 @export var turn_sharpness := 14.0
 
 var walking := false
+## The facing the body turns to (one of four, see CharacterModel.four_way_yaw).
+var facing := 0.0
 
 @onready var agent: NavigationAgent3D = $NavigationAgent3D
 @onready var visual: Node3D = $Visual
 @onready var model: CharacterModel = $Visual/Model
+
+
+func _ready() -> void:
+	facing = CharacterModel.snap_yaw(visual.rotation.y)
+	visual.rotation.y = facing
 
 
 func get_navigation_map() -> RID:
@@ -46,6 +53,8 @@ func is_at(p: Vector3, tolerance := 0.35) -> bool:
 
 
 func _physics_process(delta: float) -> void:
+	# Keeps turning after a stop, so the body never rests between two facings.
+	visual.rotation.y = lerp_angle(visual.rotation.y, facing, 1.0 - exp(-turn_sharpness * delta))
 	if not walking:
 		model.set_motion(0.0)
 		return
@@ -65,8 +74,7 @@ func _physics_process(delta: float) -> void:
 		global_position += to.normalized() * step
 	_snap_to_ground()
 	if to.length_squared() > 0.0001:
-		var yaw := atan2(to.x, to.z)
-		visual.rotation.y = lerp_angle(visual.rotation.y, yaw, 1.0 - exp(-turn_sharpness * delta))
+		facing = CharacterModel.four_way_yaw(to, facing)
 	model.set_motion(speed)
 
 

@@ -10,10 +10,12 @@ const PRESETS := {
 	"lady": {
 		"label": "Lady",
 		"path": "res://assets/characters/lady.glb",
+		"eyes": false,
 	},
 	"bomber": {
 		"label": "Bomber",
 		"path": "res://assets/characters/bomber.glb",
+		"eyes": false,
 	},
 	# Not in the game yet. Taller than the others: its head is 0.17 higher.
 	"boss": {
@@ -242,11 +244,11 @@ func _load_character(id: String) -> void:
 	_update_status()
 
 
-## Same eye as in the game: the detective's from spy.tscn (Visual/Model), the
-## others with the crowd's default eye height (Npc.eye_top) or their preset's.
+## Same eyes as in the game: the detective's from spy.tscn (Visual/Model). The
+## boss copies them at its own eye height; the lady and bomber have none.
 func _copy_eye_settings(id: String) -> void:
-	if id != "detective":
-		_model.eye_top = PRESETS[id].get("eye_top", 0.87)
+	_model.eyes = PRESETS[id].get("eyes", true)
+	if not _model.eyes:
 		return
 	_spy_saved_at = FileAccess.get_modified_time(SPY_SCENE)
 	# Read the file fresh each time, so values saved in the editor show up.
@@ -259,6 +261,8 @@ func _copy_eye_settings(id: String) -> void:
 			if prop_name.begins_with("eye_") or prop_name.begins_with("pupil_"):
 				_model.set(prop_name, source.get(prop_name))
 	spy.free()
+	if PRESETS[id].has("eye_top"):
+		_model.eye_top = PRESETS[id].eye_top
 
 
 ## Twice a second: if spy.tscn was saved, rebuild the character with its new eye.
