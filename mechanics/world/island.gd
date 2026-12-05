@@ -11,6 +11,20 @@ const BLOOM := preload("res://art/materials/m_bloom.tres")
 ## The paving covers x and z from -14.6 to 14.6; the promenade is the front strip.
 const PAVED_HALF := 14.4
 const PROMENADE_Z := Vector2(11.5, 14.4)
+## Inside a room. The camera looks from +X +Z, so a box shows its +Z face on the
+## left of the screen and its +X face on the right.
+## Sun direction (degrees): from high up on the +Z side, so the left faces are lit
+## and the right faces fall in the toon shadow band, and furniture drops a short
+## shadow toward the back wall, where the camera can see it. Outside, the sun keeps
+## its own direction from island.tscn.
+## First number: height (-90 straight down, shorter shadows; -55 longer).
+## Second: 0 lights the left faces; turn it toward 90 to light the right ones
+## instead (both lit, same color, around 45).
+const INDOOR_SUN_ROTATION := Vector3(-65, 10, 0)
+## Sun strength inside. Lit faces get ambient + sun, shadowed ones ambient only.
+const INDOOR_SUN_ENERGY := 0.8
+## How bright the shadows are inside (the ambient light). Lower = darker shadows.
+const INDOOR_AMBIENT_ENERGY := 0.3
 
 @onready var nav_region: NavigationRegion3D = $NavRegion
 @onready var buildings: Node3D = $NavRegion/Buildings
@@ -30,6 +44,7 @@ var _night_env: Environment
 var _indoor_env: Environment
 var _night_sun_color: Color
 var _night_sun_energy: float
+var _night_sun_rotation: Vector3
 
 
 func _ready() -> void:
@@ -41,6 +56,7 @@ func _ready() -> void:
 	_night_env = world_env.environment
 	_night_sun_color = sun.light_color
 	_night_sun_energy = sun.light_energy
+	_night_sun_rotation = sun.rotation_degrees
 	_indoor_env = _make_indoor_env()
 	_build_pavers()
 	_build_planters()
@@ -60,7 +76,8 @@ func _process(delta: float) -> void:
 func set_indoor(on: bool) -> void:
 	world_env.environment = _indoor_env if on else _night_env
 	sun.light_color = Color(1.0, 0.96, 0.9) if on else _night_sun_color
-	sun.light_energy = 0.6 if on else _night_sun_energy
+	sun.light_energy = INDOOR_SUN_ENERGY if on else _night_sun_energy
+	sun.rotation_degrees = INDOOR_SUN_ROTATION if on else _night_sun_rotation
 
 
 func _make_indoor_env() -> Environment:
@@ -69,7 +86,7 @@ func _make_indoor_env() -> Environment:
 	env.background_color = Color(0.36, 0.6, 0.85)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color.WHITE
-	env.ambient_light_energy = 0.45
+	env.ambient_light_energy = INDOOR_AMBIENT_ENERGY
 	return env
 
 

@@ -193,6 +193,35 @@ func set_ghost(amount: float) -> void:
 			_fade_mesh(mi, amount, opaque)
 
 
+## Greys the whole building out and makes it see-through, for while the spy is
+## inside another building: the town stays in place around the room.
+## `alpha` is how solid it stays (0 gone, 1 solid). Off puts the real look back.
+func set_greyout(on: bool, alpha := 0.35) -> void:
+	for mi in find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		if m.mesh == null:
+			continue
+		for i in m.mesh.get_surface_count():
+			if not on:
+				m.set_surface_override_material(i, null)
+				continue
+			var grey := _fade_material(m.mesh.surface_get_material(i))
+			grey.set_shader_parameter("fade", alpha)
+			grey.set_shader_parameter("restore", 0.0)
+			m.set_surface_override_material(i, grey)
+
+
+## Off while the spy is inside a room standing on the island: the buildings
+## around it (and this one, if it is the one entered) must not catch clicks or
+## block the magnifier's line of sight to the room's clues. On puts it back.
+func set_solid(on: bool) -> void:
+	for node in find_children("*", "CollisionObject3D", true, false):
+		var co := node as CollisionObject3D
+		if not co.has_meta("solid_layer"):
+			co.set_meta("solid_layer", co.collision_layer)
+		co.collision_layer = co.get_meta("solid_layer") if on else 0
+
+
 ## How far the footprint reaches across the screen, from the center.
 func get_screen_half_width() -> float:
 	return (size.x + size.z) / 2.0 * 0.7072
@@ -217,6 +246,8 @@ func _fade_material(base: Material) -> ShaderMaterial:
 		var watercolor: bool = base is ShaderMaterial and base.shader == WATERCOLOR_SHADER
 		fade.shader = WATERCOLOR_FADE_SHADER if watercolor else FADE_SHADER
 		_fade_materials[base] = fade
+	# Full color unless the base says otherwise (set_greyout turns it down).
+	fade.set_shader_parameter("restore", 1.0)
 	if base is ShaderMaterial and base.shader:
 		# Copy every setting (colour state, grime, wobble) so the fade matches.
 		for u in base.shader.get_shader_uniform_list():

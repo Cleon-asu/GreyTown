@@ -2,7 +2,7 @@
 class_name Room
 extends NavigationRegion3D
 ## A dollhouse room: floor, the two back walls (the camera looks from +X +Z, so
-## the front stays open), back-wall windows, a doormat that is the way out, and
+## the front stays open; plain, no windows), a doormat that is the way out, and
 ## a dark backdrop. The front walls, the door and the ceiling are one-sided and
 ## face in: the dollhouse camera outside sees through them, the magnifier's
 ## close-up (inside, at eye height) sees a closed room. Furniture (Prop nodes) placed as children is cut out of the
@@ -28,6 +28,12 @@ const WALL := 0.25
 @export var wall_material: Material = preload("res://art/materials/m_wall_plaster.tres"):
 	set(v):
 		wall_material = v
+		_queue_rebuild()
+## The dark floor around the room. Off when the room stands on the island itself
+## (main.gd places it where its building is, with the town around it).
+@export var backdrop := true:
+	set(v):
+		backdrop = v
 		_queue_rebuild()
 
 var _gen: Node3D
@@ -85,10 +91,6 @@ func _rebuild() -> void:
 
 	_box(Vector3(WALL, h, d + WALL), Vector3(-w / 2.0 - WALL / 2.0, h / 2.0, -WALL / 2.0), wall_material)
 	_box(Vector3(w, h, WALL), Vector3(0, h / 2.0, -d / 2.0 - WALL / 2.0), wall_material)
-	var window_mat: Material = preload("res://art/materials/m_window.tres")
-	for t in [-0.25, 0.25]:
-		_box(Vector3(1.2, 1.4, 0.06), Vector3(w * t, h * 0.58, -d / 2.0 + 0.02), window_mat)
-		_box(Vector3(0.06, 1.4, 1.2), Vector3(-w / 2.0 + 0.02, h * 0.58, d * t), window_mat)
 
 	# Seen only from inside (see the class notes).
 	_inner(Vector2(d, h), Vector3(w / 2.0, h / 2.0, 0), Vector3(0, -90, 0), wall_material)
@@ -114,13 +116,14 @@ func _rebuild() -> void:
 	exit.position = Vector3(exit_offset, 0.3, d / 2.0 - 0.55)
 	_gen.add_child(exit)
 
-	var backdrop := MeshInstance3D.new()
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(300, 300)
-	plane.material = preload("res://art/materials/m_backdrop.tres")
-	backdrop.mesh = plane
-	backdrop.position.y = -0.8
-	_gen.add_child(backdrop)
+	if backdrop:
+		var under := MeshInstance3D.new()
+		var plane := PlaneMesh.new()
+		plane.size = Vector2(300, 300)
+		plane.material = preload("res://art/materials/m_backdrop.tres")
+		under.mesh = plane
+		under.position.y = -0.8
+		_gen.add_child(under)
 
 
 func _box(box_size: Vector3, pos: Vector3, mat: Material) -> void:

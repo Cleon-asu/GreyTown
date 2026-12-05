@@ -9,6 +9,10 @@ enum Group { NEUTRAL, BLUE, YELLOW, GREEN, RED, ALWAYS }
 signal changed
 
 const MATERIAL_DIR := "res://art/materials/"
+## How neutral surfaces follow the four colors: 1 = the plain average (one color
+## back = a quarter of the way), 2 = they stay greyish until most colors are back.
+## Matters most indoors, where the wood is brown, not near-grey like the walls outside.
+const NEUTRAL_CURVE := 2.0
 
 var _materials: Array[ShaderMaterial] = []
 var _restore := {Group.BLUE: 0.0, Group.YELLOW: 0.0, Group.GREEN: 0.0, Group.RED: 0.0}
@@ -71,7 +75,7 @@ func _value_for(group: int) -> float:
 			var sum := 0.0
 			for v in _restore.values():
 				sum += v
-			return sum / _restore.size()
+			return pow(sum / _restore.size(), NEUTRAL_CURVE)
 		_:
 			return _restore.get(group, 0.0)
 

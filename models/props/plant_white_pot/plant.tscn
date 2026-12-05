@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://models/props/plant_white_pot/plant.gd" id="1_script"]
+[ext_resource type="Mesh" path="res://models/props/plant_white_pot/plant_white_pot.obj" id="2_mesh"]
+
+[node name="Plant" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="Mesh" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.422, 0, 0, 0, 0.422, 0, 0, 0, 0.422, -0.022, 0.488, -0.028)
+mesh = ExtResource("2_mesh")
+
+[node name="NavObstacle" type="NavigationObstacle3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+height = 2.5
+vertices = PackedVector3Array(-0.3, 0, -0.3, 0.3, 0, -0.3, 0.3, 0, 0.3, -0.3, 0, 0.3)
+affect_navigation_mesh = true
+avoidance_enabled = false

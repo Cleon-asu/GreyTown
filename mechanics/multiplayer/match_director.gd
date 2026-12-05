@@ -776,8 +776,8 @@ func _toggle_peek() -> void:
 	_peek.position = Main.INTERIOR_ORIGIN
 	main.interiors.add_child(_peek)
 	_where = _spy_where
-	main.rig.snap_to(_peek.get_view_center(), _peek.camera_zoom * 1.2)
-	main.rig.zoom = _peek.camera_zoom
+	main.rig.snap_to(_peek.get_view_center(), _peek.get_camera_zoom() * 1.2)
+	main.rig.zoom = _peek.get_camera_zoom()
 	_update_visibility()
 	_refresh_ui()
 
