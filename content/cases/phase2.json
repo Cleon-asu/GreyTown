@@ -3,19 +3,19 @@
   "case": "The shark photo",
   "question": "Does it look real?",
   "building": "cafe",
-  "lead": "The fake account now has a photo. Its location: House No. 7. Search the house.",
+  "lead": "A news page, Cascais News 24, now posts the alert with a photo. Its location: House No. 7. Search the house.",
   "alert": {
     "kicker": "NEW POST",
-    "text": "PHOTO PROOF: the shark at the marina! Still think it's fake?",
-    "from": "Cascais Town Hal1  ·  @CascaisTownHal1"
+    "text": "SHARK ALERT, now with PHOTO PROOF: a great white at the marina!",
+    "from": "Cascais News 24  ·  @cascaisnews24"
   },
-  "intro_line": "The fake account posted a photo, and the panic is back. Look at it on your phone (P).",
+  "intro_line": "The shark alert is back, now with a photo, from a news page. Look at it on your phone.",
   "barks": {
     "Npc1": [
       "There's a PHOTO now. It has to be real!"
     ],
     "Npc2": [
-      "The fake account says it's at House No. 7. Strange address for a Town Hall."
+      "Cascais News 24 says it's at House No. 7. Strange address for a newspaper."
     ],
     "Npc3": [
       "That fin looks... odd. Doesn't it?"
@@ -32,32 +32,32 @@
       "id": "shark_post",
       "start": true,
       "title": "The shark photo",
-      "detail": "Posted by @CascaisTownHal1",
+      "detail": "Posted by @cascaisnews24",
       "kind": "post",
       "time": "1 min",
-      "text": "PHOTO PROOF: the shark at the marina! Still think it's fake? Share!",
-      "stats": "9,800 shares",
+      "text": "SHARK ALERT! A great white was seen at the marina. PHOTO PROOF below. Get out of the water NOW and share this with everyone!",
+      "stats": "9,800 shares", "replies": "2.4K", "reposts": "9.8K", "likes": "21K", "views": "310K",
       "photo": "shark_fake",
       "spots": [
         {
           "at": [
-            0.555,
-            0.735
+            0.625,
+            0.54
           ],
           "clue": "fingers",
           "label": "The fin has fingers!"
         },
         {
           "at": [
-            0.18,
-            0.41
+            0.83,
+            0.776
           ],
           "label": "The sign says MARNIA DE CASACIS. AI tools often scramble letters."
         }
       ],
       "hint": "Click the photo to look at it with your magnifier.",
-      "name": "Cascais Town Hal1",
-      "handle": "@CascaisTownHal1",
+      "name": "Cascais News 24",
+      "handle": "@cascaisnews24",
       "verified": false
     },
     {

@@ -496,15 +496,15 @@ scrap_id = "fake_post"
 obvious = true
 
 [node name="NoticeBoard" type="Node3D" parent="Clues"]
-position = Vector3(-0.85, 0.98, -6.48)
+position = Vector3(-0.85, 1.0, -6.48)
 script = ExtResource("28_prop")
-size = Vector3(0.74, 0.94, 0.03)
+size = Vector3(0.98, 0.78, 0.03)
 blocks_path = false
 
 [node name="Notice" type="Node3D" parent="Clues"]
-position = Vector3(-0.85, 1.05, -6.45)
+position = Vector3(-0.85, 1.06, -6.45)
 script = ExtResource("28_prop")
-size = Vector3(0.6, 0.8, 0.04)
+size = Vector3(0.88, 0.66, 0.04)
 material = ExtResource("35_paper")
 blocks_path = false
 
