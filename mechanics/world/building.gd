@@ -26,6 +26,12 @@ const WATERCOLOR_FADE_SHADER := preload("res://art/shaders/watercolor_building_f
 const LIT_WINDOW := preload("res://art/materials/m_window_lit.tres")
 const PLINTH := preload("res://art/materials/m_wall_plinth.tres")
 const CORNICE := preload("res://art/materials/m_wall_cornice.tres")
+const DOOR_WIDTH := 1.1
+const WINDOW_WIDTH := 0.55
+## Clear wall kept between the door and the nearest window. The door stands out
+## of the wall, so from the camera's high angle a tighter window looks as if it
+## overlaps it.
+const DOOR_WINDOW_GAP := 0.4
 ## Strips per roof slope, from the eave up to the ridge.
 const ROOF_STEPS := 12
 ## How far the roof lifts while the building opens.
@@ -348,7 +354,7 @@ func _build_greybox() -> void:
 		_add_windows(DoorSide.PLUS_X)
 	# Arched door; deep enough to stand proud of the plinth band.
 	_add_arched(DoorSide.PLUS_Z if door_side == DoorSide.PLUS_Z else DoorSide.PLUS_X,
-		door_offset, 1.0, 1.1, 2.0, 0.3, door_material)
+		door_offset, 1.0, DOOR_WIDTH, 2.0, 0.3, door_material)
 	if scalloped_front:
 		_add_scallops()
 	_add_roof()
@@ -359,16 +365,18 @@ func _add_windows(side: DoorSide) -> void:
 	var floors := maxi(1, int(size.y / 2.6))
 	var count := maxi(1, int((along - 0.8) / 1.6))
 	var spacing := along / float(count + 1)
+	# Ground-floor windows closer than this (centre to centre) to the door are left out.
+	var door_clear := (DOOR_WIDTH + WINDOW_WIDTH) / 2.0 + DOOR_WINDOW_GAP
 	for f in floors:
 		var y := 1.6 + f * 2.6
 		if y + 0.45 > size.y - 0.2:
 			continue
 		for i in count:
 			var t := -along / 2.0 + spacing * (i + 1)
-			if f == 0 and side == door_side and absf(t - door_offset) < 1.0:
+			if f == 0 and side == door_side and absf(t - door_offset) < door_clear:
 				continue
 			var m: Material = LIT_WINDOW if _rng.randf() < lit_windows else window_material
-			_add_arched(side, t, y, 0.55, 0.85, 0.06, m)
+			_add_arched(side, t, y, WINDOW_WIDTH, 0.85, 0.06, m)
 
 
 ## A plinth band at the base and a cornice band under the roof, on all four sides.
