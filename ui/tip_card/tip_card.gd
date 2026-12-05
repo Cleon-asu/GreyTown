@@ -37,21 +37,28 @@ func open(case_data: Dictionary, color_info: Dictionary) -> void:
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_theme_constant_override("separation", 18)
 	card.add_child(v)
-	var eyebrow := UIStyle.label("TIP CARD  ·  " + case_data.get("verdict", ""), 22, UIStyle.SOFT, true)
+	# A case can say in its own words what the player did ("result"); else
+	# the card shows the skill and the habit.
+	var result: Dictionary = case_data.get("result", {})
+	var eyebrow := UIStyle.label(result.get("eyebrow", "TIP CARD  ·  " + case_data.get("verdict", "")), 22, UIStyle.SOFT, true)
 	eyebrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(eyebrow)
 	var check := Control.new()
 	check.custom_minimum_size = Vector2(0, 90)
 	check.draw.connect(_draw_check.bind(check, color))
 	v.add_child(check)
-	var skill := UIStyle.wrapped(case_data.get("skill", ""), 46, UIStyle.INK, 700, true)
+	var skill := UIStyle.wrapped(result.get("title", case_data.get("skill", "")), 40 if result else 46, UIStyle.INK, 700, true)
 	skill.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(skill)
-	var habit := UIStyle.wrapped(case_data.get("habit", ""), 28, UIStyle.SOFT, 700)
+	var habit := UIStyle.wrapped(result.get("text", case_data.get("habit", "")), 26 if result else 28, UIStyle.SOFT, 700)
 	habit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(habit)
+	if result.has("tip"):
+		var tip := UIStyle.wrapped(result["tip"], 24, color, 700, true)
+		tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(tip)
 	var fg := UIStyle.PAPER if color_info.get("light_text", true) else UIStyle.INK
-	var button := UIStyle.button("%s returns" % color_info.get("name", "Color"), color, fg, 30)
+	var button := UIStyle.button("Continue", color, fg, 30)
 	button.size_flags_horizontal = SIZE_SHRINK_CENTER
 	button.pressed.connect(_on_continue)
 	v.add_child(button)

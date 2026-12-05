@@ -35,8 +35,16 @@
       "time": "2 min",
       "text": "SHARK ALERT! A great white was seen at the marina. Get out of the water NOW and share this with everyone!",
       "stats": "4,200 shares",
+      "replies": "1.3K",
+      "reposts": "4.2K",
+      "likes": "8.9K",
+      "views": "97K",
       "account": "fake_account",
-      "hint": "Click the account name to check who posted it.",
+      "hint": "Investigate the account: click its name.",
+      "feed": [
+        {"name": "Ana Costa", "handle": "@ana.surf", "time": "1 min", "text": "Everyone out of the water!! My kids were swimming right there", "replies": "41", "reposts": "312", "likes": "1.1K", "views": "12K"},
+        {"name": "Marina Bar", "handle": "@marinabar_cascais", "time": "4 min", "text": "We are closing the terrace for now. Stay safe everyone.", "replies": "9", "reposts": "88", "likes": "406", "views": "5K"}
+      ],
       "name": "Cascais Town Hal1",
       "handle": "@CascaisTownHal1",
       "verified": false
@@ -62,14 +70,30 @@
     },
     {
       "id": "notice",
-      "title": "Town Hall notice",
+      "title": "Cascais Daily News",
       "detail": "Only trust the official account",
-      "kind": "note",
-      "heading": "TOWN HALL NOTICE",
-      "lines": [
-        "In an emergency, only trust information from our official account: @CascaisTownHall, with the check mark.",
-        "We will never ask you to share an alert."
+      "kind": "newspaper",
+      "open": true,
+      "paper": "CASCAIS DAILY NEWS",
+      "sections": ["THE BIG STORY", "LOCAL", "TOWN HALL", "MARINA", "WEATHER", "MARKET", "SPORT"],
+      "articles": [
+        {
+          "tags": ["PLANET", "PEACE", "WORLD"],
+          "headline": "Fake information is out there",
+          "text": "In an emergency, only trust the [b]official Town Hall account, @CascaisTownHall[/b], with the check mark. We will never ask you to share an alert."
+        },
+        {
+          "headline": "Local weekly market opens",
+          "text": "Starting this Sunday, the weekly market is open again. Browse the stalls every Sunday from [b]10 a.m. to 6 p.m.[/b] Come along, enjoy the atmosphere and see what the market has to offer!"
+        }
       ],
+      "steps_title": "Got an alert? Check it in three steps",
+      "steps": [
+        ["Who posted it?", "Look at the account name letter by letter."],
+        ["Is it verified?", "Look for the check mark, and ask whether the account is brand new."],
+        ["What does the official channel say?", "If the Town Hall says nothing, it is not real."]
+      ],
+      "steps_footer": "Stay calm. Check first. Then act.",
       "link": {
         "label": "Look up @CascaisTownHall",
         "clue": "real_account"
@@ -95,6 +119,12 @@
       ]
     }
   ],
+  "decide": {
+    "post": "fake_post",
+    "prompt": "What do you want to do?",
+    "like_why": "Liking spreads it further, and the grey gets darker. Look again: who really posted it?",
+    "report_done": "Reported. The fake account is gone, and the town breathes again."
+  },
   "post": {
     "prompt": "Everyone is sharing the shark alert. What do you post?",
     "choices": [
@@ -114,5 +144,11 @@
   },
   "verdict": "Fake account exposed",
   "skill": "Check who posted it",
-  "habit": "Find the official account: the exact name, the check mark, and when it was made."
+  "habit": "Find the official account: the exact name, the check mark, and when it was made.",
+  "result": {
+    "eyebrow": "YOU DID THE RIGHT THING",
+    "title": "You checked the account and reported it",
+    "text": "@CascaisTownHal1 was a fake: a number one in the name, no check mark, made today. You reported it instead of liking it, so the panic stops spreading and the town gets brighter.",
+    "tip": "Next time: check who posted it before you like or share."
+  }
 }

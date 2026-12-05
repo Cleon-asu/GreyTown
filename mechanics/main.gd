@@ -68,6 +68,8 @@ var _intro_pending := false
 var _magnifier_told := false
 ## Solo: the phone (button, P, "P: phone") only works once it is picked up.
 var _has_phone := false
+## The phone already came up by itself with "What do you want to do?".
+var _decide_shown := false
 
 @onready var island: Island = $Island
 @onready var interiors: Node3D = $Interiors
@@ -102,6 +104,7 @@ func _ready() -> void:
 	phone.closed.connect(_on_phone_closed)
 	phone.posted.connect(_on_case_closed)
 	phone.clue_found.connect(_on_phone_clue)
+	phone.decided.connect(_on_decided)
 	tip.continued.connect(_after_case)
 	story.started.connect(_begin_walk)
 	story.restart_requested.connect(_restart)
@@ -110,6 +113,7 @@ func _ready() -> void:
 	story.leave_pressed.connect(Net.leave)
 	lens.material.set_shader_parameter("radius", LENS_RADIUS)
 	view.setup(rig, spy, island.get_node_or_null("Sun") as DirectionalLight3D)
+	_hang_newspaper()
 	if Net.in_match:
 		director.setup()
 		_start_match()
@@ -508,6 +512,8 @@ func _collect(spot: HiddenSpot) -> void:
 		if spot == island.get_node_or_null("Clues/Spot_phone"):
 			_show_dropped_phone(false)
 			_take_phone()
+			_open_phone()   # the phone opens on its feed, the post on top
+			return
 		_open_phone(spot.scrap_id)
 		return
 	hud.pulse_board(true)
@@ -571,7 +577,74 @@ func _open_phone(clue_id := "") -> void:
 	island.marker.hide()
 	hud.pulse_board(false)
 	rig.zoom_enabled = false
+	if clue_id != "" and GameState.scrap(clue_id).get("kind", "") == "newspaper":
+		_open_newspaper(clue_id)
+		return
+	if phone.decide_ready and clue_id == "":
+		_decide_shown = true
 	phone.open(clue_id)
+
+
+## Like or Report under the fake post. Reporting lightens the grey; the phone
+## then closes the case (posted), as a right post did.
+func _on_decided(choice: String) -> void:
+	if choice == "report":
+		ColorFX.lift(0.35, 2.0)
+
+
+## The paper on the Town Hall wall shows the same front page as the clue
+## (rendered once into a texture), in place of the old text notice.
+func _hang_newspaper() -> void:
+	var board := island.get_node_or_null("Clues/Notice") as Prop
+	if board == null:
+		return
+	var data := {}
+	for s in GameState.cases.get(1, {}).get("scraps", []):
+		if s.get("kind", "") == "newspaper":
+			data = s
+	if data.is_empty():
+		return
+	var text := board.get_node_or_null("NoticeText")
+	if text:
+		text.visible = false
+	var vp := SubViewport.new()
+	vp.size = Vector2i(Newspaper.PAGE / 2.0)
+	vp.size_2d_override = Vector2i(Newspaper.PAGE)
+	vp.size_2d_override_stretch = true
+	vp.transparent_bg = true
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	var paper := Newspaper.new()
+	paper.build(data)
+	vp.add_child(paper)
+	board.add_child(vp)
+	var quad := MeshInstance3D.new()
+	var mesh := QuadMesh.new()
+	mesh.size = Vector2(board.size.x, board.size.x * Newspaper.PAGE.y / Newspaper.PAGE.x)
+	quad.mesh = mesh
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = vp.get_texture()
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	mat.roughness = 1.0
+	quad.material_override = mat
+	quad.position = Vector3(0, board.size.y / 2.0, board.size.z / 2.0 + 0.004)
+	board.add_child(quad)
+	# Draw it a few frames, then keep the picture.
+	get_tree().create_timer(0.5).timeout.connect(func():
+		vp.render_target_update_mode = SubViewport.UPDATE_DISABLED)
+
+
+## A newspaper clue opens big over the screen, not inside the phone. Its link
+## (the real account) goes on in the phone; closing works like the phone's.
+func _open_newspaper(id: String) -> void:
+	var view := NewspaperView.new()
+	phone.get_parent().add_child(view)
+	view.open(GameState.scrap(id))
+	view.closed.connect(func():
+		view.queue_free()
+		_on_phone_closed())
+	view.link_pressed.connect(func(clue: String):
+		view.queue_free()
+		phone.open_found(clue))
 
 
 func _on_phone_closed() -> void:
@@ -581,6 +654,10 @@ func _on_phone_closed() -> void:
 	if _intro_pending:
 		_intro_pending = false
 		_say_intro()
+	# Phone and paper both found: the phone comes up by itself, once, and asks
+	# what to do with the fake post.
+	if phone.decide_ready and not _decide_shown and _can_act():
+		_open_phone.call_deferred()
 
 
 func _on_phone_clue(_id: String) -> void:
@@ -736,6 +813,7 @@ func _show_title() -> void:
 	GameState.reset()
 	_show_explore_hint(false)
 	_has_phone = false
+	_decide_shown = false
 	_refresh_inventory()
 	ColorFX.set_all(true)
 	island.set_alert(false)
@@ -871,6 +949,8 @@ func _refresh_inventory() -> void:
 		var s := GameState.scrap(spot.scrap_id)
 		items.append({"id": spot.scrap_id, "title": s.get("title", ""), "kind": s.get("kind", "")})
 	hud.set_inventory(items, found, total)
+	# Every object of a Like/Report case found: the feed asks what to do.
+	phone.decide_ready = GameState.current_case().has("decide") and total > 0 and found >= total
 	if not items.is_empty():
 		hud.set_hint(_controls_hint(HINT_FULL))
 

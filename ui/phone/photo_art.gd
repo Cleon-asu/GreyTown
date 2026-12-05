@@ -82,13 +82,25 @@ func _lens_px() -> float:
 
 func _spot_pos(i: int) -> Vector2:
 	var at: Array = spots[i].get("at", [0.5, 0.5])
-	return Vector2(at[0], at[1]) * size
+	var r := _picture_rect()
+	return r.position + Vector2(at[0], at[1]) * r.size
+
+
+## Where the picture lies: a drawn picture fills the box; a picture file
+## keeps its shape and covers the box (cut at the sides), so the spots stay
+## on what they point at.
+func _picture_rect() -> Rect2:
+	if _tex == null:
+		return Rect2(Vector2.ZERO, size)
+	var t := _tex.get_size()
+	var k := maxf(size.x / t.x, size.y / t.y)
+	return Rect2((size - t * k) / 2.0, t * k)
 
 
 func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
 	if _tex:
-		draw_texture_rect(_tex, r, false)
+		draw_texture_rect(_tex, _picture_rect(), false)
 	else:
 		_draw_marina(art == "shark_fake")
 	draw_rect(r, UIStyle.INK, false, 3.0)
