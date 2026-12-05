@@ -19,7 +19,7 @@ noise = SubResource("Noise")
 
 [resource]
 shader = ExtResource("1_shader")
-shader_parameter/albedo = Color(0.05, 0.24, 0.42, 1)
+shader_parameter/albedo = Color(0.080, 0.300, 0.500, 1)
 shader_parameter/albedo_texture = SubResource("StreakTexture")
 shader_parameter/color_group = 1
 shader_parameter/roughness = 0.35

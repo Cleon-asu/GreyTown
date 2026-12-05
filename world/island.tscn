@@ -41,7 +41,7 @@ background_mode = 1
 background_color = Color(0.039, 0.071, 0.118, 1)
 ambient_light_source = 2
 ambient_light_color = Color(0.42, 0.52, 0.82, 1)
-ambient_light_energy = 0.18
+ambient_light_energy = 0.32
 tonemap_mode = 2
 glow_enabled = true
 glow_intensity = 1.0
@@ -140,7 +140,7 @@ script = ExtResource("1_island")
 environment = SubResource("Env")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
-rotation_degrees = Vector3(-50, 30, 0)
+rotation_degrees = Vector3(-50, -25, 0)
 light_color = Color(0.62, 0.76, 1, 1)
 light_energy = 0.75
 shadow_enabled = true
