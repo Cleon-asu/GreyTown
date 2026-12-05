@@ -49,7 +49,7 @@
 [ext_resource type="PackedScene" uid="uid://8aj8mnyupena" path="res://models/props/bench.glb" id="50_bench"]
 [ext_resource type="Script" uid="uid://ngikvbllkcsb" path="res://mechanics/actors/character_model.gd" id="51_character_model"]
 [ext_resource type="PackedScene" uid="uid://blseynjhpens4" path="res://models/props/streetlamp.glb" id="52_streetlamp"]
-[ext_resource type="PackedScene" uid="uid://6rrg0tr70fan" path="res://models/props/stairs.glb" id="53_stairs"]
+[ext_resource type="Script" path="res://mechanics/world/winding_stairs.gd" id="53_winding_stairs"]
 
 [sub_resource type="Environment" id="Env"]
 background_mode = 1
@@ -114,6 +114,13 @@ size = Vector3(29.2, 0.01, 3)
 
 [sub_resource type="BoxShape3D" id="BeachShape"]
 size = Vector3(7.2, 0.6, 21)
+
+[sub_resource type="Curve3D" id="StairsEdge"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 15, 0, 15, 0, 0, 0, 0, 0, 0, 11, 0, 15.6, 0, 0, 0, 0, 0, 0, 7, 0, 15.3, 0, 0, 0, 0, 0, 0, 3.5, 0, 17.0, 0, 0, 0, 0, 0, 0, 0, 0, 17.7, 0, 0, 0, 0, 0, 0, -4, 0, 17.2, 0, 0, 0, 0, 0, 0, -8, 0, 17.9, 0, 0, 0, 0, 0, 0, -12, 0, 17.3, 0, 0, 0, 0, 0, 0, -15, 0, 18.0, 0, 0, 0, 0, 0, 0, -17.5, 0, 19.6),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+}
+point_count = 10
 
 [sub_resource type="BoxMesh" id="BeachMesh"]
 material = ExtResource("13_sand")
@@ -343,7 +350,11 @@ shape = SubResource("BeachShape")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.55, -0.5, 4.5)
 mesh = SubResource("BeachMesh")
 
-[node name="Stairs" parent="NavRegion" instance=ExtResource("53_stairs")]
+[node name="WindingStairs" type="Node3D" parent="NavRegion"]
+script = ExtResource("53_winding_stairs")
+
+[node name="Edge" type="Path3D" parent="NavRegion/WindingStairs"]
+curve = SubResource("StairsEdge")
 
 [node name="Buildings" type="Node3D" parent="NavRegion" unique_id=1128525614]
 
