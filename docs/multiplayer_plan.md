@@ -67,7 +67,7 @@ Because 3D models (`.glb`), props, interiors and case files will keep changing o
 
 - A shared **Town Panic** meter runs from **0% to 100%** (starts at **20%**).
 - Panic creeps up slowly over time (~0.35%/s) so the Spy is always under pressure.
-- **Spy wins** by solving the match's cases and reaching **The Daily Tide** (`B6_Newspaper`) before Panic reaches 100%.
+- **Spy wins** by solving the match's cases and reaching **The Daily Tide** (the bell tower, `B5_BellTower`, id `newspaper`) before Panic reaches 100%.
 - **Minister Vex wins** if Panic reaches **100%** first.
 
 | Event | Panic change | Other effect |

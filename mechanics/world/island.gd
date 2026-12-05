@@ -114,7 +114,10 @@ func show_lead(building_id: String) -> void:
 	# only a place to look at (the Town Hall notice) has no door indicator.
 	# While a witness has not said where to go, the door shows nothing yet.
 	var waiting := GameState.lead_pending()
-	var enterable := b != null and b.enterable and b.interior_scene != null and not waiting
+	# Only a building that is already unlocked counts: the Town Hall has a room (from case 4)
+	# but in case 1 its lead is just the notice by the door.
+	var enterable := b != null and b.enterable and b.interior_scene != null and not waiting \
+			and b.unlock_phase <= GameState.phase
 	if enterable:
 		lead_marker.show_for(b)
 	else:

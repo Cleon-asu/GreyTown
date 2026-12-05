@@ -408,7 +408,8 @@ func _use_door(b: Building) -> void:
 		return
 	if b.unlock_phase > GameState.phase:
 		Audio.play_sfx("closed_door")
-		hud.say("%s is locked. Follow the lead first." % b.display_name)
+		hud.say(b.locked_line if b.locked_line != "" \
+				else "%s is locked. Follow the lead first." % b.display_name)
 		return
 	if b.interior_scene == null:
 		Audio.play_sfx("closed_door")
