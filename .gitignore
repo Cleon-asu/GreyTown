@@ -1,7 +1,14 @@
 # Godot 4+ specific ignores
 .godot/
 /android/
-addons/
+addons/*
+!addons/tube/
+!addons/webrtc_native/
+# webrtc_native: only the desktop builds (the web build uses the browser's own WebRTC).
+addons/webrtc_native/lib/*
+!addons/webrtc_native/lib/libwebrtc_native.windows.template_*.x86_64.dll
+!addons/webrtc_native/lib/libwebrtc_native.linux.template_*.x86_64.so
+!addons/webrtc_native/lib/libwebrtc_native.macos.template_*.universal.framework/
 # Godot-specific ignores
 *.translation
 export.cfg

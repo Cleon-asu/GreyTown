@@ -1,0 +1,49 @@
+{
+  "_comment": "Minister Vex's Fake Drop scraps (one is picked per drop, matching the open case) and Bot Flood lines. Each fake has a detail that gives it away; 'tell' is the reason shown when the spy links it or flags it.",
+  "fakes": {
+    "1": [
+      { "title": "Mayor's text", "detail": "Signed: the Mayor of Grey Twon",
+        "tell": "The mayor would spell the town's name right. Minister Vex planted this." },
+      { "title": "Backup sender", "detail": "From: T0WNHALL, with a zero",
+        "tell": "A zero where the O should be: a look-alike sender. Planted by Vex." },
+      { "title": "Leaked memo", "detail": "\"Send it at 21:00\", no name, no stamp",
+        "tell": "No author, no stamp, nothing to check. Vex planted it to waste your time." }
+    ],
+    "2": [
+      { "title": "Second photo", "detail": "Same flood, dated tomorrow",
+        "tell": "A photo from tomorrow can't exist yet. Vex planted it." },
+      { "title": "Eyewitness post", "detail": "\"I saw it myself!\", account made today",
+        "tell": "A brand-new account with no history is not a witness. Planted by Vex." },
+      { "title": "News clipping", "detail": "\"Sea wall breaks\", no paper's name",
+        "tell": "A clipping with no source proves nothing. Vex planted it." }
+    ],
+    "3": [
+      { "title": "@greytown_news", "detail": "Verified badge, 12 followers",
+        "tell": "A drawn-on badge and twelve followers: not a real news account. Planted by Vex." },
+      { "title": "Trending chart", "detail": "Screenshot, no date, no site",
+        "tell": "A screenshot without a date or site can't be checked. Vex planted it." },
+      { "title": "Fan club post", "detail": "\"Only Vex can save us\", 1 minute old",
+        "tell": "Campaign cheering is not evidence about the bots. Planted by Vex." }
+    ],
+    "4": [
+      { "title": "Rival's receipt", "detail": "Paid \"in cash euros\" by wire",
+        "tell": "Cash can't be sent by wire. A made-up receipt from Vex." },
+      { "title": "Anonymous tip", "detail": "\"The rival paid the bots\", unsigned",
+        "tell": "An unsigned tip that blames the rival, with no proof: Vex's own spin." },
+      { "title": "Bank statement", "detail": "Balance: 1,000,000.000 euros",
+        "tell": "Three decimals on a euro balance: a doctored statement. Planted by Vex." }
+    ]
+  },
+  "bots": [
+    "BREAKING: the sea wall is GONE. Share before they delete this!!",
+    "Only Minister Vex is keeping us safe. #VoteVex",
+    "I heard the cafe owner made the whole thing up",
+    "Don't trust the newspaper. They lie to you.",
+    "Why is NOBODY talking about this?!",
+    "100 families already left town. Are YOU next?",
+    "My cousin works at the harbor and he says it's way worse",
+    "Retweet if you're scared. Everyone is.",
+    "Experts agree: panic is the smart choice",
+    "They don't want you to see this video"
+  ]
+}

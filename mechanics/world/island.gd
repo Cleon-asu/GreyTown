@@ -1,0 +1,203 @@
+class_name Island
+extends Node3D
+## The island: bakes the walkable area at start, runs the siren, the crowd and
+## the lead marker. Player input lives in main.gd.
+
+const PAVING_TILE := preload("res://art/materials/m_paving_tile.tres")
+const STONE := preload("res://art/materials/m_stone.tres")
+const SOIL := preload("res://art/materials/m_soil.tres")
+const PLANT := preload("res://art/materials/m_plant.tres")
+const BLOOM := preload("res://art/materials/m_bloom.tres")
+## The paving covers x and z from -14.6 to 14.6; the promenade is the front strip.
+const PAVED_HALF := 14.4
+const PROMENADE_Z := Vector2(11.5, 14.4)
+
+@onready var nav_region: NavigationRegion3D = $NavRegion
+@onready var buildings: Node3D = $NavRegion/Buildings
+@onready var spy: Spy = $Spy
+@onready var rig: CameraRig = $CameraRig
+@onready var marker: ClickMarker = $ClickMarker
+@onready var lead_marker: LeadMarker = $LeadMarker
+@onready var crowd: Node3D = $Crowd
+@onready var siren: Node3D = $Siren
+@onready var siren_light: OmniLight3D = $Siren/Light
+@onready var world_env: WorldEnvironment = $WorldEnvironment
+@onready var sun: DirectionalLight3D = $Sun
+
+var alert := false
+var _t := 0.0
+var _night_env: Environment
+var _indoor_env: Environment
+var _night_sun_color: Color
+var _night_sun_energy: float
+
+
+func _ready() -> void:
+	# Baked at runtime so the grey box can change freely. Buildings cut their
+	# footprint out through their NavigationObstacle3D.
+	nav_region.bake_navigation_mesh(false)
+	spy.arrived.connect(marker.hide)
+	set_alert(false)
+	_night_env = world_env.environment
+	_night_sun_color = sun.light_color
+	_night_sun_energy = sun.light_energy
+	_indoor_env = _make_indoor_env()
+	_build_pavers()
+	_build_planters()
+
+
+func _process(delta: float) -> void:
+	if not alert:
+		return
+	_t += delta
+	var k := 0.5 + 0.5 * sin(_t * 7.0)
+	siren.scale = Vector3.ONE * (1.0 + 0.4 * k)
+	siren_light.light_energy = 0.5 + 3.5 * k
+
+
+## The dollhouse interiors keep a bright, readable daytime-style light; the
+## island itself is the night look. main.gd swaps at the black of the fade.
+func set_indoor(on: bool) -> void:
+	world_env.environment = _indoor_env if on else _night_env
+	sun.light_color = Color(1.0, 0.96, 0.9) if on else _night_sun_color
+	sun.light_energy = 0.6 if on else _night_sun_energy
+
+
+func _make_indoor_env() -> Environment:
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.36, 0.6, 0.85)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color.WHITE
+	env.ambient_light_energy = 0.45
+	return env
+
+
+func set_alert(on: bool) -> void:
+	alert = on
+	siren.visible = on
+
+
+func set_crowd_mode(mode: Npc.Mode) -> void:
+	for n in crowd.get_children():
+		if n is Npc:
+			n.set_mode(mode)
+
+
+func get_building(id: String) -> Building:
+	for b in buildings.get_children():
+		if b is Building and b.building_id == id:
+			return b
+	return null
+
+
+func show_lead(building_id: String) -> void:
+	var b := get_building(building_id)
+	if b:
+		lead_marker.show_for(b)
+	else:
+		lead_marker.hide_marker()
+
+
+func hide_lead() -> void:
+	lead_marker.hide_marker()
+
+
+# --- street details ---------------------------------------------------------
+
+## Hex paving tiles on the promenade and between the buildings (one MultiMesh).
+func _build_pavers() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	var hex := CylinderMesh.new()
+	hex.top_radius = 0.38
+	hex.bottom_radius = 0.38
+	hex.height = 0.02
+	hex.radial_segments = 6
+	hex.rings = 1
+	hex.material = PAVING_TILE
+	var spots: Array[Transform3D] = []
+	var guard := 0
+	while spots.size() < 170 and guard < 5000:
+		guard += 1
+		var p := Vector3(rng.randf_range(-PAVED_HALF, PAVED_HALF), 0.02, 0.0)
+		if spots.size() < 80:
+			p.z = rng.randf_range(PROMENADE_Z.x, PROMENADE_Z.y)
+		else:
+			p.z = rng.randf_range(-PAVED_HALF, PAVED_HALF)
+			if _under_building(p):
+				continue
+		spots.append(Transform3D(Basis(Vector3.UP, rng.randf_range(0.0, PI / 3.0)), p))
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = hex
+	mm.instance_count = spots.size()
+	for i in spots.size():
+		mm.set_instance_transform(i, spots[i])
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = "Pavers"
+	mmi.multimesh = mm
+	add_child(mmi)
+
+
+func _under_building(p: Vector3) -> bool:
+	for b in buildings.get_children():
+		if b is Building:
+			var d: Vector3 = p - to_local(b.global_position)
+			if absf(d.x) < b.size.x / 2.0 + 0.7 and absf(d.z) < b.size.z / 2.0 + 0.7:
+				return true
+	return false
+
+
+## Flower planters along the sea edge of the promenade (decoration only).
+func _build_planters() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var pot := CylinderMesh.new()
+	pot.top_radius = 0.62
+	pot.bottom_radius = 0.5
+	pot.height = 0.55
+	pot.radial_segments = 10
+	pot.rings = 1
+	pot.material = STONE
+	var soil := SphereMesh.new()
+	soil.radius = 0.55
+	soil.height = 0.5
+	soil.radial_segments = 8
+	soil.rings = 4
+	soil.material = SOIL
+	var leaves := SphereMesh.new()
+	leaves.radius = 0.5
+	leaves.height = 0.7
+	leaves.radial_segments = 8
+	leaves.rings = 4
+	leaves.material = PLANT
+	var bloom := SphereMesh.new()
+	bloom.radius = 0.15
+	bloom.height = 0.3
+	bloom.radial_segments = 6
+	bloom.rings = 3
+	bloom.material = BLOOM
+	var holder := Node3D.new()
+	holder.name = "Planters"
+	add_child(holder)
+	for x in [-12.2, -6.0, 0.5, 6.8, 12.4]:
+		var n := Node3D.new()
+		n.name = "Planter"
+		n.position = Vector3(x, 0.0, 14.0)
+		n.scale = Vector3.ONE * 1.2
+		holder.add_child(n)
+		_part(n, pot, Vector3(0, 0.275, 0))
+		_part(n, soil, Vector3(0, 0.55, 0))
+		_part(n, leaves, Vector3(0, 0.78, 0))
+		for i in 7:
+			var a := rng.randf() * TAU
+			var r := rng.randf_range(0.0, 0.4)
+			_part(n, bloom, Vector3(cos(a) * r, rng.randf_range(0.95, 1.2), sin(a) * r))
+
+
+func _part(parent: Node3D, mesh: Mesh, pos: Vector3) -> void:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.position = pos
+	parent.add_child(mi)

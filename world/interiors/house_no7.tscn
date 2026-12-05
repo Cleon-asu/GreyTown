@@ -1,0 +1,257 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://mechanics/world/interior.gd" id="1_interior"]
+[ext_resource type="Script" path="res://mechanics/world/room.gd" id="2_room"]
+[ext_resource type="Script" path="res://mechanics/world/prop.gd" id="3_prop"]
+[ext_resource type="Script" path="res://mechanics/clues/hidden_spot.gd" id="4_spot"]
+[ext_resource type="Material" path="res://art/materials/m_wood.tres" id="m_wood"]
+[ext_resource type="Material" path="res://art/materials/m_metal.tres" id="m_metal"]
+[ext_resource type="Material" path="res://art/materials/m_screen.tres" id="m_screen"]
+[ext_resource type="Material" path="res://art/materials/m_paper.tres" id="m_paper"]
+[ext_resource type="Material" path="res://art/materials/m_dark.tres" id="m_dark"]
+[ext_resource type="Material" path="res://art/materials/m_phone.tres" id="m_phone"]
+[ext_resource type="Material" path="res://art/materials/m_wall_white.tres" id="m_wall_white"]
+[ext_resource type="Material" path="res://art/materials/m_window.tres" id="m_window"]
+[ext_resource type="Material" path="res://art/materials/m_fabric_red.tres" id="m_fabric_red"]
+[ext_resource type="Material" path="res://art/materials/m_fabric_blue.tres" id="m_fabric_blue"]
+[ext_resource type="Material" path="res://art/materials/m_rug_yellow.tres" id="m_rug_yellow"]
+[ext_resource type="Material" path="res://art/materials/m_plant.tres" id="m_plant"]
+[ext_resource type="Material" path="res://art/materials/m_lamp_glow.tres" id="m_lamp_glow"]
+
+[sub_resource type="NavigationMesh" id="NavMesh"]
+geometry_parsed_geometry_type = 1
+geometry_collision_mask = 1
+cell_size = 0.25
+cell_height = 0.25
+agent_height = 1.5
+agent_radius = 0.5
+agent_max_climb = 0.25
+
+[node name="House7" type="Node3D"]
+script = ExtResource("1_interior")
+camera_zoom = 12
+welcome = "House No. 7, the fake account's address. Nobody's home. Where did that photo come from?"
+
+[node name="Room" type="NavigationRegion3D" parent="."]
+navigation_mesh = SubResource("NavMesh")
+script = ExtResource("2_room")
+size = Vector3(9, 3.2, 8)
+exit_offset = 2.5
+
+[node name="Rug" type="Node3D" parent="Room"]
+position = Vector3(1.4, 0, -1.4)
+script = ExtResource("3_prop")
+size = Vector3(3.6, 0.02, 2.6)
+material = ExtResource("m_rug_yellow")
+blocks_path = false
+
+[node name="Desk" type="Node3D" parent="Room"]
+position = Vector3(-2.6, 0, -3.3)
+script = ExtResource("3_prop")
+size = Vector3(2, 0.75, 0.8)
+material = ExtResource("m_wood")
+
+[node name="DeskChair" type="Node3D" parent="Room"]
+position = Vector3(-2.9, 0, -2.45)
+script = ExtResource("3_prop")
+size = Vector3(0.5, 0.5, 0.5)
+material = ExtResource("m_fabric_blue")
+
+[node name="LaptopBase" type="Node3D" parent="Room"]
+position = Vector3(-3.15, 0.75, -3.2)
+script = ExtResource("3_prop")
+size = Vector3(0.5, 0.03, 0.35)
+material = ExtResource("m_metal")
+blocks_path = false
+
+[node name="LaptopScreen" type="Node3D" parent="Room"]
+position = Vector3(-3.15, 0.78, -3.38)
+script = ExtResource("3_prop")
+size = Vector3(0.5, 0.34, 0.03)
+material = ExtResource("m_screen")
+blocks_path = false
+
+[node name="Print" type="Node3D" parent="Room"]
+position = Vector3(-1.95, 0.75, -3.2)
+rotation_degrees = Vector3(0, -12, 0)
+script = ExtResource("3_prop")
+size = Vector3(0.34, 0.01, 0.25)
+material = ExtResource("m_paper")
+blocks_path = false
+
+[node name="Mug" type="Node3D" parent="Room"]
+position = Vector3(-2.45, 0.75, -3.45)
+script = ExtResource("3_prop")
+size = Vector3(0.11, 0.12, 0.11)
+shape = 1
+material = ExtResource("m_fabric_red")
+blocks_path = false
+
+[node name="DeskLamp" type="Node3D" parent="Room"]
+position = Vector3(-3.5, 0.75, -3.5)
+script = ExtResource("3_prop")
+size = Vector3(0.05, 0.45, 0.05)
+shape = 1
+material = ExtResource("m_metal")
+blocks_path = false
+
+[node name="DeskLampShade" type="Node3D" parent="Room"]
+position = Vector3(-3.5, 1.15, -3.5)
+script = ExtResource("3_prop")
+size = Vector3(0.28, 0.18, 0.28)
+shape = 1
+material = ExtResource("m_lamp_glow")
+blocks_path = false
+
+[node name="Sofa" type="Node3D" parent="Room"]
+position = Vector3(1.9, 0, -3.35)
+script = ExtResource("3_prop")
+size = Vector3(2.4, 0.45, 0.9)
+material = ExtResource("m_fabric_blue")
+
+[node name="SofaBack" type="Node3D" parent="Room"]
+position = Vector3(1.9, 0.45, -3.7)
+script = ExtResource("3_prop")
+size = Vector3(2.4, 0.5, 0.2)
+material = ExtResource("m_fabric_blue")
+blocks_path = false
+
+[node name="Cushion" type="Node3D" parent="Room"]
+position = Vector3(1.2, 0.45, -3.3)
+script = ExtResource("3_prop")
+size = Vector3(0.45, 0.16, 0.4)
+material = ExtResource("m_rug_yellow")
+blocks_path = false
+
+[node name="CoffeeTable" type="Node3D" parent="Room"]
+position = Vector3(1.9, 0, -1.8)
+script = ExtResource("3_prop")
+size = Vector3(1.2, 0.4, 0.7)
+material = ExtResource("m_wood")
+
+[node name="Magazine" type="Node3D" parent="Room"]
+position = Vector3(1.7, 0.4, -1.8)
+script = ExtResource("3_prop")
+size = Vector3(0.3, 0.01, 0.22)
+material = ExtResource("m_paper")
+blocks_path = false
+
+[node name="Frame" type="Node3D" parent="Room"]
+position = Vector3(0.3, 1.5, -3.97)
+script = ExtResource("3_prop")
+size = Vector3(0.7, 0.5, 0.03)
+material = ExtResource("m_dark")
+blocks_path = false
+
+[node name="FramePhoto" type="Node3D" parent="Room"]
+position = Vector3(0.3, 1.55, -3.95)
+script = ExtResource("3_prop")
+size = Vector3(0.6, 0.4, 0.02)
+material = ExtResource("m_paper")
+blocks_path = false
+
+[node name="Bookshelf" type="Node3D" parent="Room"]
+position = Vector3(-4.25, 0, -0.3)
+script = ExtResource("3_prop")
+size = Vector3(0.4, 2, 2)
+material = ExtResource("m_wood")
+
+[node name="Books" type="Node3D" parent="Room"]
+position = Vector3(-4, 1.05, -0.8)
+script = ExtResource("3_prop")
+size = Vector3(0.22, 0.3, 0.7)
+material = ExtResource("m_fabric_red")
+blocks_path = false
+
+[node name="Books2" type="Node3D" parent="Room"]
+position = Vector3(-4, 1.55, 0.1)
+script = ExtResource("3_prop")
+size = Vector3(0.22, 0.3, 0.6)
+material = ExtResource("m_fabric_blue")
+blocks_path = false
+
+[node name="Books3" type="Node3D" parent="Room"]
+position = Vector3(-4, 0.55, 0)
+script = ExtResource("3_prop")
+size = Vector3(0.22, 0.3, 0.8)
+material = ExtResource("m_rug_yellow")
+blocks_path = false
+
+[node name="Table" type="Node3D" parent="Room"]
+position = Vector3(-1.8, 0, 1.9)
+script = ExtResource("3_prop")
+size = Vector3(1, 0.75, 1)
+shape = 1
+material = ExtResource("m_wood")
+
+[node name="Chair" type="Node3D" parent="Room"]
+position = Vector3(-2.7, 0, 1.9)
+script = ExtResource("3_prop")
+size = Vector3(0.5, 0.5, 0.5)
+material = ExtResource("m_rug_yellow")
+
+[node name="Chair2" type="Node3D" parent="Room"]
+position = Vector3(-0.9, 0, 1.9)
+script = ExtResource("3_prop")
+size = Vector3(0.5, 0.5, 0.5)
+material = ExtResource("m_rug_yellow")
+
+[node name="FruitBowl" type="Node3D" parent="Room"]
+position = Vector3(-1.8, 0.75, 1.9)
+script = ExtResource("3_prop")
+size = Vector3(0.35, 0.12, 0.35)
+shape = 1
+material = ExtResource("m_fabric_red")
+blocks_path = false
+
+[node name="PlantPot" type="Node3D" parent="Room"]
+position = Vector3(3.9, 0, -3.5)
+script = ExtResource("3_prop")
+size = Vector3(0.55, 0.55, 0.55)
+shape = 1
+material = ExtResource("m_metal")
+
+[node name="Plant" type="Node3D" parent="Room"]
+position = Vector3(3.9, 0.45, -3.5)
+script = ExtResource("3_prop")
+size = Vector3(0.95, 1.1, 0.95)
+shape = 2
+material = ExtResource("m_plant")
+blocks_path = false
+
+[node name="PlantPot2" type="Node3D" parent="Room"]
+position = Vector3(-4, 0, 3.4)
+script = ExtResource("3_prop")
+size = Vector3(0.55, 0.55, 0.55)
+shape = 1
+material = ExtResource("m_metal")
+
+[node name="Plant2" type="Node3D" parent="Room"]
+position = Vector3(-4, 0.45, 3.4)
+script = ExtResource("3_prop")
+size = Vector3(0.95, 1.1, 0.95)
+shape = 2
+material = ExtResource("m_plant")
+blocks_path = false
+
+[node name="LaptopText" type="Label3D" parent="Room"]
+position = Vector3(-3.15, 0.96, -3.36)
+pixel_size = 0.0035
+modulate = Color(0.85, 0.95, 1, 1)
+outline_size = 0
+text = "AI IMAGE\nMAKER"
+font_size = 26
+
+[node name="Clues" type="Node3D" parent="."]
+
+[node name="Spot_real_photo" type="Marker3D" parent="Clues"]
+position = Vector3(-1.95, 0.95, -3.2)
+script = ExtResource("4_spot")
+scrap_id = "real_photo"
+phase = 2
+
+[node name="Spot_ai_tool" type="Marker3D" parent="Clues"]
+position = Vector3(-3.15, 1, -3.35)
+script = ExtResource("4_spot")
+scrap_id = "ai_tool"
+phase = 2

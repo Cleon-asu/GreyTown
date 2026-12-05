@@ -11,15 +11,16 @@ config_version=5
 [application]
 
 config/name="GreyTown"
-run/main_scene="res://scenes/main.tscn"
+run/main_scene="res://mechanics/main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
 
 [autoload]
 
 _mcp_game_helper="*res://addons/godot_ai/runtime/game_helper.gd"
-ColorFX="*res://scripts/autoload/color_fx.gd"
-GameState="*res://scripts/autoload/game_state.gd"
+ColorFX="*res://mechanics/autoload/color_fx.gd"
+GameState="*res://mechanics/autoload/game_state.gd"
+Net="*res://mechanics/autoload/net.gd"
 
 [display]
 
@@ -32,7 +33,7 @@ window/stretch/aspect="expand"
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/godot_ai/plugin.cfg")
+enabled=PackedStringArray("res://addons/godot_ai/plugin.cfg", "res://addons/tube/plugin.cfg")
 
 [physics]
 
