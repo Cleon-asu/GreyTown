@@ -34,12 +34,24 @@
 [ext_resource type="PackedScene" path="res://assets/characters/lady.glb" id="35_lady"]
 [ext_resource type="PackedScene" path="res://assets/characters/bomber.glb" id="36_bomber"]
 
+[ext_resource type="Script" path="res://mechanics/world/lamp_light.gd" id="35_lamp_light"]
+
 [sub_resource type="Environment" id="Env"]
 background_mode = 1
-background_color = Color(0.36, 0.6, 0.85, 1)
+background_color = Color(0.039, 0.071, 0.118, 1)
 ambient_light_source = 2
 ambient_light_color = Color(0.42, 0.52, 0.82, 1)
 ambient_light_energy = 0.18
+tonemap_mode = 2
+glow_enabled = true
+glow_intensity = 1.0
+glow_bloom = 0.12
+glow_hdr_threshold = 0.7
+fog_enabled = true
+fog_light_color = Color(0.13, 0.19, 0.27, 1)
+fog_density = 0.005
+adjustment_enabled = true
+adjustment_saturation = 0.9
 
 [sub_resource type="NavigationMesh" id="NavMesh"]
 geometry_parsed_geometry_type = 1
@@ -129,7 +141,7 @@ environment = SubResource("Env")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
 rotation_degrees = Vector3(-50, 30, 0)
-light_color = Color(0.85, 0.9, 1, 1)
+light_color = Color(0.62, 0.76, 1, 1)
 light_energy = 0.75
 shadow_enabled = true
 shadow_blur = 0.0
@@ -137,6 +149,7 @@ directional_shadow_max_distance = 120.0
 
 [node name="Sea" type="MeshInstance3D" parent="."]
 position = Vector3(0, -0.9, 0)
+rotation_degrees = Vector3(0, -45, 0)
 mesh = SubResource("SeaMesh")
 
 [node name="Hill" type="Node3D" parent="."]
@@ -356,6 +369,7 @@ roof = 2
 roof_height = 2.2
 roof_material = ExtResource("19_roof_blue")
 door_side = 0
+scalloped_front = true
 
 [node name="B6_Newspaper" parent="NavRegion/Buildings" instance=ExtResource("2_building")]
 position = Vector3(-11, 0, 9)
@@ -384,6 +398,13 @@ mesh = SubResource("PoleMesh")
 position = Vector3(0, 3.2, 0)
 mesh = SubResource("LanternMesh")
 
+[node name="Light" type="OmniLight3D" parent="Props/Lamp1"]
+position = Vector3(0, 3.1, 0)
+light_energy = 2.0
+omni_range = 10.0
+omni_attenuation = 1.3
+script = ExtResource("35_lamp_light")
+
 [node name="Lamp2" type="Node3D" parent="Props"]
 position = Vector3(13.6, 0, -2)
 
@@ -394,6 +415,13 @@ mesh = SubResource("PoleMesh")
 [node name="Lantern" type="MeshInstance3D" parent="Props/Lamp2"]
 position = Vector3(0, 3.2, 0)
 mesh = SubResource("LanternMesh")
+
+[node name="Light" type="OmniLight3D" parent="Props/Lamp2"]
+position = Vector3(0, 3.1, 0)
+light_energy = 2.0
+omni_range = 10.0
+omni_attenuation = 1.3
+script = ExtResource("35_lamp_light")
 
 [node name="Bush1" type="MeshInstance3D" parent="Props"]
 position = Vector3(-13, 0.3, 12.4)

@@ -5,6 +5,9 @@ extends Node
 
 enum Group { NEUTRAL, BLUE, YELLOW, GREEN, RED, ALWAYS }
 
+## Emitted whenever the colors change (lights that follow a group listen to it).
+signal changed
+
 const MATERIAL_DIR := "res://art/materials/"
 
 var _materials: Array[ShaderMaterial] = []
@@ -39,6 +42,11 @@ func set_all(on: bool) -> void:
 	_apply()
 
 
+## How restored a color group is: 0 grey, 1 full color.
+func get_restore(group: Group) -> float:
+	return _value_for(group)
+
+
 func is_restored(group: Group) -> bool:
 	return _restore.get(group, 0.0) >= 1.0
 
@@ -64,6 +72,7 @@ func _value_for(group: int) -> float:
 func _apply() -> void:
 	for m in _materials:
 		_apply_one(m)
+	changed.emit()
 
 
 func _apply_one(m: ShaderMaterial) -> void:

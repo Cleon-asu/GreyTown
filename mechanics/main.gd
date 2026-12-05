@@ -72,6 +72,8 @@ var _has_phone := false
 @onready var island: Island = $Island
 @onready var interiors: Node3D = $Interiors
 @onready var lens: ColorRect = $UI/Lens
+@onready var stick: TouchStick = $UI/TouchStick
+@onready var vignette: ColorRect = $UI/Vignette
 @onready var hud: Hud = $UI/Hud
 @onready var board: Board = $UI/Board
 @onready var phone: Phone = $UI/Phone
@@ -134,6 +136,7 @@ func _process(delta: float) -> void:
 ## from +X +Z). In the magnifier's close-up, W walks the way the eyes look.
 func _steer_spy() -> void:
 	var dir := Vector3.ZERO
+	stick.set_enabled(_can_act() and not Net.is_vex())
 	if _can_act() and not Net.is_vex():
 		var up := Vector3(-1, 0, -1).normalized()
 		var right := Vector3(1, 0, -1).normalized()
@@ -148,6 +151,8 @@ func _steer_spy() -> void:
 			dir += right
 		if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
 			dir -= right
+		# the touch stick adds to the keys (it is camera-relative the same way)
+		dir += right * stick.output.x - up * stick.output.y
 	if dir != Vector3.ZERO:
 		_pending = {}
 		island.marker.hide()
@@ -155,6 +160,13 @@ func _steer_spy() -> void:
 
 
 # --- input --------------------------------------------------------------
+
+## On touch devices the hint talks about the on-screen stick instead of WASD.
+func _controls_hint(text: String) -> String:
+	if not TouchStick.touch_device():
+		return text
+	return text.replace("WASD: walk", "Drag at the bottom left: walk").replace("Click:", "Tap:")
+
 
 func _input(event: InputEvent) -> void:
 	# The magnifier is held with Space or the right mouse button. Releases are
@@ -183,7 +195,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			_mag_mouse = true
 			_refresh_magnifier()
 		elif mb.button_index == MOUSE_BUTTON_LEFT:
-			_click(mb.position)
+			# a touch that starts the stick is also emulated as a click: ignore it
+			if not stick.owns_point(mb.position):
+				_click(mb.position)
 		return
 	var key := event as InputEventKey
 	if key and key.pressed and not key.echo:
@@ -243,15 +257,13 @@ func _click(pos: Vector2) -> void:
 		# The door itself, or anywhere on a building that is open to the spy.
 		if c is Area3D or _is_open(b):
 			_walk_then({"type": "door", "building": b}, b.get_door_point())
-		else:
-			_walk_to(point)
 		return
 	if state == State.PLAY:
 		var near := _door_near(point)
 		if near:
 			_walk_then({"type": "door", "building": near}, near.get_door_point())
 			return
-	_walk_to(point)
+	# bare ground: nothing happens (the spy moves with WASD or the touch stick)
 
 
 func _walk_to(point: Vector3) -> void:
@@ -661,6 +673,8 @@ func _enter(b: Building) -> void:
 		tw.tween_method(o.set_ghost, 1.0, 0.0, 0.5)
 	await tw.finished
 	await _fade_to(1.0, 0.25)
+	island.set_indoor(true)
+	vignette.visible = false
 	_interior = b.interior_scene.instantiate() as Interior
 	_interior.position = INTERIOR_ORIGIN
 	interiors.add_child(_interior)
@@ -691,6 +705,8 @@ func _exit_interior() -> void:
 	hud.set_inside("")
 	island.marker.hide()
 	await _fade_to(1.0, 0.25)
+	island.set_indoor(false)
+	vignette.visible = true
 	var b := _building
 	_interior.queue_free()
 	_interior = null
@@ -746,7 +762,7 @@ func _begin_walk() -> void:
 	hud.set_lead("")
 	_refresh_hud()
 	hud.set_magnifier_available(false)
-	hud.set_hint(HINT_WALK)
+	hud.set_hint(_controls_hint(HINT_WALK))
 	await _tween_camera(spy.global_position, PLAY_ZOOM, 1.6).finished
 	_resume_play()
 	hud.say(GameState.opening.get("walk_line", ""), 7.0)
@@ -782,7 +798,7 @@ func _trigger_alert() -> void:
 	hud.set_lead(GameState.lead_text() if Net.in_match else "")
 	_refresh_hud()
 	hud.set_magnifier_available(true)
-	hud.set_hint(HINT_MATCH if Net.in_match else HINT_NO_PHONE)
+	hud.set_hint(_controls_hint(HINT_MATCH if Net.in_match else HINT_NO_PHONE))
 	_intro_pending = true
 	_resume_play()
 	_show_explore_hint(true)
@@ -856,7 +872,7 @@ func _refresh_inventory() -> void:
 		items.append({"id": spot.scrap_id, "title": s.get("title", ""), "kind": s.get("kind", "")})
 	hud.set_inventory(items, found, total)
 	if not items.is_empty():
-		hud.set_hint(HINT_FULL)
+		hud.set_hint(_controls_hint(HINT_FULL))
 
 
 ## A click on an inventory slot: the phone opens on its case file, a clue

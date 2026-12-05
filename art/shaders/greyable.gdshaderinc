@@ -14,11 +14,13 @@ uniform float emission_strength : hint_range(0.0, 4.0) = 0.0;
 // Matches the Blender MW_Toon group defaults.
 uniform float grain : hint_range(0.0, 1.0) = 0.2;
 uniform float paper : hint_range(0.0, 1.0) = 0.09;
-// The grey state is a little darker and cooler than plain luma, for a gloomy mood.
-uniform vec3 grey_tint : source_color = vec3(0.72, 0.75, 0.76);
+// The grey state is cool blue-grey: the night look of the town (the 25_adrian diorama).
+uniform vec3 grey_tint : source_color = vec3(0.70, 0.77, 0.87);
+// Tiles the albedo texture (the sea uses it for stretched streaks).
+uniform vec2 uv_scale = vec2(1.0);
 
 vec3 greyable_color(vec2 uv, vec2 screen_pixel) {
-	vec3 color = albedo.rgb * texture(albedo_texture, uv).rgb;
+	vec3 color = albedo.rgb * texture(albedo_texture, uv * uv_scale).rgb;
 	float luma = dot(color, vec3(0.299, 0.587, 0.114));
 	vec3 shown = mix(vec3(luma) * grey_tint, color, restore);
 	return apply_paper_grain(shown, screen_pixel, grain, paper);
