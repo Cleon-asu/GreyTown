@@ -51,6 +51,7 @@
 [ext_resource type="PackedScene" uid="uid://blseynjhpens4" path="res://models/props/streetlamp.glb" id="52_streetlamp"]
 [ext_resource type="PackedScene" uid="uid://6rrg0tr70fan" path="res://models/props/stairs.glb" id="53_stairs"]
 [ext_resource type="Script" path="res://mechanics/world/hedge.gd" id="54_hedge"]
+[ext_resource type="Script" path="res://mechanics/world/crowd_director.gd" id="55_director"]
 
 [sub_resource type="Environment" id="Env"]
 background_mode = 1
@@ -577,7 +578,7 @@ omni_range = 18.0
 [node name="Npc1" type="Node3D" parent="Crowd" unique_id=922252047]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0, 12.6)
 script = ExtResource("23_npc")
-walk_offset = Vector3(9, 0, 0)
+wander_radius = 5.0
 phone_in_left_hand = true
 model = ExtResource("35_lady")
 
@@ -585,21 +586,20 @@ model = ExtResource("35_lady")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 13.4)
 script = ExtResource("23_npc")
 coat_material = ExtResource("25_npc_blue")
-walk_offset = Vector3(-5, 0, 0)
+wander_radius = 4.0
 model = ExtResource("36_boss")
 
 [node name="Npc3" type="Node3D" parent="Crowd" unique_id=1423925294]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 1.5)
 script = ExtResource("23_npc")
 coat_material = ExtResource("26_npc_yellow")
-walk_offset = Vector3(4, 0, -3)
+wander_radius = 3.5
 model = ExtResource("37_tophat")
 
 [node name="Npc4" type="Node3D" parent="Crowd" unique_id=1344930434]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.5, -0.2, 9)
 script = ExtResource("23_npc")
 coat_material = ExtResource("27_npc_green")
-walk_offset = Vector3(0, 0, 0)
 films = true
 model = ExtResource("38_worker")
 
@@ -613,66 +613,59 @@ phase = 2
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.5, 0, 1.3)
 script = ExtResource("23_npc")
 coat_material = ExtResource("25_npc_blue")
-walk_offset = Vector3(8, 0, 0)
+wander_radius = 4.0
 model = ExtResource("39_dress")
 
 [node name="Npc6" type="Node3D" parent="Crowd" unique_id=260014754]
 transform = Transform3D(0.70710677, 0, 0.70710677, 0, 1, 0, -0.70710677, 0, 0.70710677, 12, 0, 4)
 script = ExtResource("23_npc")
-walk_offset = Vector3(0, 0, 0)
 model = ExtResource("40_coat")
 
 [node name="Npc7" type="Node3D" parent="Crowd" unique_id=1367163050]
 transform = Transform3D(0.70710677, 0, -0.70710677, 0, 1, 0, 0.70710677, 0, 0.70710677, -12, 0, 5)
 script = ExtResource("23_npc")
 coat_material = ExtResource("25_npc_blue")
-walk_offset = Vector3(0, 0, 0)
 model = ExtResource("41_coat_b")
 
 [node name="Npc8" type="Node3D" parent="Crowd" unique_id=332286839]
 transform = Transform3D(0.8660254, 0, 0.5, 0, 1, 0, -0.5, 0, 0.8660254, -1, 0, 10.5)
 script = ExtResource("23_npc")
-walk_offset = Vector3(0, 0, 0)
 model = ExtResource("42_kid")
 
 [node name="Npc9" type="Node3D" parent="Crowd" unique_id=1793783452]
 transform = Transform3D(0.9848077, 0, -0.17364818, 0, 1, 0, 0.17364818, 0, 0.9848077, 0.8, 0, 10.8)
 script = ExtResource("23_npc")
 coat_material = ExtResource("27_npc_green")
-walk_offset = Vector3(0, 0, 0)
 model = ExtResource("43_kid_green")
 
 [node name="Npc10" type="Node3D" parent="Crowd" unique_id=337491518]
 transform = Transform3D(0.81915206, 0, -0.57357645, 0, 1, 0, 0.57357645, 0, 0.81915206, 2.6, 0, 10.5)
 script = ExtResource("23_npc")
 coat_material = ExtResource("26_npc_yellow")
-walk_offset = Vector3(0, 0, 0)
 model = ExtResource("44_kid_yellow")
 
 [node name="Npc11" type="Node3D" parent="Crowd" unique_id=632950809]
 transform = Transform3D(0.81915206, 0, 0.57357645, 0, 1, 0, -0.57357645, 0, 0.81915206, -12.5, 0, 12.2)
 script = ExtResource("23_npc")
 coat_material = ExtResource("26_npc_yellow")
-walk_offset = Vector3(0, 0, 0)
 model = ExtResource("45_grandpa")
 
 [node name="Npc12" type="Node3D" parent="Crowd" unique_id=1862630727]
 transform = Transform3D(0.9396926, 0, -0.34202012, 0, 1, 0, 0.34202012, 0, 0.9396926, -10.5, 0, 12.5)
 script = ExtResource("23_npc")
-walk_offset = Vector3(0, 0, 0)
 model = ExtResource("46_grandma")
 
 [node name="Npc13" type="Node3D" parent="Crowd" unique_id=1065181351]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, -5)
 script = ExtResource("23_npc")
-walk_offset = Vector3(3, 0, 2)
+wander_radius = 3.0
 model = ExtResource("47_baker")
 
 [node name="Npc14" type="Node3D" parent="Crowd" unique_id=1575449024]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 0, 7)
 script = ExtResource("23_npc")
 coat_material = ExtResource("27_npc_green")
-walk_offset = Vector3(2, 0, 3)
+wander_radius = 3.0
 model = ExtResource("48_waiter")
 
 [node name="ReaderSeat" type="Node3D" parent="Crowd" unique_id=1321306204]
@@ -687,6 +680,54 @@ model = ExtResource("49_reader")
 color_group = 2
 blob_shadow = false
 eyes = false
+
+[node name="CrowdDirector" type="Node3D" parent="."]
+script = ExtResource("55_director")
+
+[node name="Spawns" type="Node3D" parent="CrowdDirector"]
+
+[node name="WestA" type="Marker3D" parent="CrowdDirector/Spawns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 0, 4)
+
+[node name="WestC" type="Marker3D" parent="CrowdDirector/Spawns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, 3)
+
+[node name="Corridor" type="Marker3D" parent="CrowdDirector/Spawns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 0, -5.5)
+
+[node name="AlleyBack" type="Marker3D" parent="CrowdDirector/Spawns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0, -9)
+
+[node name="AlleyMouth" type="Marker3D" parent="CrowdDirector/Spawns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, -5.5)
+
+[node name="Middle" type="Marker3D" parent="CrowdDirector/Spawns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 3)
+
+[node name="EastLane" type="Marker3D" parent="CrowdDirector/Spawns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 0, -5.5)
+
+[node name="Exits" type="Node3D" parent="CrowdDirector"]
+
+[node name="ForestW1" type="Marker3D" parent="CrowdDirector/Exits"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.5, 0, 4)
+
+[node name="ForestW2" type="Marker3D" parent="CrowdDirector/Exits"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.5, 0, 10)
+
+[node name="ForestW3" type="Marker3D" parent="CrowdDirector/Exits"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.5, 0, 13.5)
+
+[node name="Boats" type="Node3D" parent="CrowdDirector"]
+
+[node name="Boat1" type="Marker3D" parent="CrowdDirector/Boats"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25, 0, 0)
+
+[node name="Boat2" type="Marker3D" parent="CrowdDirector/Boats"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25, 0, 4.5)
+
+[node name="Boat3" type="Marker3D" parent="CrowdDirector/Boats"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25, 0, 9)
 
 [node name="Clues" type="Node3D" parent="." unique_id=250047195]
 
