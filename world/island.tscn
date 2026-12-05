@@ -336,14 +336,15 @@ mesh = SubResource("PromenadeMesh")
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="NavRegion/Beach" unique_id=923571473]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.55, -0.5, 4.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.55, -1.16, 4.5)
 shape = SubResource("BeachShape")
 
 [node name="Sand" type="MeshInstance3D" parent="NavRegion/Beach" unique_id=1164821804]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.55, -0.5, 4.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.55, -1.16, 4.5)
 mesh = SubResource("BeachMesh")
 
 [node name="Stairs" parent="NavRegion" instance=ExtResource("53_stairs")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, -5)
 
 [node name="Buildings" type="Node3D" parent="NavRegion" unique_id=1128525614]
 
@@ -558,7 +559,7 @@ walk_offset = Vector3(4, 0, -3)
 model = ExtResource("37_tophat")
 
 [node name="Npc4" type="Node3D" parent="Crowd" unique_id=1344930434]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.5, -0.2, 9)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.5, -0.86, 9)
 script = ExtResource("23_npc")
 coat_material = ExtResource("27_npc_green")
 walk_offset = Vector3(0, 0, 0)
