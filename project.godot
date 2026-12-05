@@ -21,6 +21,7 @@ _mcp_game_helper="*res://addons/godot_ai/runtime/game_helper.gd"
 ColorFX="*res://mechanics/autoload/color_fx.gd"
 GameState="*res://mechanics/autoload/game_state.gd"
 Net="*res://mechanics/autoload/net.gd"
+Audio="*res://mechanics/autoload/audio.gd"
 
 [display]
 

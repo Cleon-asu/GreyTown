@@ -248,11 +248,11 @@ func _build() -> void:
 	_lead_panel.add_child(_lead_label)
 	add_child(_lead_panel)
 
-	# Scrap counter, top right.
+	# Scrap counter, top right (leaves room for the tiny mute button).
 	_count_panel = UIStyle.panel(Color(UIStyle.INK, 0.92), 30, 12)
 	_count_panel.set_anchors_preset(PRESET_TOP_RIGHT)
-	_count_panel.offset_left = -270
-	_count_panel.offset_right = -28
+	_count_panel.offset_left = -334
+	_count_panel.offset_right = -92
 	_count_panel.offset_top = 28
 	_count_label = UIStyle.label("", 26, UIStyle.PAPER, true)
 	_count_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

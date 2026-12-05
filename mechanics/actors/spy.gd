@@ -11,6 +11,8 @@ const LAYER_GROUND := 1 << 0
 @export var turn_sharpness := 14.0
 
 var walking := false
+## True while actively moving on the ground (drives footstep audio).
+var is_moving := false
 ## The facing the body turns to (one of four, see CharacterModel.four_way_yaw).
 var facing := 0.0
 
@@ -36,6 +38,7 @@ func walk_to(target: Vector3) -> void:
 func stop() -> void:
 	walking = false
 	agent.target_position = global_position
+	_set_moving(false)
 
 
 ## Moves instantly (entering or leaving a building).
@@ -44,7 +47,12 @@ func teleport(p: Vector3) -> void:
 	walking = false
 	agent.target_position = p
 	visual.position.y = 0.0
+	_set_moving(false)
 	_snap_to_ground()
+
+
+func _exit_tree() -> void:
+	_set_moving(false)
 
 
 ## True when already standing (almost) on p.
@@ -65,10 +73,12 @@ func _physics_process(delta: float) -> void:
 		return
 	if not walking:
 		model.set_motion(0.0)
+		_set_moving(false)
 		return
 	if agent.is_navigation_finished() or _flat_distance(agent.target_position) < 0.12:
 		walking = false
 		model.set_motion(0.0)
+		_set_moving(false)
 		arrived.emit()
 		return
 	var next := agent.get_next_path_position()
@@ -84,6 +94,7 @@ func _physics_process(delta: float) -> void:
 	if to.length_squared() > 0.0001:
 		facing = CharacterModel.four_way_yaw(to, facing)
 	model.set_motion(speed)
+	_set_moving(true)
 
 
 ## One step along `drive`, kept on the walkable area. Slides along walls by
@@ -107,10 +118,20 @@ func _drive_step(delta: float) -> void:
 			break
 	if not moved:
 		model.set_motion(0.0)
+		_set_moving(false)
 		return
 	_snap_to_ground()
 	facing = CharacterModel.four_way_yaw(dir, facing)
 	model.set_motion(speed)
+	_set_moving(true)
+
+
+func _set_moving(on: bool) -> void:
+	if is_moving == on:
+		return
+	is_moving = on
+	if not Net.is_vex():
+		Audio.set_walking(on)
 
 
 func _flat_distance(p: Vector3) -> float:
