@@ -40,6 +40,9 @@ const ROOF_LIFT := 1.5
 @export var interior_scene: PackedScene
 ## Said when a decorative building's door is clicked.
 @export var closed_line := "Nobody answers. Nothing to see here."
+## What the door says while the building is not unlocked yet (empty: "... is locked. Follow
+## the lead first."). The Town Hall uses it to point at the notice by the door in case 1.
+@export var locked_line := ""
 
 @export_group("Shape")
 @export var size := Vector3(6, 4, 6):

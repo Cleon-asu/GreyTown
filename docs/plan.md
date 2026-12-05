@@ -50,6 +50,8 @@ Status legend: `todo` · `in progress` · `done` · `blocked (why)`
 | 2026-12-05 | **The opening is playable.** No cutscene, no skip: after Start the spy walks the marina on a calm evening, in full color, with no lead and no magnifier. After 16 s, or 10 m of walking, the shark alert fires on every phone, the crowd panics, the colors drain, and a passer-by drops a phone next to the spy. The magnifier comes with the first case. |
 | 2026-12-05 | **Phase 1 is a text alert** from the lookalike `@CascaisTownHal1`. Phase 2 is the same scare with AI "photo proof" (a shark with fingers). The fake account's location leads to House No. 7. |
 | 2026-12-05 | **The buildings change roles.** The Town Hall stays closed, with a notice by its door. The café is House No. 7 (case 2). The laundromat is the computer centre (cases 3 and 4). The old hotel is closed for the season. The finale stays at The Daily Tide. |
+| 2026-12-05 | **Case locations moved into plain sight.** The computer centre (case 3) was the middle house of a row, hidden behind other buildings. Case 3 now goes to the red-roofed house at the far left corner (`B6_ComputerCentre`); case 4 goes to the Town Hall (it opens from case 4, with its clues inside: receipt, email, flyer; its notice and closed line stay for cases 1 to 3); The Daily Tide (the finale) is the big blue bell tower (`B5_BellTower`, id `newspaper`). The old hidden house is now a plain house (`B3_HouseC`). A building only gets the lead flower on its door once it is unlocked (`Island.show_lead`), and a locked building can say its own line (`Building.locked_line`). |
+| 2026-12-05 | **Rooms are clean on the island.** A room stands on the island, 0.06 m above the paving tiles (`INTERIOR_LIFT`), and the tiles, bushes, planters and lamps inside its footprint are hidden while the spy is in it (`Island.hide_street_in`, restored by `show_street`). After case 4 the lead flower marks the bell tower door (the finale has no room, so `Island.show_lead` treats it as a usable door). |
 | 2026-12-05 | The title stays **Grey Town**; the story text calls the town Cascais. Skills, habits, NPC lines and tip cards are short and in English, in the case files. Photos are drawn in game until real images go in `res://content/photos/<art>.png`. |
 | 2026-12-05 | Mission placement as in section 4 (question 1). |
 | 2026-12-05 | The player is the storyboard spy: teal coat, coral scarf, dark hat (question 2). |
@@ -117,12 +119,12 @@ The spy and UI markers are always in color.
 | Label | Building | Role | Node in `island.tscn` |
 |---|---|---|---|
 | O1 | Promenade, sea wall and beach | The calm walk and the alert; the dropped phone lands next to the spy | `NavRegion/Ground`, `NavRegion/Beach`, `Clues/DroppedPhone` |
-| B1 | Long hall with the blue roof | Town Hall: closed, with the notice by its door (phase 1) | `B1_TownHall`, `Clues/Notice` |
+| B1 | Long hall with the blue roof | Town Hall: closed with the notice by its door in cases 1 to 3; case 4 interior (receipt, email, flyer) | `B1_TownHall`, `Clues/Notice` |
 | B2 | Large front building with the lamp post | House No. 7, where the fake account posts from: phase 2 interior | `B2_Cafe` (+ `B2_CafeAnnex`) |
-| B3 | Row of three gabled houses | Computer centre: phases 3 and 4 interior | `B3_Laundromat` (+ `B3_HouseA`, `B3_HouseB`) |
+| B3 | Row of three gabled houses | Plain houses (the middle one used to be the computer centre, hidden between its neighbours) | `B3_HouseC` (+ `B3_HouseA`, `B3_HouseB`) |
 | B4 | Tall square building at the top | Old hotel: closed for the season | `B4_Hotel` |
-| B5 | Bell tower with the blue spire, chapel | The siren sounds here in the opening. Not enterable. | `B5_BellTower`, `B5_Chapel` |
-| B6 | Small house on the far left, with bushes | The Daily Tide newspaper: finale | `B6_Newspaper` |
+| B5 | Bell tower with the blue spire, chapel | The bell tower is The Daily Tide (finale; locked until then); the siren sounds here in the opening. The chapel is not enterable. | `B5_BellTower`, `B5_Chapel` |
+| B6 | Small house on the far left, with bushes | Computer centre: case 3 interior (in plain sight at the left corner) | `B6_ComputerCentre` |
 | B7 | Narrow tower beside the café | Decorative | `B7_Tower` |
 
 ---
@@ -256,7 +258,7 @@ res://
 | 2 | shark_post, fingers | Arrives on the phone; the fingers are found with the lens on the photo |
 | 2 | real_photo, ai_tool | House No. 7: the print on the desk, the laptop |
 | 3 | trending, accounts, script, phone_farm | Arrives on the phone; computer centre: the left laptop, the whiteboard, the phone rack |
-| 4 | receipt, email, flyer | Computer centre: on the filing cabinet, the right laptop, the boxes by the door |
+| 4 | receipt, email, flyer | Town Hall: on the filing cabinets, the clerk's monitor, the notice board |
 
 ---
 

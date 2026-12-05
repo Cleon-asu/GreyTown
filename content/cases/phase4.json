@@ -2,9 +2,9 @@
   "phase": 4,
   "case": "The order from the top",
   "question": "Who benefits?",
-  "building": "laundromat",
-  "lead": "Bots cost money. Search the computer centre again: who paid for them?",
-  "intro_line": "Somebody paid for all of this. Search the computer centre again.",
+  "building": "townhall",
+  "lead": "Bots cost money. Search the Town Hall: who paid for them?",
+  "intro_line": "Somebody paid for all of this. Search the Town Hall.",
   "barks": {
     "Npc1": [
       "Bots? Who would pay for bots?"

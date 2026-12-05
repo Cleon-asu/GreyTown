@@ -48,12 +48,17 @@ var _night_env: Environment
 var _indoor_env: Environment
 var _night_sun_color: Color
 var _night_sun_energy: float
+var _night_sun_rotation: Vector3
 ## Outdoor sun turns (quaternions): the colourful one from the scene, the one it
 ## is at now, and the tween between them.
 var _bright_sun: Quaternion
 var _outdoor_sun: Quaternion
 var _sun_tween: Tween
 var _indoor := false
+var _paver_mm: MultiMesh
+var _paver_xf: Array[Transform3D] = []
+## Street details hidden while the spy is inside a room.
+var _hidden_props: Array[Node3D] = []
 
 
 func _ready() -> void:
@@ -161,7 +166,13 @@ func show_lead(building_id: String) -> void:
 	# only a place to look at (the Town Hall notice) has no door indicator.
 	# While a witness has not said where to go, the door shows nothing yet.
 	var waiting := GameState.lead_pending()
-	var enterable := b != null and b.enterable and b.interior_scene != null and not waiting
+	# Only a building that is already unlocked counts: the Town Hall has a room (from case 4)
+	# but in case 1 its lead is just the notice by the door.
+	var enterable := b != null and b.enterable and b.interior_scene != null and not waiting \
+			and b.unlock_phase <= GameState.phase
+	# The finale door (The Daily Tide) has no room: it opens the front page.
+	if b != null and GameState.phase == GameState.FINALE and b.building_id == GameState.FINALE_BUILDING:
+		enterable = not waiting
 	if enterable:
 		lead_marker.show_for(b)
 	else:
@@ -210,7 +221,9 @@ func _build_pavers() -> void:
 			if _under_building(p):
 				continue
 		spots.append(Transform3D(Basis(Vector3.UP, rng.randf_range(0.0, PI / 3.0)), p))
+	_paver_xf = spots
 	var mm := MultiMesh.new()
+	_paver_mm = mm
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = hex
 	mm.instance_count = spots.size()
@@ -220,6 +233,38 @@ func _build_pavers() -> void:
 	mmi.name = "Pavers"
 	mmi.multimesh = mm
 	add_child(mmi)
+
+
+## A room stands on the island while the spy is inside. Everything small that would poke up
+## through its floor (paving tiles, planters, bushes, lamps) is hidden inside `rect` (world
+## x and z) until show_street().
+func hide_street_in(rect: Rect2) -> void:
+	show_street()
+	var local := Rect2(Vector2(to_local(Vector3(rect.position.x, 0.0, rect.position.y)).x,
+			to_local(Vector3(rect.position.x, 0.0, rect.position.y)).z), rect.size)
+	if _paver_mm:
+		for i in _paver_xf.size():
+			var p := _paver_xf[i].origin
+			if local.has_point(Vector2(p.x, p.z)):
+				_paver_mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ZERO), p))
+	for holder in [get_node_or_null("Props"), get_node_or_null("Planters")]:
+		if holder == null:
+			continue
+		for n in holder.get_children():
+			var node := n as Node3D
+			if node and node.visible and local.has_point(Vector2(node.position.x, node.position.z)):
+				node.visible = false
+				_hidden_props.append(node)
+
+
+func show_street() -> void:
+	if _paver_mm:
+		for i in _paver_xf.size():
+			_paver_mm.set_instance_transform(i, _paver_xf[i])
+	for n in _hidden_props:
+		if is_instance_valid(n):
+			n.visible = true
+	_hidden_props.clear()
 
 
 func _under_building(p: Vector3) -> bool:
