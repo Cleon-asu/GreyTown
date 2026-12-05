@@ -247,7 +247,8 @@ func hide_street_in(rect: Rect2) -> void:
 			var p := _paver_xf[i].origin
 			if local.has_point(Vector2(p.x, p.z)):
 				_paver_mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ZERO), p))
-	for holder in [get_node_or_null("Props"), get_node_or_null("Planters")]:
+	for holder in [get_node_or_null("Props"), get_node_or_null("Planters"),
+			get_node_or_null("NavRegion/Hedges")]:
 		if holder == null:
 			continue
 		for n in holder.get_children():
