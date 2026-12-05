@@ -22,6 +22,14 @@ const TITLE_LENS := preload("res://art/shaders/title_lens.gdshader")
 ## bottom-right corner.
 const TITLE_LENS_CENTER := Vector2(0.5, 0.48)
 const TITLE_LENS_RADIUS := 0.47
+## The title intro: the lens comes in out of focus and finds its focus, then the title
+## appears. Seconds; degrees the handle swings from its resting angle (45, toward the
+## bottom-right corner); how many times it rocks; how much bigger the image is when
+## fully out of focus.
+const INTRO_TIME := 2.9
+const INTRO_ROCK_DEGREES := 14.0
+const INTRO_ROCKS := 2.0
+const INTRO_ZOOM := 0.05
 
 var _layer: Control
 var _bar_top: ColorRect
@@ -32,6 +40,9 @@ var _alert: PanelContainer
 var _alert_kicker: Label
 var _alert_text: Label
 var _alert_from: Label
+## The title intro in progress: its tweens, and the nodes a skip has to finish.
+var _intro_tweens: Array[Tween] = []
+var _intro_nodes := {}
 
 
 func _ready() -> void:
@@ -59,19 +70,112 @@ func show_title() -> void:
 	start.size_flags_horizontal = SIZE_SHRINK_CENTER
 	start.pressed.connect(_on_start)
 	col.add_child(start)
-	# The name writes itself from left to right, like a pen; then the line
-	# under it and the button come in.
+	# The lens comes in out of focus and finds its focus; only then the name writes
+	# itself from left to right, like a pen, and the line under it and the button
+	# come in. A click or key skips all of it.
 	tag.modulate.a = 0.0
 	start.modulate.a = 0.0
-	_write_on.call_deferred(title, 2.2)
-	lens.modulate.a = 0.0
-	create_tween().tween_property(lens, "modulate:a", 1.0, 0.9).set_delay(0.3)
+	start.mouse_filter = MOUSE_FILTER_IGNORE
+	start.focus_mode = Control.FOCUS_NONE
+	_run_intro(lens, title, tag, start)
+	# Multiplayer (1v1) is hidden while the story changes: its button emitted
+	# multiplayer_pressed. See multiplayer_plan.md.
+
+
+# --- the title intro --------------------------------------------------------
+
+func _run_intro(lens: ColorRect, title: Label, tag: Label, start: Button) -> void:
+	_intro_nodes = {"lens": lens, "title": title, "tag": tag, "start": start}
+	_set_focus(0.0, lens)
+	var focus := create_tween()
+	focus.tween_method(_set_focus.bind(lens), 0.0, 1.0, INTRO_TIME)
+	focus.tween_callback(_reveal_title)
+	_intro_tweens = [focus]
+
+
+## One step of the focusing, t from 0 (out of focus) to 1 (sharp). The focus hunts: it
+## gets nearly sharp, slips again, then settles, while the handle rocks with it.
+func _set_focus(t: float, lens: ColorRect) -> void:
+	if not is_instance_valid(lens):
+		return
+	var mat := lens.material as ShaderMaterial
+	var blur := clampf((1.0 - t) * (0.6 + 0.4 * cos(t * TAU * INTRO_ROCKS)), 0.0, 1.0)
+	var rock := INTRO_ROCK_DEGREES * (1.0 - t) * sin(t * TAU * INTRO_ROCKS)
+	var angle := deg_to_rad(45.0 + rock)
+	mat.set_shader_parameter("blur", blur)
+	mat.set_shader_parameter("zoom", 1.0 + INTRO_ZOOM * blur)
+	mat.set_shader_parameter("handle_dir", Vector2(cos(angle), sin(angle)))
+	lens.modulate.a = smoothstep(0.0, 0.17, t)
+
+
+## In focus: the name writes itself, then the line and the button fade in.
+func _reveal_title() -> void:
+	if _intro_nodes.is_empty():
+		return
+	var title: Label = _intro_nodes["title"]
+	var tag: Label = _intro_nodes["tag"]
+	var start: Button = _intro_nodes["start"]
 	var tw := create_tween()
 	tw.tween_interval(2.0)
 	tw.tween_property(tag, "modulate:a", 1.0, 0.5)
+	tw.tween_callback(_enable_start.bind(start))
 	tw.tween_property(start, "modulate:a", 1.0, 0.4)
-	# Multiplayer (1v1) is hidden while the story changes: its button emitted
-	# multiplayer_pressed. See multiplayer_plan.md.
+	tw.tween_callback(_intro_done)
+	_intro_tweens.append(_write_on(title, 2.2))
+	_intro_tweens.append(tw)
+
+
+## The whole title is in: nothing is left to skip.
+func _intro_done() -> void:
+	_intro_nodes.clear()
+	_intro_tweens.clear()
+
+
+func _enable_start(start: Button) -> void:
+	if is_instance_valid(start):
+		start.mouse_filter = MOUSE_FILTER_STOP
+		start.focus_mode = Control.FOCUS_ALL
+
+
+## The first click or key during the intro jumps to the sharp lens and the whole title.
+func _input(event: InputEvent) -> void:
+	if _intro_nodes.is_empty():
+		return
+	var pressed := false
+	if event is InputEventKey:
+		pressed = (event as InputEventKey).pressed and not (event as InputEventKey).echo
+	elif event is InputEventMouseButton:
+		pressed = (event as InputEventMouseButton).pressed
+	elif event is InputEventScreenTouch:
+		pressed = (event as InputEventScreenTouch).pressed
+	if not pressed:
+		return
+	get_viewport().set_input_as_handled()
+	_skip_intro()
+
+
+func _skip_intro() -> void:
+	_stop_intro_tweens()
+	var lens: ColorRect = _intro_nodes["lens"]
+	var title: Label = _intro_nodes["title"]
+	var tag: Label = _intro_nodes["tag"]
+	var start: Button = _intro_nodes["start"]
+	_set_focus(1.0, lens)
+	if is_instance_valid(title):
+		(title.material as ShaderMaterial).set_shader_parameter("reveal", _write_range(title).y)
+	if is_instance_valid(tag):
+		tag.modulate.a = 1.0
+	if is_instance_valid(start):
+		start.modulate.a = 1.0
+		_enable_start(start)
+	_intro_nodes.clear()
+
+
+func _stop_intro_tweens() -> void:
+	for tw in _intro_tweens:
+		if tw and tw.is_valid():
+			tw.kill()
+	_intro_tweens.clear()
 
 
 ## One line of narration near the bottom of the screen. Empty hides it.
@@ -330,6 +434,8 @@ func _new_layer(dim_alpha: float) -> Control:
 
 
 func _clear() -> void:
+	_stop_intro_tweens()
+	_intro_nodes.clear()
 	if _layer:
 		_layer.queue_free()
 		_layer = null
@@ -461,16 +567,23 @@ func _script_title(text: String, size: int) -> Label:
 
 
 ## Wipes the title in from left to right with a soft pen edge.
-func _write_on(l: Label, duration: float) -> void:
+func _write_on(l: Label, duration: float) -> Tween:
+	var range := _write_range(l)
+	var mat := l.material as ShaderMaterial
+	mat.set_shader_parameter("reveal", range.x)
+	var tw := l.create_tween()
+	tw.tween_method(func(x: float): mat.set_shader_parameter("reveal", x), range.x, range.y, duration) \
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	return tw
+
+
+## Where the pen edge starts and ends (x in the label) to wipe the whole text in.
+func _write_range(l: Label) -> Vector2:
 	var font := l.get_theme_font("font")
 	var size := l.get_theme_font_size("font_size")
 	var w := font.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	var from := (l.size.x - w) / 2.0 - 40.0
-	var to := from + w + 80.0
-	var mat := l.material as ShaderMaterial
-	mat.set_shader_parameter("reveal", from)
-	var tw := l.create_tween()
-	tw.tween_method(func(x: float): mat.set_shader_parameter("reveal", x), from, to, duration) 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	return Vector2(from, from + w + 80.0)
 
 
 func _outline(l: Label, size: int) -> void:
