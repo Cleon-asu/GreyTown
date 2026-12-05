@@ -11,8 +11,13 @@ enum State { TITLE, CUTSCENE, PLAY, INSIDE, BOARD, TRANSITION, VEX }
 const LAYER_GROUND := 1 << 0
 const LAYER_BUILDING := 1 << 1
 const LAYER_INTERACT := 1 << 3
-## Interiors are shown here, far from the island.
+## Where the multiplayer peek shows an interior, far from the island. The spy's own
+## room stands on the island, where its building is (see _enter).
 const INTERIOR_ORIGIN := Vector3(0, 0, 400)
+## The room floor sits this far above the street, so the two never flicker.
+const INTERIOR_LIFT := 0.03
+## While inside, the other buildings stay in place, grey and this solid (0..1).
+const GREYOUT_ALPHA := 0.35
 const TOWN_CENTER := Vector3(0, 0, 1)
 ## The play zoom is on the camera rig (rig.play_zoom): close, wider on touch screens.
 const WIDE_ZOOM := 30.0
@@ -44,6 +49,13 @@ var _building: Building
 var _interior: Interior
 ## Buildings faded out because they stand in front of the one being entered.
 var _ghosts: Array[Building] = []
+## Buildings greyed out while the spy is inside.
+var _greyed: Array[Building] = []
+## Debug builds only (see _debug_key): the level the room jump uses.
+var _debug_level := 1
+## A navigation map of its own for the room, so the spy cannot walk out onto
+## the street underneath it.
+var _room_map: RID
 var _return_zoom := 12.0
 var _board_return := State.PLAY
 var _cam_tween: Tween
@@ -179,6 +191,9 @@ func _input(event: InputEvent) -> void:
 	var pointer := event as InputEventMouse
 	if pointer:
 		_mouse = pointer.position
+	if OS.is_debug_build() and _debug_key(event):
+		get_viewport().set_input_as_handled()
+		return
 	var key := event as InputEventKey
 	if key and key.keycode == KEY_SPACE and not key.echo:
 		_mag_space = key.pressed and _can_act()
@@ -242,11 +257,16 @@ func _click(pos: Vector2) -> void:
 	var query := PhysicsRayQueryParameters3D.create(from, from + cam.project_ray_normal(pos) * 500.0,
 		LAYER_GROUND | LAYER_BUILDING | LAYER_INTERACT)
 	query.collide_with_areas = true
+	if _interior:
+		# Inside: the town around the room is only scenery.
+		query.collision_mask = LAYER_GROUND | LAYER_INTERACT
 	var hit := island.get_world_3d().direct_space_state.intersect_ray(query)
 	if hit.is_empty():
 		return
 	var c: Object = hit["collider"]
 	var point: Vector3 = hit["position"]
+	if _interior and not (c is Node and _interior.is_ancestor_of(c as Node)):
+		return
 	_pending = {}
 	if c.has_meta("npc"):
 		hud.say((c.get_meta("npc") as Npc).bark())
@@ -443,6 +463,9 @@ func _update_spots() -> void:
 		var spot := node as HiddenSpot
 		# Nothing shows without the magnifier, the dropped phone included.
 		if spot == null or not spot.is_active() or not magnifier:
+			continue
+		# Inside, only the room's own clues (the town's are still just outside).
+		if _interior and not _interior.is_ancestor_of(spot):
 			continue
 		if cam.is_position_behind(spot.global_position) or view.hides(spot.global_position):
 			continue
@@ -756,11 +779,17 @@ func _enter(b: Building) -> void:
 	island.set_indoor(true)
 	vignette.visible = false
 	_interior = b.interior_scene.instantiate() as Interior
-	_interior.position = INTERIOR_ORIGIN
+	# The room stands where the building is; the rest of the town stays around it.
+	_interior.position = interiors.to_local(b.global_position + Vector3.UP * INTERIOR_LIFT)
+	var room := _interior.get_node("Room") as Room
+	room.backdrop = false
+	room.set_navigation_map(_get_room_map())
 	interiors.add_child(_interior)
+	spy.agent.set_navigation_map(_room_map)
+	_grey_town_around(b, room)
 	spy.teleport(_interior.get_entrance_point())
-	rig.snap_to(_interior.get_view_center(), _interior.camera_zoom * 1.3)
-	rig.zoom = _interior.camera_zoom
+	rig.snap_to(_interior.get_view_center(), _interior.get_camera_zoom() * 1.3)
+	rig.zoom = _interior.get_camera_zoom()
 	await _fade_to(0.0, 0.35)
 	hud.set_inside(b.display_name)
 	_set_state(State.INSIDE)
@@ -788,8 +817,12 @@ func _exit_interior() -> void:
 	island.set_indoor(false)
 	vignette.visible = true
 	var b := _building
+	interiors.remove_child(_interior)   # its floor must not catch the teleport below
 	_interior.queue_free()
 	_interior = null
+	spy.agent.set_navigation_map(island.get_world_3d().navigation_map)
+	_restore_town()
+	b.visible = true
 	spy.teleport(b.get_door_point())
 	rig.snap_to(b.get_focus_point(), b.get_focus_zoom())
 	if Net.in_match:
@@ -807,6 +840,134 @@ func _exit_interior() -> void:
 	_ghosts.clear()
 	island.set_alert(island.alert)
 	_building = null
+
+
+## While inside: hides the entered building and every building the room
+## overlaps or that stands between it and the camera; greys out the rest, in
+## place. The crowd goes too, so nobody walks through the room.
+func _grey_town_around(b: Building, room: Room) -> void:
+	b.visible = false
+	island.crowd.visible = false
+	for node in island.buildings.get_children():
+		if node is Building:
+			(node as Building).set_solid(false)
+	var c := room.global_position
+	var room_size := room.size * _interior.size_scale
+	var half := Vector2(room_size.x, room_size.z) / 2.0
+	var room_screen := (room_size.x + room_size.z) / 2.0 * 0.7072
+	var toward_camera := Vector3(1, 0, 1).normalized()
+	var across := Vector3(1, 0, -1).normalized()
+	for node in island.buildings.get_children():
+		var o := node as Building
+		if o == null or o == b or _ghosts.has(o):
+			continue
+		var d := o.global_position - c
+		var reach := maxf(o.size.x, o.size.z) / 2.0
+		var overlaps := absf(d.x) < half.x + reach and absf(d.z) < half.y + reach
+		var ahead := d.dot(toward_camera)
+		var in_front := ahead > 0.5 and ahead <= 14.0 \
+			and absf(d.dot(across)) < room_screen + o.get_screen_half_width() + 0.5
+		if overlaps or in_front:
+			o.set_ghost(0.0)
+			_ghosts.append(o)
+		else:
+			o.set_greyout(true, GREYOUT_ALPHA)
+			_greyed.append(o)
+
+
+func _restore_town() -> void:
+	for o in _greyed:
+		o.set_greyout(false)
+	_greyed.clear()
+	island.crowd.visible = true
+	for node in island.buildings.get_children():
+		if node is Building:
+			(node as Building).set_solid(true)
+
+
+func _get_room_map() -> RID:
+	if not _room_map.is_valid():
+		var world_map := island.get_world_3d().navigation_map
+		_room_map = NavigationServer3D.map_create()
+		NavigationServer3D.map_set_cell_size(_room_map, NavigationServer3D.map_get_cell_size(world_map))
+		NavigationServer3D.map_set_cell_height(_room_map, NavigationServer3D.map_get_cell_height(world_map))
+		NavigationServer3D.map_set_active(_room_map, true)
+	return _room_map
+
+
+func _exit_tree() -> void:
+	if _room_map.is_valid():
+		NavigationServer3D.free_rid(_room_map)
+
+
+# --- debug: jump into a room -----------------------------------------------
+# Debug builds only, solo only, from the title, the town or a room:
+#   Ctrl+1..4  go straight into room 1..4 (the island's enterable buildings, in
+#              order), with the spy, magnifier, clues and exit all working
+#   Alt+0..5   set the level (0 opening, 1-4 cases, 5 finale): that case's clues
+#              and the colors the earlier cases brought back
+# Handled here, so ColorFX's own debug keys (1-4, 0) do not fire as well.
+
+func _debug_key(event: InputEvent) -> bool:
+	var key := event as InputEventKey
+	if key == null or not key.pressed or key.echo or Net.in_match:
+		return false
+	var n := key.keycode - KEY_0
+	if n < 0 or n > 9:
+		return false
+	if key.ctrl_pressed and n >= 1:
+		var rooms := _debug_rooms()
+		if n <= rooms.size():
+			_debug_enter(rooms[n - 1])
+		return true
+	if key.alt_pressed and n <= GameState.FINALE:
+		_debug_set_level(n)
+		return true
+	return false
+
+
+func _debug_rooms() -> Array[Building]:
+	var out: Array[Building] = []
+	for node in island.buildings.get_children():
+		var b := node as Building
+		if b and b.interior_scene:
+			out.append(b)
+	return out
+
+
+func _debug_enter(b: Building) -> void:
+	if not (state in [State.TITLE, State.PLAY, State.INSIDE]):
+		return
+	if state == State.TITLE:
+		story.hide_all()
+		hud.visible = true
+		hud.set_hint(_controls_hint(HINT_FULL))
+		_calm = false
+		_debug_set_level(_debug_level)
+	if _interior:
+		_set_state(State.TRANSITION)
+		await _exit_interior()
+	spy.teleport(b.get_door_point())
+	rig.set_target(null)
+	await _enter(b)
+	hud.say("Debug: %s, level %d.  Ctrl+1-%d: room   Alt+0-5: level" % [
+		b.display_name, GameState.phase, _debug_rooms().size()], 6.0)
+
+
+func _debug_set_level(n: int) -> void:
+	_debug_level = n
+	GameState.start_phase(n)
+	if n == 0:
+		ColorFX.set_all(true)
+	else:
+		for p in GameState.PHASE_COLORS:
+			ColorFX.set_restored(GameState.PHASE_COLORS[p]["group"], p < n, 0.0)
+	_has_phone = n > 0
+	hud.set_magnifier_available(n > 0)
+	hud.set_lead("")
+	_refresh_hud()
+	if state != State.TITLE:
+		hud.say("Debug: level %d" % n, 3.0)
 
 
 # --- story --------------------------------------------------------------

@@ -7,8 +7,21 @@ extends Node3D
 @export var camera_zoom := 13.0
 ## One line said when the spy comes in.
 @export var welcome := ""
+## The whole room (furniture included) is drawn this much bigger than real, so
+## things read well next to the people. Not meant to match the outside.
+@export var size_scale := 1.15
 
 @onready var room: Room = $Room
+
+
+func _ready() -> void:
+	# After the room has baked its walkable area, which then scales with it.
+	scale = Vector3.ONE * size_scale
+
+
+## The camera's zoom for this room, with the size scale applied.
+func get_camera_zoom() -> float:
+	return camera_zoom * size_scale
 
 
 func get_entrance_point() -> Vector3:

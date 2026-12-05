@@ -38,6 +38,10 @@ uniform vec2 uv_scale = vec2(1.0);
 // ColorFX sets these on every material.
 // group_restore: how much of each colour group is back (blue, yellow, green, red).
 uniform vec4 group_restore = vec4(1.0);
+// Neutral materials can stay greyer until most groups are back. 1 = average.
+uniform float neutral_curve : hint_range(1.0, 4.0) = 1.0;
+// Used by the in-place interior view to keep the surrounding town grey.
+uniform float force_grey : hint_range(0.0, 1.0) = 0.0;
 // One wave per colour group: xyz = where it starts, w = its radius. Colour is
 // inside the radius: a growing radius spreads a colour out, a shrinking one
 // closes the colour in on the origin. w below -500 = no wave.
@@ -85,14 +89,18 @@ float greyable_group_at(int g, vec3 world) {
 // 0 grey .. 1 colour for this material's colour group at a world position.
 // Neutral surfaces follow the average of the four groups right there.
 float greyable_restore_at(vec3 world) {
+	if (force_grey > 0.5) {
+		return 0.0;
+	}
 	if (color_group == 5) {
 		return 1.0;
 	}
 	if (color_group >= 1 && color_group <= 4) {
 		return greyable_group_at(color_group, world);
 	}
-	return 0.25 * (greyable_group_at(1, world) + greyable_group_at(2, world)
+	float average = 0.25 * (greyable_group_at(1, world) + greyable_group_at(2, world)
 			+ greyable_group_at(3, world) + greyable_group_at(4, world));
+	return pow(average, neutral_curve);
 }
 
 // A thin glowing band at the leading edge of each wave (add it to EMISSION).

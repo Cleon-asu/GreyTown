@@ -18,6 +18,10 @@ signal changed
 signal wave_finished
 
 const MATERIAL_DIR := "res://art/materials/"
+## How neutral surfaces follow the four colors: 1 = the plain average (one color
+## back = a quarter of the way), 2 = they stay greyish until most colors are back.
+## Matters most indoors, where the wood is brown, not near-grey like the walls outside.
+const NEUTRAL_CURVE := 2.0
 const GROUPS := [Group.BLUE, Group.YELLOW, Group.GREEN, Group.RED]
 ## The island is about 30 m across (plus the beach): a wave is run far enough past its
 ## origin's distance from the middle to cover all of it.
@@ -123,7 +127,7 @@ func restore_at(group: int, pos: Vector3) -> float:
 			var sum := 0.0
 			for g in GROUPS:
 				sum += _group_at(g, pos)
-			return sum / GROUPS.size()
+			return pow(sum / GROUPS.size(), NEUTRAL_CURVE)
 		_:
 			return _group_at(group, pos)
 
@@ -154,7 +158,7 @@ func _value_for(group: int) -> float:
 			var sum := 0.0
 			for v in _restore.values():
 				sum += v
-			return sum / _restore.size()
+			return pow(sum / _restore.size(), NEUTRAL_CURVE)
 		_:
 			return _restore.get(group, 0.0)
 
@@ -221,6 +225,7 @@ func _wave_vector(group: int) -> Vector4:
 func _apply_one(m: ShaderMaterial) -> void:
 	m.set_shader_parameter("group_restore", Vector4(
 		_restore[Group.BLUE], _restore[Group.YELLOW], _restore[Group.GREEN], _restore[Group.RED]))
+	m.set_shader_parameter("neutral_curve", NEUTRAL_CURVE)
 	m.set_shader_parameter("wave_blue", _wave_vector(Group.BLUE))
 	m.set_shader_parameter("wave_yellow", _wave_vector(Group.YELLOW))
 	m.set_shader_parameter("wave_green", _wave_vector(Group.GREEN))

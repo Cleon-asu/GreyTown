@@ -17,6 +17,8 @@
 [ext_resource type="Material" path="res://art/materials/m_rug_yellow.tres" id="m_rug_yellow"]
 [ext_resource type="Material" path="res://art/materials/m_plant.tres" id="m_plant"]
 [ext_resource type="Material" path="res://art/materials/m_lamp_glow.tres" id="m_lamp_glow"]
+[ext_resource type="PackedScene" path="res://models/props/plant_white_pot/plant.tscn" id="plant_scene"]
+[ext_resource type="Material" path="res://art/materials/m_floor_wood_dark.tres" id="m_floor_dark"]
 
 [sub_resource type="NavigationMesh" id="NavMesh"]
 geometry_parsed_geometry_type = 1
@@ -35,44 +37,52 @@ welcome = "House No. 7, the fake account's address. Nobody's home. Where did tha
 [node name="Room" type="NavigationRegion3D" parent="."]
 navigation_mesh = SubResource("NavMesh")
 script = ExtResource("2_room")
-size = Vector3(9, 3.2, 8)
-exit_offset = 2.5
+size = Vector3(9.2, 3.2, 7.8)
+exit_offset = 1.31
+floor_material = ExtResource("m_floor_dark")
 
 [node name="Rug" type="Node3D" parent="Room"]
-position = Vector3(1.4, 0, -1.4)
+position = Vector3(1.44, 0, -1.353)
 script = ExtResource("3_prop")
 size = Vector3(3.6, 0.02, 2.6)
+shape = 7
+corner_radius = 0.9
+corner_smoothness = 5.0
 material = ExtResource("m_rug_yellow")
 blocks_path = false
 
 [node name="Desk" type="Node3D" parent="Room"]
-position = Vector3(-2.6, 0, -3.3)
+position = Vector3(-2.674, 0, -3.2)
 script = ExtResource("3_prop")
 size = Vector3(2, 0.75, 0.8)
+shape = 3
 material = ExtResource("m_wood")
 
 [node name="DeskChair" type="Node3D" parent="Room"]
-position = Vector3(-2.9, 0, -2.45)
+position = Vector3(-2.974, 0, -2.35)
 script = ExtResource("3_prop")
 size = Vector3(0.5, 0.5, 0.5)
+shape = 5
+back_side = 1
+curved_back = true
 material = ExtResource("m_fabric_blue")
 
 [node name="LaptopBase" type="Node3D" parent="Room"]
-position = Vector3(-3.15, 0.75, -3.2)
+position = Vector3(-3.224, 0.75, -3.1)
 script = ExtResource("3_prop")
 size = Vector3(0.5, 0.03, 0.35)
 material = ExtResource("m_metal")
 blocks_path = false
 
 [node name="LaptopScreen" type="Node3D" parent="Room"]
-position = Vector3(-3.15, 0.78, -3.38)
+position = Vector3(-3.224, 0.78, -3.28)
 script = ExtResource("3_prop")
 size = Vector3(0.5, 0.34, 0.03)
 material = ExtResource("m_screen")
 blocks_path = false
 
 [node name="Print" type="Node3D" parent="Room"]
-position = Vector3(-1.95, 0.75, -3.2)
+position = Vector3(-2.024, 0.75, -3.1)
 rotation_degrees = Vector3(0, -12, 0)
 script = ExtResource("3_prop")
 size = Vector3(0.34, 0.01, 0.25)
@@ -80,7 +90,7 @@ material = ExtResource("m_paper")
 blocks_path = false
 
 [node name="Mug" type="Node3D" parent="Room"]
-position = Vector3(-2.45, 0.75, -3.45)
+position = Vector3(-2.524, 0.75, -3.35)
 script = ExtResource("3_prop")
 size = Vector3(0.11, 0.12, 0.11)
 shape = 1
@@ -88,7 +98,7 @@ material = ExtResource("m_fabric_red")
 blocks_path = false
 
 [node name="DeskLamp" type="Node3D" parent="Room"]
-position = Vector3(-3.5, 0.75, -3.5)
+position = Vector3(-3.574, 0.75, -3.4)
 script = ExtResource("3_prop")
 size = Vector3(0.05, 0.45, 0.05)
 shape = 1
@@ -96,7 +106,7 @@ material = ExtResource("m_metal")
 blocks_path = false
 
 [node name="DeskLampShade" type="Node3D" parent="Room"]
-position = Vector3(-3.5, 1.15, -3.5)
+position = Vector3(-3.574, 1.15, -3.4)
 script = ExtResource("3_prop")
 size = Vector3(0.28, 0.18, 0.28)
 shape = 1
@@ -104,154 +114,145 @@ material = ExtResource("m_lamp_glow")
 blocks_path = false
 
 [node name="Sofa" type="Node3D" parent="Room"]
-position = Vector3(1.9, 0, -3.35)
+position = Vector3(1.954, 0, -3.25)
 script = ExtResource("3_prop")
 size = Vector3(2.4, 0.45, 0.9)
+shape = 6
+corner_radius = 0.06
+front_radius = 0.22
 material = ExtResource("m_fabric_blue")
 
 [node name="SofaBack" type="Node3D" parent="Room"]
-position = Vector3(1.9, 0.45, -3.7)
+position = Vector3(1.954, 0.45, -3.6)
 script = ExtResource("3_prop")
 size = Vector3(2.4, 0.5, 0.2)
+shape = 6
+corner_radius = 0.06
+front_radius = 0.09
 material = ExtResource("m_fabric_blue")
 blocks_path = false
 
 [node name="Cushion" type="Node3D" parent="Room"]
-position = Vector3(1.2, 0.45, -3.3)
+position = Vector3(1.254, 0.45, -3.2)
 script = ExtResource("3_prop")
 size = Vector3(0.45, 0.16, 0.4)
+shape = 6
+corner_radius = 0.06
 material = ExtResource("m_rug_yellow")
 blocks_path = false
 
 [node name="CoffeeTable" type="Node3D" parent="Room"]
-position = Vector3(1.9, 0, -1.8)
+position = Vector3(1.954, 0, -1.74)
 script = ExtResource("3_prop")
 size = Vector3(1.2, 0.4, 0.7)
+shape = 3
 material = ExtResource("m_wood")
 
 [node name="Magazine" type="Node3D" parent="Room"]
-position = Vector3(1.7, 0.4, -1.8)
+position = Vector3(1.754, 0.4, -1.74)
 script = ExtResource("3_prop")
 size = Vector3(0.3, 0.01, 0.22)
 material = ExtResource("m_paper")
 blocks_path = false
 
 [node name="Frame" type="Node3D" parent="Room"]
-position = Vector3(0.3, 1.5, -3.97)
+position = Vector3(0.309, 1.5, -3.87)
 script = ExtResource("3_prop")
 size = Vector3(0.7, 0.5, 0.03)
 material = ExtResource("m_dark")
 blocks_path = false
 
 [node name="FramePhoto" type="Node3D" parent="Room"]
-position = Vector3(0.3, 1.55, -3.95)
+position = Vector3(0.309, 1.55, -3.85)
 script = ExtResource("3_prop")
 size = Vector3(0.6, 0.4, 0.02)
 material = ExtResource("m_paper")
 blocks_path = false
 
 [node name="Bookshelf" type="Node3D" parent="Room"]
-position = Vector3(-4.25, 0, -0.3)
+position = Vector3(-4.35, 0, -0.29)
 script = ExtResource("3_prop")
 size = Vector3(0.4, 2, 2)
 material = ExtResource("m_wood")
 
 [node name="Books" type="Node3D" parent="Room"]
-position = Vector3(-4, 1.05, -0.8)
+position = Vector3(-4.1, 1.05, -0.79)
 script = ExtResource("3_prop")
 size = Vector3(0.22, 0.3, 0.7)
 material = ExtResource("m_fabric_red")
 blocks_path = false
 
 [node name="Books2" type="Node3D" parent="Room"]
-position = Vector3(-4, 1.55, 0.1)
+position = Vector3(-4.1, 1.55, 0.11)
 script = ExtResource("3_prop")
 size = Vector3(0.22, 0.3, 0.6)
 material = ExtResource("m_fabric_blue")
 blocks_path = false
 
 [node name="Books3" type="Node3D" parent="Room"]
-position = Vector3(-4, 0.55, 0)
+position = Vector3(-4.1, 0.55, 0.01)
 script = ExtResource("3_prop")
 size = Vector3(0.22, 0.3, 0.8)
 material = ExtResource("m_rug_yellow")
 blocks_path = false
 
 [node name="Table" type="Node3D" parent="Room"]
-position = Vector3(-1.8, 0, 1.9)
+position = Vector3(-1.851, 0, 1.837)
 script = ExtResource("3_prop")
 size = Vector3(1, 0.75, 1)
-shape = 1
+shape = 4
 material = ExtResource("m_wood")
 
 [node name="Chair" type="Node3D" parent="Room"]
-position = Vector3(-2.7, 0, 1.9)
+position = Vector3(-2.751, 0, 1.837)
 script = ExtResource("3_prop")
 size = Vector3(0.5, 0.5, 0.5)
+shape = 5
+back_side = 2
+curved_back = true
 material = ExtResource("m_rug_yellow")
 
 [node name="Chair2" type="Node3D" parent="Room"]
-position = Vector3(-0.9, 0, 1.9)
+position = Vector3(-0.951, 0, 1.837)
 script = ExtResource("3_prop")
 size = Vector3(0.5, 0.5, 0.5)
+shape = 5
+back_side = 3
+curved_back = true
 material = ExtResource("m_rug_yellow")
 
 [node name="FruitBowl" type="Node3D" parent="Room"]
-position = Vector3(-1.8, 0.75, 1.9)
+position = Vector3(-1.851, 0.75, 1.837)
 script = ExtResource("3_prop")
 size = Vector3(0.35, 0.12, 0.35)
 shape = 1
 material = ExtResource("m_fabric_red")
 blocks_path = false
 
-[node name="PlantPot" type="Node3D" parent="Room"]
-position = Vector3(3.9, 0, -3.5)
-script = ExtResource("3_prop")
-size = Vector3(0.55, 0.55, 0.55)
-shape = 1
-material = ExtResource("m_metal")
-
-[node name="Plant" type="Node3D" parent="Room"]
-position = Vector3(3.9, 0.45, -3.5)
-script = ExtResource("3_prop")
-size = Vector3(0.95, 1.1, 0.95)
-shape = 2
-material = ExtResource("m_plant")
-blocks_path = false
-
-[node name="PlantPot2" type="Node3D" parent="Room"]
-position = Vector3(-4, 0, 3.4)
-script = ExtResource("3_prop")
-size = Vector3(0.55, 0.55, 0.55)
-shape = 1
-material = ExtResource("m_metal")
-
-[node name="Plant2" type="Node3D" parent="Room"]
-position = Vector3(-4, 0.45, 3.4)
-script = ExtResource("3_prop")
-size = Vector3(0.95, 1.1, 0.95)
-shape = 2
-material = ExtResource("m_plant")
-blocks_path = false
-
 [node name="LaptopText" type="Label3D" parent="Room"]
-position = Vector3(-3.15, 0.96, -3.36)
+position = Vector3(-3.224, 0.96, -3.26)
 pixel_size = 0.0035
 modulate = Color(0.85, 0.95, 1, 1)
 outline_size = 0
 text = "AI IMAGE\nMAKER"
 font_size = 26
 
+[node name="Plant" parent="Room" instance=ExtResource("plant_scene")]
+position = Vector3(3.954, 0, -3.4)
+
+[node name="Plant2" parent="Room" instance=ExtResource("plant_scene")]
+position = Vector3(-4.1, 0, 3.3)
+
 [node name="Clues" type="Node3D" parent="."]
 
 [node name="Spot_real_photo" type="Marker3D" parent="Clues"]
-position = Vector3(-1.95, 0.95, -3.2)
+position = Vector3(-2.024, 0.95, -3.1)
 script = ExtResource("4_spot")
 scrap_id = "real_photo"
 phase = 2
 
 [node name="Spot_ai_tool" type="Marker3D" parent="Clues"]
-position = Vector3(-3.15, 1, -3.35)
+position = Vector3(-3.224, 1, -3.25)
 script = ExtResource("4_spot")
 scrap_id = "ai_tool"
 phase = 2
