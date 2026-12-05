@@ -94,6 +94,11 @@ func set_target(target: Node3D) -> void:
 	_has_prev = false
 
 
+## True while the rig follows a target (false during a camera tween or a fixed shot).
+func is_following() -> bool:
+	return _target != null
+
+
 ## Jumps straight to a position and zoom, without smoothing.
 func snap_to(pos: Vector3, new_zoom: float) -> void:
 	global_position = pos
