@@ -72,11 +72,8 @@ const RUN_SPEED := 1.5
 	set(v):
 		blob_radius = v
 		_update_blob()
-@export var blob_color := Color(0.30, 0.35, 0.50):
-	set(v):
-		blob_color = v
-		_update_blob()
-@export_range(0.0, 1.0, 0.01) var blob_opacity := 0.6:
+## How much it darkens the ground (0.2 = the ground keeps 80% of its light).
+@export_range(0.0, 1.0, 0.01) var blob_opacity := 0.2:
 	set(v):
 		blob_opacity = v
 		_update_blob()
@@ -313,7 +310,6 @@ func _update_blob() -> void:
 		add_child(_blob)
 	(_blob.mesh as PlaneMesh).size = Vector2.ONE * blob_radius * 2.0
 	var m := _blob.material_override as ShaderMaterial
-	m.set_shader_parameter("shadow_color", blob_color)
 	m.set_shader_parameter("opacity", blob_opacity)
 	m.set_shader_parameter("softness", blob_softness)
 
