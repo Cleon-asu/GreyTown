@@ -50,6 +50,7 @@ Status legend: `todo` · `in progress` · `done` · `blocked (why)`
 | 2026-12-05 | The magnifier is held with Space or the right mouse button, or switched on and off with the HUD button. Clues show only inside the lens. Clicking a clue walks the spy to it and collects it. |
 | 2026-12-05 | Clicking anywhere on a building the spy may enter takes the spy to its door and inside. Clicking near its door does the same. |
 | 2026-12-05 | After a case: tip card, the spy steps out, the camera pulls back, the color fades in over the island, then the camera shows the next lead. |
+| 2026-12-05 | Rigged characters from Blender replace the grey-box people: the player is the detective (`assets/characters/detective.glb`), the crowd uses `lady.glb` and `bomber.glb`. Legs animate (idle, walk, run); arms never move. Each has one still 3D eye (a white half-disc with a half-disc pupil) built in Godot and tunable in the Inspector, so it takes light and the hat brim's shadow. Spy speed 4.5 → 3.4 to suit the run cycle. The camera looks down at 27.8° instead of true isometric (35.264°) so faces show. A boss model exists (`boss.glb`) but is not in the game yet. See `assets/characters/README.md`. |
 
 **Assumed until you say otherwise:**
 
