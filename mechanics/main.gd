@@ -15,7 +15,8 @@ const LAYER_INTERACT := 1 << 3
 ## room stands on the island, where its building is (see _enter).
 const INTERIOR_ORIGIN := Vector3(0, 0, 400)
 ## The room floor sits this far above the street, so the two never flicker.
-const INTERIOR_LIFT := 0.03
+## Above the top of the paving tiles (0.03), so the floor never fights with them.
+const INTERIOR_LIFT := 0.06
 ## While inside, the other buildings stay in place, grey and this solid (0..1).
 const GREYOUT_ALPHA := 0.35
 const TOWN_CENTER := Vector3(0, 0, 1)
@@ -912,6 +913,9 @@ func _enter(b: Building) -> void:
 	interiors.add_child(_interior)
 	spy.agent.set_navigation_map(_room_map)
 	_grey_town_around(b, room)
+	var foot := room.size * _interior.size_scale
+	island.hide_street_in(Rect2(room.global_position.x - foot.x / 2.0 - 0.3,
+			room.global_position.z - foot.z / 2.0 - 0.3, foot.x + 0.6, foot.z + 0.6))
 	spy.teleport(_interior.get_entrance_point())
 	rig.snap_to(_interior.get_view_center(), _interior.get_camera_zoom() * 1.3)
 	rig.zoom = _interior.get_camera_zoom()
@@ -1002,6 +1006,7 @@ func _grey_town_around(b: Building, room: Room) -> void:
 
 
 func _restore_town() -> void:
+	island.show_street()
 	for o in _greyed:
 		o.set_greyout(false)
 	_greyed.clear()
