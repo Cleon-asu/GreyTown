@@ -146,9 +146,9 @@
   "skill": "Check who posted it",
   "habit": "Find the official account: the exact name, the check mark, and when it was made.",
   "result": {
-    "eyebrow": "YOU DID THE RIGHT THING",
-    "title": "You checked the account and reported it",
-    "text": "@CascaisTownHal1 was a fake: a number one in the name, no check mark, made today. You reported it instead of liking it, so the panic stops spreading and the town gets brighter.",
-    "tip": "Next time: check who posted it before you like or share."
+    "eyebrow": "CASE 1 SOLVED",
+    "title": "Fake account reported",
+    "text": "The shark alert came from a copycat: @CascaisTownHal1 ends in a 1, has no check mark and was created today. Your report stopped it from spreading, and color is coming back to Cascais.",
+    "tip": "check who posted it before you share."
   }
 }
