@@ -338,6 +338,7 @@ mesh = SubResource("BeachMesh")
 
 [node name="WindingStairs" type="Node3D" parent="NavRegion" unique_id=584926189]
 script = ExtResource("53_winding_stairs")
+foam_rects = Array[Rect2]([Rect2(14.95, -6, 7.2, 21)])
 
 [node name="Edge" type="Path3D" parent="NavRegion/WindingStairs" unique_id=738950338]
 curve = SubResource("StairsEdge")

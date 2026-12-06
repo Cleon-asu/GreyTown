@@ -92,6 +92,29 @@ const MAX_STEP := 0.25
 		tread_material = v
 		_queue_rebuild()
 
+@export_group("Foam")
+## A strip along the shore, just above the sea, that the foam is drawn on
+## (sea_foam.gdshader). It follows the rim's outside, joined with the rects below.
+@export var foam_material: Material = preload("res://art/materials/m_sea_foam.tres"):
+	set(v):
+		foam_material = v
+		_queue_rebuild()
+## Height of the strip: just above the Sea plane.
+@export var foam_y := -0.89:
+	set(v):
+		foam_y = v
+		_queue_rebuild()
+## How far out from the shore the strip reaches (m). Keep it past the foam ring.
+@export var foam_reach := 2.4:
+	set(v):
+		foam_reach = v
+		_queue_rebuild()
+## Other land the foam goes round too, as rects in (x, z): the beach.
+@export var foam_rects: Array[Rect2] = []:
+	set(v):
+		foam_rects = v
+		_queue_rebuild()
+
 var _built: Node3D
 var _curve: Curve3D
 var _rebuild_queued := false
@@ -169,6 +192,9 @@ func _rebuild() -> void:
 	cs.shape = shape
 	body.add_child(cs)
 	_built.add_child(body)
+
+	if foam_material and foam_reach > 0.0:
+		_build_foam()
 
 
 # --- curve -------------------------------------------------------------------
@@ -268,14 +294,16 @@ func _build_rim(s_top: float, s_end: float, quay: SurfaceTool, walls: SurfaceToo
 		var b := _v3(outline[tris[t + 1]], top_y)
 		var c := _v3(outline[tris[t + 2]], top_y)
 		_tri(quay, a, b, c, Vector3.UP, col)
+	var flip := _outward_sign(outline)
 	for i in outline.size():
 		var p := outline[i]
 		var q := outline[(i + 1) % outline.size()]
 		var d := q - p
 		if d.length() < 0.001:
 			continue
-		# Counter-clockwise in (x, z): outward is to the right of the edge.
-		var out := Vector3(-d.y, 0.0, d.x).normalized()
+		# The walls face out to the sea (they are one-sided).
+		var o := _right(d) * flip
+		var out := Vector3(o.x, 0.0, o.y)
 		_quad(walls, _v3(p, top_y), _v3(q, top_y), _v3(q, wall_bottom_y), _v3(p, wall_bottom_y), out, col)
 
 
@@ -354,6 +382,100 @@ func _stair_levels(s_top: float, s_end: float) -> Array:
 	for i in out.size() - 1:
 		out[i][3] = out[i + 1][2]
 	return out
+
+
+# --- foam ----------------------------------------------------------------------
+
+## A flat strip from the shore out to foam_reach, round the rim's outside joined
+## with foam_rects. UV.x is the distance along the shore, UV.y the metres out.
+func _build_foam() -> void:
+	var total: float = _len[_len.size() - 1]
+	var shore := PackedVector2Array()
+	var st := _stations(0.0, total)
+	for k in st.size() - 1:
+		shore.append(_at(st[k])[0])
+	for r in foam_rects:
+		var rect := PackedVector2Array([r.position, Vector2(r.end.x, r.position.y),
+				r.end, Vector2(r.position.x, r.end.y)])
+		var best := PackedVector2Array()
+		for poly in Geometry2D.merge_polygons(shore, rect):
+			if absf(_area(poly)) > absf(_area(best)):
+				best = poly
+		if not best.is_empty():
+			shore = best
+	if _area(shore) < 0.0:
+		shore.reverse()   # counter-clockwise in (x, z): outward is to the right
+	var n := shore.size()
+	var outs := PackedVector2Array()
+	for i in n:
+		var a := shore[(i - 1 + n) % n]
+		var p := shore[i]
+		var b := shore[(i + 1) % n]
+		var n0 := _right(p - a)
+		var n1 := _right(b - p)
+		var o := (n0 + n1).normalized()
+		# Mitre, so the strip keeps its width round corners (capped at sharp ones).
+		outs.append(o / maxf(o.dot(n1), 0.35))
+	var flip := _outward_sign(shore)
+	for i in n:
+		outs[i] *= flip
+	var foam := _new_surface()
+	var unused := PackedVector3Array()
+	var along := 0.0
+	for i in n:
+		var j := (i + 1) % n
+		var a := shore[i]
+		var b := shore[j]
+		var seg := a.distance_to(b)
+		var verts := [
+			[_v3(a, foam_y), Vector2(along, 0.0)],
+			[_v3(b, foam_y), Vector2(along + seg, 0.0)],
+			[_v3(b + outs[j] * foam_reach, foam_y), Vector2(along + seg, foam_reach)],
+			[_v3(a + outs[i] * foam_reach, foam_y), Vector2(along, foam_reach)],
+		]
+		for tri in [[0, 1, 2], [0, 2, 3]]:
+			for k in tri:
+				foam.set_normal(Vector3.UP)
+				foam.set_uv(verts[k][1])
+				foam.add_vertex(verts[k][0])
+		along += seg
+	var mesh := foam.commit()
+	if mesh.get_surface_count() == 0:
+		return
+	mesh.surface_set_material(0, foam_material)
+	var mi := MeshInstance3D.new()
+	mi.name = "Foam"
+	mi.mesh = mesh
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_built.add_child(mi)
+
+
+## Signed area in (x, z): positive when counter-clockwise as the rim uses it.
+func _area(poly: PackedVector2Array) -> float:
+	var a := 0.0
+	for i in poly.size():
+		var p := poly[i]
+		var q := poly[(i + 1) % poly.size()]
+		a += p.x * q.y - q.x * p.y
+	return a * 0.5
+
+
+## The normal to the right of an edge (or the left; see _outward_sign).
+func _right(d: Vector2) -> Vector2:
+	return Vector2(-d.y, d.x).normalized()
+
+
+## 1 if _right() points out of the polygon, -1 if in: tested just beside its
+## longest edge, so it does not depend on which way round the points go.
+func _outward_sign(poly: PackedVector2Array) -> float:
+	var n := poly.size()
+	var longest := 0
+	for i in n:
+		if poly[i].distance_to(poly[(i + 1) % n]) > poly[longest].distance_to(poly[(longest + 1) % n]):
+			longest = i
+	var a := poly[longest]
+	var b := poly[(longest + 1) % n]
+	return -1.0 if Geometry2D.is_point_in_polygon((a + b) * 0.5 + _right(b - a) * 0.05, poly) else 1.0
 
 
 # --- mesh helpers ----------------------------------------------------------------
