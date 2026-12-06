@@ -1,6 +1,6 @@
 {
   "tagline": "Cascais. A chain of lies. One spy.",
-  "walk_line": "A calm evening at the marina.",
+  "walk_line": "A calm evening at the marina. Press WASD to take a walk",
   "alert": {
     "kicker": "EMERGENCY ALERT",
     "text": "SHARK at the marina! A great white was seen by the boats. Get out of the water NOW and share this with everyone!",
@@ -8,6 +8,8 @@
   },
   "panic_line": "Every phone in town buzzes at once. People run from the water.",
   "drop_line": "Explore the city with the magnifier. Hold Space or the right mouse button.",
+  "room_hint": "Use your magnifier to look around the room. Hold Space or the right mouse button.",
+  "case_hint": "Use your magnifier to find the clues. Hold Space or the right mouse button.",
   "magnifier_line": "You're the spy, and you have a magnifier. Hold Space or the right mouse button to find hidden clues.",
   "barks": {
     "Npc1": [
