@@ -125,19 +125,12 @@
     "like_why": "Liking spreads it further, and the grey gets darker. Investigate all of this again.",
     "report_done": "Reported. The fake account is gone, and the town breathes again.",
     "report": {
-      "account": "@CascaisTownHal1",
       "title": "Why are you reporting this account?",
-      "sent": "REPORT SENT",
-      "facts": [
-        "NAME      @CascaisTownHal1",
-        "CHECK     none",
-        "CREATED   today"
-      ],
+      "sent": "Report sent.",
       "options": [
         { "text": "It pretends to be the Town Hall.", "right": true },
         { "text": "It sends too many ads.", "why": "It posted one alert and sold nothing. Look at its name again." },
-        { "text": "It is rude to people.", "why": "Nothing in it is rude. The problem is who is saying it." },
-        { "text": "I just don't like the news.", "why": "Reports are for accounts that break the rules, not for news you dislike. Check its name, check mark and date." }
+        { "text": "It is rude to people.", "why": "Nothing in it is rude. The problem is who is saying it." }
       ]
     }
   },
