@@ -57,6 +57,7 @@ var _ghosts: Array[Building] = []
 var _greyed: Array[Building] = []
 ## Debug builds only (see _debug_key): the level the room jump uses.
 var _debug_level := 1
+var _debug_skip := false
 ## A navigation map of its own for the room, so the spy cannot walk out onto
 ## the street underneath it.
 var _room_map: RID
@@ -82,6 +83,13 @@ var _calm_from := Vector3.ZERO
 ## Phase 1's intro line waits until the spy has read the dropped phone.
 var _intro_pending := false
 var _magnifier_told := false
+## The line kept in the bottom message line until the magnifier is used.
+var _explore_text := ""
+## The kept line stays even after the magnifier is used, until the lead is known.
+var _explore_sticky := false
+## Phase 4: who was asked (by name) and how many of them are afraid.
+var _asked := {}
+var _afraid := 0
 ## Solo: the phone (button, P, "P: phone") only works once it is picked up.
 var _has_phone := false
 ## The phone already came up by itself with "What do you want to do?".
@@ -150,6 +158,12 @@ func _process(delta: float) -> void:
 			_trigger_alert()
 	if _can_act():
 		_update_spots()
+		# The kept explore line comes back whenever the line is free, so nothing
+		# (a phone, another message) can lose it before the magnifier is used.
+		if _explore_sticky and not GameState.lead_pending():
+			_show_explore_hint(false)
+		if _explore_text != "" and hud.message_idle():
+			hud.say(_explore_text, 600.0)
 	_steer_spy()
 	_update_ambient_audio()
 
@@ -293,8 +307,9 @@ func _click(pos: Vector2) -> void:
 		return
 	_pending = {}
 	if c.has_meta("npc"):
+		var npc: Npc = c.get_meta("npc")
 		Audio.play_sfx("talking", 0.0, 0.08)
-		hud.say((c.get_meta("npc") as Npc).bark())
+		hud.say(npc.bark())
 		return
 	if c.has_meta("exit"):
 		_walk_then({"type": "exit"}, (c as Node3D).global_position)
@@ -353,6 +368,8 @@ func _do(action: Dictionary) -> void:
 			_leave()
 		"jammer":
 			director.smash_jammer(action["id"])
+		"npc":
+			_survey_ask(action["npc"])
 
 
 ## Buildings between the camera and b (the camera looks from +X +Z).
@@ -397,6 +414,10 @@ func _use_door(b: Building) -> void:
 		Audio.play_sfx("closed_door")
 		hud.say(b.closed_line if not b.enterable else "%s is closed for the evening." % b.display_name)
 		return
+	if GameState.lead_pending() and b.building_id == GameState.lead_building():
+		Audio.play_sfx("closed_door")
+		hud.say("Not yet. Find out more in town first.")
+		return
 	if GameState.phase == GameState.FINALE and b.building_id == GameState.FINALE_BUILDING:
 		if Net.in_match:
 			_match_finale()
@@ -435,7 +456,7 @@ func _refresh_magnifier() -> void:
 	lens.visible = on
 	hud.set_magnifier(on)
 	rig.freeze_effects = on # the close-up starts from exactly the view on screen
-	if on:
+	if on and not _explore_sticky:
 		_show_explore_hint(false)
 	if Net.in_match:
 		director.spy_magnifier(on)
@@ -457,13 +478,16 @@ func _refresh_magnifier() -> void:
 
 
 ## "Explore the city with the magnifier" stays in the bottom message line until
-## the magnifier is used for the first time.
-func _show_explore_hint(on: bool) -> void:
-	var text: String = GameState.opening.get("drop_line", "")
+## the magnifier is used for the first time. text: another line to keep there
+## (a phase's intro); empty is the first phase's line.
+func _show_explore_hint(on: bool, text := "") -> void:
 	if on:
-		hud.say(text, 600.0)
+		_explore_text = text if text != "" else str(GameState.opening.get("drop_line", ""))
+		hud.say(_explore_text, 600.0)
 	else:
-		hud.clear_message(text)
+		hud.clear_message(_explore_text)
+		_explore_text = ""
+		_explore_sticky = false
 
 
 ## The ground or building point under the pointer, or Vector3.INF.
@@ -544,6 +568,10 @@ func _update_dwell(found: Array, radius: float) -> void:
 func _on_spot_clicked(spot: HiddenSpot) -> void:
 	if not _can_act():
 		return
+	if spot.scrap_id.begins_with("ask_"):
+		# Phase 4: a person to ask.
+		_survey_walk(spot.get_parent() as Npc)
+		return
 	var d := spot.global_position - spy.global_position
 	if Vector2(d.x, d.z).length() <= REACH:
 		_collect(spot)
@@ -568,6 +596,22 @@ func _collect(spot: HiddenSpot) -> void:
 	# Phase 3: every clue found, so the sorting starts by itself.
 	if not Net.in_match and GameState.current_case().has("sort") and GameState.all_collected():
 		_start_sort(GameState.current_case()["sort"])
+		return
+	# Phase 4: the torn survey sheet has to be put together.
+	var puzzle: Dictionary = GameState.current_case().get("puzzle", {})
+	if not Net.in_match and s.get("piece", false):
+		var got := 0
+		for sc in GameState.scraps():
+			if sc.get("piece", false) and GameState.is_collected(sc["id"]):
+				got += 1
+		var total := 0
+		for sc in GameState.scraps():
+			if sc.get("piece", false):
+				total += 1
+		if got >= total:
+			_start_puzzle(puzzle)
+		else:
+			hud.say("A strip of a torn paper sheet. %d of %d." % [got, total], 4.0)
 		return
 	if s.has("npc_lines"):
 		_witness_talks(s["npc_lines"])
@@ -622,6 +666,27 @@ func _start_compare(compare: Dictionary) -> void:
 		_on_case_closed())
 
 
+## The survey sheet is found: it lies torn in strips. Putting it together shows
+## the name (Vex); then the story goes on to the post.
+func _start_puzzle(puzzle: Dictionary) -> void:
+	_board_return = state
+	_set_state(State.BOARD)
+	_pending = {}
+	spy.stop()
+	island.marker.hide()
+	rig.zoom_enabled = false
+	hud.say("A torn sheet. Someone cut it into strips.", 3.0)
+	await _wait(2.2)
+	var pz := PaperPuzzle.new()
+	phone.get_parent().add_child(pz)
+	pz.open(puzzle)
+	pz.solved.connect(func():
+		pz.queue_free()
+		rig.zoom_enabled = _board_return == State.PLAY
+		_set_state(_board_return)
+		hud.say("That's every clue. Open your inventory (I), then the phone, and post the truth.", 6.0))
+
+
 ## The witness points the way. He talks for a few lines (bottom message line);
 ## on the last one the camera swings to the house he means and the flower
 ## appears on its door, then the camera comes back.
@@ -660,6 +725,81 @@ func _start_sort(data: Dictionary) -> void:
 	sort.solved.connect(func():
 		sort.queue_free()
 		_on_case_closed())
+
+
+# --- phase 4: the survey ----------------------------------------------------
+
+## True while the spy still has to ask the townspeople (phase 4, solo).
+func _survey_active() -> bool:
+	return not Net.in_match and GameState.current_case().has("survey") and not GameState.survey_done
+
+
+## Starts the survey: the counter and the task, written in the bottom line.
+func _survey_start() -> void:
+	var survey: Dictionary = GameState.current_case()["survey"]
+	_asked.clear()
+	_afraid = 0
+	hud.set_survey(0, (survey["answers"] as Dictionary).size(), 0)
+	hud.say(survey.get("hint", ""), 600.0)
+
+
+## Walks up to a person (a step short of them), then asks.
+func _survey_walk(npc: Npc) -> void:
+	if npc == null or not _survey_active():
+		return
+	var away := spy.global_position - npc.global_position
+	away.y = 0.0
+	var stand := npc.global_position + (away.normalized() if away.length() > 0.1 else Vector3.BACK) * 1.3
+	_walk_then({"type": "npc", "npc": npc}, stand)
+
+
+## The spy asks a person "are you afraid?": the answer shows in the bottom line
+## and the counter moves. After the last person the result and the tip follow.
+func _survey_ask(npc: Npc) -> void:
+	if not _survey_active():
+		return
+	var survey: Dictionary = GameState.current_case()["survey"]
+	var answers: Dictionary = survey["answers"]
+	var entry: Dictionary = answers.get(String(npc.name), {})
+	if entry.is_empty():
+		hud.say(npc.bark())
+		return
+	Audio.play_sfx("talking", 0.0, 0.08)
+	hud.say(entry.get("text", ""), 6.0)
+	if not _asked.has(npc.name):
+		_asked[npc.name] = true
+		GameState.collected.append("ask_%s" % npc.name)
+		if entry.get("afraid", false):
+			_afraid += 1
+	hud.set_survey(_asked.size(), answers.size(), _afraid)
+	if _asked.size() >= answers.size():
+		_survey_finish(survey)
+	else:
+		await _wait(6.4)
+		if _survey_active() and _asked.size() < answers.size() and state == State.PLAY:
+			hud.say(survey.get("hint", ""), 600.0)
+
+
+## Everyone is asked: the numbers do not match Vex's. Then someone tips the spy
+## off, the Old Hotel's door lights up and the camera shows where it is.
+func _survey_finish(survey: Dictionary) -> void:
+	_set_state(State.CUTSCENE)
+	_pending = {}
+	spy.stop()
+	island.marker.hide()
+	await _wait(6.0)
+	hud.say(survey.get("result", ""), 6.0)
+	await _wait(6.4)
+	hud.say(survey.get("tip", ""), 8.0)
+	GameState.survey_done = true
+	hud.set_survey(0, 0, 0)
+	island.show_lead(GameState.lead_building())
+	var b := island.get_building(GameState.lead_building())
+	if b:
+		await _tween_camera(b.get_focus_point(), 22.0, 1.4).finished
+	await _wait(4.0)
+	await _tween_camera(spy.global_position, rig.play_zoom, 1.0).finished
+	_resume_play()
 
 
 func _pop_label(pos: Vector3, text: String) -> void:
@@ -838,6 +978,7 @@ func _after_case() -> void:
 		await _exit_interior()
 	_set_state(State.CUTSCENE)
 	hud.set_lead("")
+	hud.set_survey(0, 0, 0)
 	island.hide_lead()
 	await _camera_wide(1.4)
 	# The lie stops working: the town calms down and a color comes back.
@@ -878,7 +1019,14 @@ func _after_case() -> void:
 	_resume_play()
 	if GameState.found_count() > 0:
 		hud.pulse_board(true)
-	hud.say(c.get("intro_line", ""), 7.0)
+	if c.get("intro_until_lead", false):
+		# Stays, magnifier or not, until the spy knows where to go.
+		_show_explore_hint(true, c.get("intro_line", ""))
+		_explore_sticky = true
+	else:
+		hud.say(c.get("intro_line", ""), 7.0)
+	if c.has("survey"):
+		_survey_start()
 
 
 # --- buildings ----------------------------------------------------------
@@ -924,8 +1072,34 @@ func _enter(b: Building) -> void:
 	hud.set_inside(b.display_name)
 	_set_state(State.INSIDE)
 	hud.say(_interior.welcome, 6.0)
+	_room_puzzle_hint(true)
 	if Net.in_match:
 		director.spy_moved(b.building_id)
+
+
+## Phase 4, in the hotel: the task is written in the bottom line and the counter
+## at the top counts the paper pieces (the survey counter is off in here).
+func _room_puzzle_hint(on: bool) -> void:
+	var puzzle: Dictionary = GameState.current_case().get("puzzle", {})
+	if Net.in_match or puzzle.is_empty():
+		return
+	var text: String = puzzle.get("hint", "")
+	if on:
+		hud.set_survey(0, 0, 0)
+		_refresh_hud()
+		var left := false
+		for s in GameState.scraps():
+			if s.get("piece", false) and not GameState.is_collected(s["id"]):
+				left = true
+		if left:
+			await _wait(6.2)   # after the welcome line
+			if state == State.INSIDE and _interior != null:
+				hud.say(text, 600.0)
+	else:
+		hud.clear_message(text)
+		if _survey_active():
+			var answers: Dictionary = GameState.current_case()["survey"]["answers"]
+			hud.set_survey(_asked.size(), answers.size(), _afraid)
 
 
 func _leave() -> void:
@@ -942,6 +1116,7 @@ func _leave() -> void:
 
 
 func _exit_interior() -> void:
+	_room_puzzle_hint(false)
 	hud.set_inside("")
 	island.marker.hide()
 	await _fade_to(1.0, 0.25)
@@ -1044,6 +1219,9 @@ func _debug_key(event: InputEvent) -> bool:
 	var key := event as InputEventKey
 	if key == null or not key.pressed or key.echo or Net.in_match:
 		return false
+	if key.keycode == KEY_F9:
+		_debug_phase4_hotel()
+		return true
 	var n := key.keycode - KEY_0
 	if n < 0 or n > 9:
 		return false
@@ -1053,7 +1231,10 @@ func _debug_key(event: InputEvent) -> bool:
 			_debug_enter(rooms[n - 1])
 		return true
 	if key.alt_pressed and n <= GameState.FINALE:
-		_debug_set_level(n)
+		_debug_set_level(n, n == 4)   # level 4 starts after the survey
+		return true
+	if key.alt_pressed and n == 9:
+		_debug_set_level(4)   # level 4 with the survey
 		return true
 	return false
 
@@ -1075,7 +1256,7 @@ func _debug_enter(b: Building) -> void:
 		hud.visible = true
 		hud.set_hint(_controls_hint(HINT_FULL))
 		_calm = false
-		_debug_set_level(_debug_level)
+		_debug_set_level(_debug_level, _debug_skip)
 	if _interior:
 		_set_state(State.TRANSITION)
 		await _exit_interior()
@@ -1086,7 +1267,23 @@ func _debug_enter(b: Building) -> void:
 		b.display_name, GameState.phase, _debug_rooms().size()], 6.0)
 
 
-func _debug_set_level(n: int) -> void:
+## F9, from anywhere (title, town, a room): level 4 after the survey, and
+## straight into the hotel, where the paper pieces are.
+func _debug_phase4_hotel() -> void:
+	if not (state in [State.TITLE, State.PLAY, State.INSIDE]):
+		return
+	var b := island.get_building("hotel")
+	if b == null:
+		return
+	_debug_level = 4
+	_debug_skip = true
+	if state != State.TITLE:
+		_debug_set_level(4, true)
+	await _debug_enter(b)
+	_debug_skip = false
+
+
+func _debug_set_level(n: int, skip_survey := false) -> void:
 	_debug_level = n
 	GameState.start_phase(n)
 	if n == 0:
@@ -1100,6 +1297,14 @@ func _debug_set_level(n: int) -> void:
 	_refresh_hud()
 	if state != State.TITLE:
 		hud.say("Debug: level %d" % n, 3.0)
+		if GameState.current_case().has("survey") and not skip_survey:
+			_survey_start()
+	if skip_survey and GameState.current_case().has("survey"):
+		# The survey counts as done: the hotel is the lead, its door is open.
+		GameState.survey_done = true
+		hud.set_survey(0, 0, 0)
+		island.show_lead(GameState.lead_building())
+		hud.say("Debug: level 4, survey skipped. Go to the hotel (Ctrl+N: room).", 6.0)
 
 
 # --- story --------------------------------------------------------------
@@ -1244,7 +1449,7 @@ func _refresh_inventory() -> void:
 	var total := 0
 	for node in get_tree().get_nodes_in_group("hidden_spots"):
 		var spot := node as HiddenSpot
-		if spot == null or spot.phase != GameState.phase:
+		if spot == null or spot.phase != GameState.phase or spot.scrap_id.begins_with("ask_"):
 			continue
 		total += 1
 		if not GameState.is_collected(spot.scrap_id):
@@ -1253,7 +1458,7 @@ func _refresh_inventory() -> void:
 		if spot == phone_spot:
 			continue
 		var s := GameState.scrap(spot.scrap_id)
-		if s.has("npc_lines"):
+		if s.has("npc_lines") or s.get("piece", false):
 			continue
 		items.append({"id": spot.scrap_id, "title": s.get("title", ""), "kind": s.get("kind", "")})
 	hud.set_inventory(items, found, total)
@@ -1303,9 +1508,13 @@ func _present_lead() -> void:
 	else:
 		story.caption(GameState.lead_text())
 	var b := island.get_building(id)
-	if b:
+	# While the lead is still to be found out (the survey, a witness), the camera
+	# does not give the house away.
+	if b and not GameState.lead_pending():
 		await _tween_camera(b.get_focus_point(), 22.0, 1.4).finished
 		await _wait(1.8)
+	else:
+		await _wait(2.4)
 	story.hide_caption()
 	await _tween_camera(spy.global_position, rig.play_zoom, 1.0).finished
 

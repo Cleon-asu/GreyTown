@@ -353,8 +353,7 @@ mesh = SubResource("BeachMesh")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0, -9)
 building_id = "townhall"
 display_name = "Town Hall"
-enterable = true
-unlock_phase = 4
+unlock_phase = 1
 interior_scene = ExtResource("31_int_townhall")
 closed_line = "Closed for the evening. A notice is pinned by the door."
 locked_line = "Closed for the evening. A notice is pinned by the door."
@@ -410,6 +409,7 @@ roof = 2
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, -9)
 building_id = "hotel"
 display_name = "Old hotel"
+enterable = true
 unlock_phase = 4
 interior_scene = ExtResource("34_int_hotel")
 closed_line = "The old hotel is closed for the season."
@@ -680,6 +680,36 @@ model = ExtResource("49_reader")
 color_group = 2
 blob_shadow = false
 eyes = false
+
+[node name="Spot_ask" type="Marker3D" parent="Crowd/Npc1"]
+position = Vector3(0, 1.2, 0)
+script = ExtResource("29_spot")
+scrap_id = "ask_Npc1"
+phase = 4
+
+[node name="Spot_ask" type="Marker3D" parent="Crowd/Npc2"]
+position = Vector3(0, 1.2, 0)
+script = ExtResource("29_spot")
+scrap_id = "ask_Npc2"
+phase = 4
+
+[node name="Spot_ask" type="Marker3D" parent="Crowd/Npc3"]
+position = Vector3(0, 1.2, 0)
+script = ExtResource("29_spot")
+scrap_id = "ask_Npc3"
+phase = 4
+
+[node name="Spot_ask" type="Marker3D" parent="Crowd/Npc4"]
+position = Vector3(0, 1.2, 0)
+script = ExtResource("29_spot")
+scrap_id = "ask_Npc4"
+phase = 4
+
+[node name="Spot_ask" type="Marker3D" parent="Crowd/Npc5"]
+position = Vector3(0, 1.2, 0)
+script = ExtResource("29_spot")
+scrap_id = "ask_Npc5"
+phase = 4
 
 [node name="CrowdDirector" type="Node3D" parent="."]
 script = ExtResource("55_director")

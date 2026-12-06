@@ -48,6 +48,9 @@ const DOOR_LANE := 1.4
 const FAILSAFE := 90.0
 ## A boat sails in this long after the last one left (s).
 const BOAT_GAP := Vector2(3.0, 6.0)
+## In this case the spy has to ask Npc1 to Npc5 whether they are afraid (the survey in main.gd),
+## so the named walkers stay in town instead of sailing.
+const ASK_PHASE := 4
 ## How often the named walkers look for a free boat in panic (s), and how long they stay away
 ## after sailing (s).
 const STORY_CHECK := 1.5
@@ -161,7 +164,7 @@ func _process(delta: float) -> void:
 func _phase_changed() -> void:
 	var speed: float = _level()["speed"]
 	# (In a multiplayer match the named walkers stay: the crowd surge uses them.)
-	var panic := _story_phase() >= 1 and _story_phase() < GameState.FINALE and not Net.in_match
+	var panic := _story_sails()
 	for n in _island.crowd.get_children():
 		if n is Npc:
 			var npc := n as Npc
@@ -232,14 +235,20 @@ func _boat_path(map: RID, from: Vector3, boat: Boat) -> PackedVector3Array:
 	return path
 
 
+## True while the named walkers run for the boats: panic (cases 1 to 4), except the case
+## where the spy has to ask them questions, and never in a multiplayer match.
+func _story_sails() -> bool:
+	var phase := _story_phase()
+	return phase >= 1 and phase < GameState.FINALE and phase != ASK_PHASE and not Net.in_match
+
+
 func _is_story_walker(npc: Npc) -> bool:
 	return not str(npc.name).begins_with("Walker") and npc.wander_radius > 0.0
 
 
 ## In panic the named walkers run for a free boat, one at a time as boats come in.
 func _send_story_walkers() -> void:
-	if _story_phase() < 1 or _story_phase() >= GameState.FINALE or Net.in_match \
-			or not _island.crowd.is_visible_in_tree():
+	if not _story_sails() or not _island.crowd.is_visible_in_tree():
 		return
 	var map := _island.get_world_3d().navigation_map
 	if NavigationServer3D.map_get_iteration_id(map) == 0:

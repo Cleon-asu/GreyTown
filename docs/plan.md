@@ -57,6 +57,7 @@ Status legend: `todo` · `in progress` · `done` · `blocked (why)`
 | 2026-12-06 | **The panic never stops, it only fades; after case 4 the town protests.** From the shark alert on, extra people always run for the forest or a boat; each solved case lowers their speed and number (case 1: full run, 8 at once; case 4: a slow run, 4 at once; table `PANIC_BY_CASE` in `crowd_director.gd`). The calm and "phones" crowd moments are gone from cases 1 to 4 (the opening stays calm until the alert; the 4 s alert card still makes the named characters stare). When case 4 is solved every character that can walk gathers in an arc in front of the Daily Tide tower, jogging, then protests: faces the tower, hops to a chant, holds a placard; extra people keep joining. A lane in front of the door stays clear. The player walks to the door as before: it opens the front page, and the **ending video** will play there (`_play_ending_video` in `main.gd` is an empty hook until the video is delivered). Kids, grandparents, the two coats and the reader have no walk animation, so they stay put as onlookers. |
 | 2026-12-06 | **Running people throw their arms up.** While a person runs in panic their arms go overhead and flap out of step; at the protest they pump up with the chant (`ArmFlail`, a skeleton modifier, so no new animation clips). It works on tophat, baker, waiter and worker. The lady, the boss and the dress character cannot do it yet: the lady and boss have no arm bones and the dress's arms are weighted to the hips, so they run with arms down until the Blender rigs are re-exported with arms skinned to `arm.L/R` (`models/characters/README.md`). |
 | 2026-12-06 | **Everyone runs for the boats.** The forest exits are gone: extra people step out from behind a building and run (walk, in the calm opening) to a free boat off the beach, board it and sail away. In panic the named walkers (Npc1, 2, 3, 5, 13, 14) do the same instead of strolling at random, but they only leave for 20 to 40 s: they come back from behind a building and run for the boats again, so their lines are never gone for good. The informant (Npc4, filming) and the still-pose people stay put. Boats leave 2 s after the last passenger and a new one sails in 3 to 6 s later. In the finale people who are away return and join the protest; in a multiplayer match the named walkers do not sail. |
+| 2026-12-06 | **Cases 3 and 4 follow mineakb's content.** Case 3 is in the computer centre (`computer_centre`). Case 4 is "The 87% claim" in the old hotel (enterable from case 4, the Hotel alley from #17 leads to its door): the paper puzzle plus asking the five townspeople. This replaces the earlier "case 4 in the Town Hall" move: the Town Hall is closed again (notice only) and its three case-4 spots were removed. In case 4 the named walkers do not sail to the boats, because the spy has to ask them (`CrowdDirector.ASK_PHASE`). |
 | 2026-12-05 | The title stays **Grey Town**; the story text calls the town Cascais. Skills, habits, NPC lines and tip cards are short and in English, in the case files. Photos are drawn in game until real images go in `res://content/photos/<art>.png`. |
 | 2026-12-05 | Mission placement as in section 4 (question 1). |
 | 2026-12-05 | The player is the storyboard spy: teal coat, coral scarf, dark hat (question 2). |
@@ -124,7 +125,7 @@ The spy and UI markers are always in color.
 | Label | Building | Role | Node in `island.tscn` |
 |---|---|---|---|
 | O1 | Promenade, sea wall and beach | The calm walk and the alert; the dropped phone lands next to the spy | `NavRegion/Ground`, `NavRegion/Beach`, `Clues/DroppedPhone` |
-| B1 | Long hall with the blue roof | Town Hall: closed with the notice by its door in cases 1 to 3; case 4 interior (receipt, email, flyer) | `B1_TownHall`, `Clues/Notice` |
+| B1 | Long hall with the blue roof | Town Hall: closed, with the notice by its door (case 1); no room in play (its interior is unused since case 4 moved to the old hotel) | `B1_TownHall`, `Clues/Notice` |
 | B2 | Large front building with the lamp post | House No. 7, where the fake account posts from: phase 2 interior | `B2_Cafe` (+ `B2_CafeAnnex`) |
 | B3 | Row of three gabled houses | Plain houses (the middle one used to be the computer centre, hidden between its neighbours) | `B3_HouseC` (+ `B3_HouseA`, `B3_HouseB`) |
 | B4 | Tall square building at the top | Old hotel: closed for the season | `B4_Hotel` |
@@ -263,7 +264,7 @@ res://
 | 2 | shark_post, fingers | Arrives on the phone; the fingers are found with the lens on the photo |
 | 2 | real_photo, ai_tool | House No. 7: the print on the desk, the laptop |
 | 3 | trending, accounts, script, phone_farm | Arrives on the phone; computer centre: the left laptop, the whiteboard, the phone rack |
-| 4 | receipt, email, flyer | Town Hall: on the filing cabinets, the clerk's monitor, the notice board |
+| 4 | vex_claim, piece_1 to piece_6 (the paper puzzle), the survey answers | Old hotel: the speech pieces; the five townspeople asked "are you afraid?" |
 
 ---
 
