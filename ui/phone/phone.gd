@@ -41,6 +41,8 @@ var _dim: ColorRect
 ## "What do you want to do?" under the post (Like / Report).
 var decide_ready := false
 var _history: Array[String] = []
+## The "why are you reporting?" panel while it is open (see ReportPanel).
+var _report: ReportPanel
 var _page := ""
 var _busy := false
 ## Photo details already looked at, "clue_id:index".
@@ -84,7 +86,9 @@ func _input(event: InputEvent) -> void:
 		return
 	match key.keycode:
 		KEY_ESCAPE:
-			if _history.is_empty():
+			if _report != null:
+				_report.cancel()
+			elif _history.is_empty():
 				close()
 			else:
 				_go_back()
@@ -226,7 +230,7 @@ func _decide_card(d: Dictionary) -> Control:
 	why.visible = false
 	v.add_child(why)
 	like.pressed.connect(_on_like.bind(d, why))
-	report.pressed.connect(_on_report.bind(d, card))
+	report.pressed.connect(_on_report.bind(d, card, [like, report]))
 	return card
 
 
@@ -259,6 +263,8 @@ func _decide_button(text: String, icon_kind: String, bg: Color, fg: Color) -> Bu
 func _on_like(d: Dictionary, why: Label) -> void:
 	if _busy:
 		return
+	if _report != null:
+		_close_report()
 	why.text = d.get("like_why", "Investigate all of this again.")
 	why.visible = true
 	decided.emit("like")
@@ -268,11 +274,43 @@ func _on_like(d: Dictionary, why: Label) -> void:
 	tw.tween_property(_dim, "color:a", 0.55, 0.8)
 
 
-## Report: the fake account is reported. The grey lightens (main), the card
-## says so, then the case closes like a right post.
-func _on_report(d: Dictionary, card: PanelContainer) -> void:
+## Report: asks why first (the case's "report" block): a line grows out of the button into a box
+## with the reasons, and only the right reason reports the account. Tapping Report again closes it.
+## Then the grey lightens (main), the card says so, and the case closes like a right post.
+## Without a "report" block it reports at once.
+func _on_report(d: Dictionary, card: PanelContainer, buttons: Array = []) -> void:
 	if _busy:
 		return
+	if _report != null:
+		_report.cancel()
+		return
+	var ask: Dictionary = d.get("report", {})
+	if ask.is_empty() or buttons.size() < 2:
+		_finish_report(d, card)
+		return
+	var button := buttons[1] as Button
+	var rect := button.get_global_rect()
+	# The box stands just right of the phone body.
+	var left_x := global_position.x + size.x / 2.0 + FRAME.x / 2.0 + 60.0
+	_report = ReportPanel.new()
+	add_child(_report)
+	_report.open(ask, Vector2(rect.end.x, rect.position.y + rect.size.y / 2.0), left_x)
+	create_tween().tween_property(_dim, "color:a", 0.7, 0.25)
+	_report.cancelled.connect(_close_report)
+	_report.confirmed.connect(func() -> void:
+		_close_report()
+		_finish_report(d, card))
+
+
+func _close_report() -> void:
+	if _report != null:
+		_report.queue_free()
+		_report = null
+	create_tween().tween_property(_dim, "color:a", 0.55, 0.25)
+
+
+## The report goes through.
+func _finish_report(d: Dictionary, card: PanelContainer) -> void:
 	_busy = true
 	Audio.play_sfx("phone_post")
 	decided.emit("report")
@@ -720,7 +758,10 @@ func _build() -> void:
 	dim.gui_input.connect(func(e: InputEvent) -> void:
 		var mb := e as InputEventMouseButton
 		if mb and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
-			close()
+			if _report != null:
+				_report.cancel()
+			else:
+				close()
 	)
 	add_child(dim)
 
