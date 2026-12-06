@@ -42,6 +42,8 @@ const NEUTRAL := ["MW_det_skin", "MW_black", "MW_shirt", "MW_det_hat", "MW_det_s
 		"MW_lady_tights", "MW_pants", "MW_loafer"]
 const NEUTRAL_HINTS := ["skin", "hair", "black", "white", "charcoal", "grey", "gray",
 		"shirt", "pants", "trouser", "shoe", "sneaker", "sock", "stocking", "tights"]
+## Materials whose colour group the hue rule (see _group_for) gets wrong: name -> group.
+const GROUP_OVERRIDES := {}
 const EYE_MATERIAL := "MW_det_eye"
 const EYE_WHITE := Color(0.97, 0.96, 0.93)
 const EYE_INK := Color(0.06, 0.06, 0.07)
@@ -167,6 +169,11 @@ const RUN_SPEED := 1.5
 const HAND_BELOW_ARM := Vector3(-0.03, -0.33, 0.04)
 const HAND_ON_SPINE := Vector3(-0.115, 0.40, 0.02)
 
+## Materials are shared by every character built from the same model colours: the wave
+## is worked out per pixel from the world position, so one material serves all of them,
+## and people who come and go do not pile up in ColorFX.
+static var _material_cache := {}
+
 var animation_player: AnimationPlayer
 
 var _instance: Node3D
@@ -174,6 +181,8 @@ var _clip := ""
 var _eyes: Node3D
 var _eye_nodes: Array[Node3D] = []
 var _blob: MeshInstance3D
+## Throws the arms up (null for a rig without arm bones, or in the editor).
+var _arms: ArmFlail
 
 
 func _ready() -> void:
@@ -189,6 +198,7 @@ func _ready() -> void:
 				animation_player.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
 	_swap_materials(_instance)
 	_add_eyes()
+	_add_arm_flail()
 	_no_cast_shadows(_instance)
 	_update_blob()
 	if Engine.is_editor_hint():
@@ -215,6 +225,26 @@ func _process(_delta: float) -> void:
 		if look.length_squared() < 1e-8 or to_cam.length_squared() < 1e-8:
 			continue
 		eye.visible = look.normalized().dot(to_cam.normalized()) > limit
+
+
+## Arms up in `style` ("panic" or "chant") or down. Does nothing for a rig without arm bones.
+func set_arms(style: StringName, on: bool, chant_rate := 7.0) -> void:
+	if _arms == null:
+		return
+	_arms.chant_rate = chant_rate
+	_arms.set_arms(style, on)
+
+
+func _add_arm_flail() -> void:
+	if Engine.is_editor_hint():
+		return
+	var skeleton := _find_skeleton(_instance)
+	if skeleton == null or skeleton.find_bone("arm.L") < 0 or skeleton.find_bone("arm.R") < 0:
+		return
+	_arms = ArmFlail.new()
+	_arms.name = "ArmFlail"
+	_arms.model_root = _instance
+	skeleton.add_child(_arms)
 
 
 ## Picks idle, walk or run for this ground speed (metres per second) and
@@ -254,8 +284,6 @@ func _swap_materials(root: Node) -> void:
 
 
 func _greyable(mat_name: String, src: Material) -> ShaderMaterial:
-	var m := ShaderMaterial.new()
-	m.shader = CHARACTER_TOON if use_character_toon else GREYABLE
 	var color := Color(0.8, 0.8, 0.8)
 	if src is BaseMaterial3D:
 		color = (src as BaseMaterial3D).albedo_color
@@ -265,13 +293,46 @@ func _greyable(mat_name: String, src: Material) -> ShaderMaterial:
 		color = COLORS[mat_name]
 	elif use_character_toon and mat_name == "MW_accent_blue":
 		color = Color8(0, 117, 200)
+	# The old detective keeps its colour-group setup. The delivered cast keeps its
+	# Blender colours, but each colour comes back with the matching colour of the town.
+	var group := _group_for(color, mat_name) if use_character_toon \
+			else (neutral_group if _is_neutral(mat_name) else color_group)
+	return _shared_material(color, group)
+
+
+## One material per (shader, colour, group), made the first time it is asked for.
+func _shared_material(color: Color, group: int) -> ShaderMaterial:
+	var key := "%s|%s|%d" % [use_character_toon, color.to_html(false), group]
+	if _material_cache.has(key):
+		return _material_cache[key]
+	var m := ShaderMaterial.new()
+	m.shader = CHARACTER_TOON if use_character_toon else GREYABLE
 	m.set_shader_parameter("albedo", color)
-	# The delivered cast must keep the authored Blender colours. The old detective
-	# continues to use its existing Grey Town colour-group setup.
-	var group := 5 if use_character_toon else (neutral_group if _is_neutral(mat_name) else color_group)
 	m.set_shader_parameter("color_group", group)
 	_register(m)
+	_material_cache[key] = m
 	return m
+
+
+## Which colour of the town a painted colour belongs to (0 neutral, 1 blue, 2 yellow,
+## 3 green, 4 red). Pale, grey and dark colours (skin, shirts, trousers, black hair) are
+## neutral: they come back as the town fills with colour. The rest go by hue, and
+## pink and orange count with the nearest of the four.
+func _group_for(color: Color, mat_name: String) -> int:
+	if GROUP_OVERRIDES.has(mat_name):
+		return GROUP_OVERRIDES[mat_name]
+	if color.s < 0.3 or color.v < 0.3:
+		return 0
+	var hue := color.h * 360.0
+	if hue >= 330.0 or hue < 30.0:
+		return 4
+	if hue < 70.0:
+		return 2
+	if hue < 170.0:
+		return 3
+	if hue < 300.0:
+		return 1
+	return 4
 
 
 func _is_neutral(mat_name: String) -> bool:
@@ -459,12 +520,7 @@ static func snap_yaw(yaw: float) -> float:
 
 
 func _flat(color: Color) -> ShaderMaterial:
-	var m := ShaderMaterial.new()
-	m.shader = CHARACTER_TOON if use_character_toon else GREYABLE
-	m.set_shader_parameter("albedo", color)
-	m.set_shader_parameter("color_group", 5 if use_character_toon else neutral_group)
-	_register(m)
-	return m
+	return _shared_material(color, 0 if use_character_toon else neutral_group)
 
 
 ## A point in the right (or left) hand that follows the animation, for something

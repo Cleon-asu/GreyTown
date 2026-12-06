@@ -843,7 +843,8 @@ func _after_case() -> void:
 	# The lie stops working: the town calms down and a color comes back.
 	island.set_alert(false)
 	hud.set_alert(false)
-	island.set_crowd_mode(Npc.Mode.CALM)
+	# The crowd keeps running through the colour wave: the panic only fades, it does not stop
+	# (see CrowdDirector).
 	# The color spreads over the town as a wave, from the building where the case was solved.
 	Audio.play_sfx("transition")
 	ColorFX.reveal(info["group"], _wave_origin(GameState.cases.get(p, {}).get("building", "")), 4.0)
@@ -863,15 +864,15 @@ func _after_case() -> void:
 		story.show_alert_card(true, alert)
 		await _wait(4.0)
 		story.show_alert_card(false)
-	# The shark scare (cases 1 and 2) has the siren and the panic; the bots and
-	# the money trail keep everyone on their phones; the finale is calm.
+	# The shark scare (cases 1 and 2) has the siren; the panic goes on through all four cases but
+	# fades (CrowdDirector). After case 4 the crowd gathers at the bell tower.
 	var scare := next <= 2
 	island.set_alert(scare)
 	hud.set_alert(scare)
 	if scare:
 		island.set_crowd_mode(Npc.Mode.PANIC)
 	elif next <= GameState.LAST_CASE:
-		island.set_crowd_mode(Npc.Mode.PHONES)
+		island.set_crowd_mode(Npc.Mode.PANIC)
 	_apply_barks(c.get("barks", {}))
 	await _present_lead()
 	_resume_play()
@@ -1203,7 +1204,7 @@ func _drop_phone() -> void:
 	var runner: Npc
 	for n in island.crowd.get_children():
 		var npc := n as Npc
-		if npc and not npc.films and (runner == null
+		if npc and not npc.films and not npc.away and (runner == null
 				or npc.global_position.distance_to(at) < runner.global_position.distance_to(at)):
 			runner = npc
 	if runner:
@@ -1337,6 +1338,7 @@ func _finale(b: Building) -> void:
 	Audio.play_sfx("paper")
 	story.show_front_page(verdicts)
 	await story.continued
+	_play_ending_video()
 	island.set_crowd_mode(Npc.Mode.CALM)
 	story.set_letterbox(true)
 	# The camera pulls back over the whole town first, then the colors spread from the middle.
@@ -1361,6 +1363,12 @@ func _finale(b: Building) -> void:
 			"skill": c.get("skill", ""), "habit": c.get("habit", "")})
 	Audio.play_sfx("final_result")
 	story.show_skills(skills)
+
+
+## The ending video plays here, after the front page and before the colours return.
+## The video itself is still to come (the team uploads it later): until then this does nothing.
+func _play_ending_video() -> void:
+	pass
 
 
 # --- multiplayer (Net.in_match) ------------------------------------------
