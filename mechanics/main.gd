@@ -1586,29 +1586,17 @@ func _finale(b: Building) -> void:
 	await tw.finished
 	await _wait(0.3)
 	hud.visible = false
-	var verdicts := []
-	for p in range(1, GameState.LAST_CASE + 1):
-		verdicts.append([GameState.cases[p].get("verdict", ""), GameState.phase_color(p)["color"]])
-	Audio.play_sfx("paper")
-	story.show_front_page(verdicts)
-	await story.continued
-	_play_ending_video()
+	# The door leads straight into the ending video: all four colours are already back since
+	# case 4, so there is no front page and no colour wave any more.
+	await _play_ending_video()
 	island.set_crowd_mode(Npc.Mode.CALM)
-	story.set_letterbox(true)
-	# The camera pulls back over the whole town first, then the colors spread from the middle.
+	# The camera pulls back over the whole town for the final card.
 	var back := _tween_camera(TOWN_CENTER, WIDE_ZOOM, 2.5)
 	back.tween_method(b.set_cutaway, 0.0, 1.0, 0.8)
 	for o in _ghosts:
 		back.tween_method(o.set_ghost, 0.0, 1.0, 0.8)
 	await back.finished
 	_ghosts.clear()
-	Audio.play_sfx("transition")
-	ColorFX.reveal_all(TOWN_CENTER, 5.0)
-	story.caption("The news breaks. The lies stop working, and Cascais is itself again.")
-	await _wait_wave()
-	await _wait(2.5)
-	story.hide_caption()
-	story.set_letterbox(false)
 	var skills := []
 	for p in range(1, GameState.LAST_CASE + 1):
 		var info := GameState.phase_color(p)
@@ -1619,10 +1607,18 @@ func _finale(b: Building) -> void:
 	story.show_skills(skills)
 
 
-## The ending video plays here, after the front page and before the colours return.
-## The video itself is still to come (the team uploads it later): until then this does nothing.
+## The ending video (content/video/ending.ogv) plays full screen: the town's music and loops stop
+## so only the video's sound is heard, then the music comes back. Esc or a click skips it after
+## 3 seconds (see EndingVideo).
 func _play_ending_video() -> void:
-	pass
+	Audio.stop_music(0.8)
+	Audio.stop_all_loops()
+	var video := EndingVideo.new()
+	$UI.add_child(video)
+	video.open()
+	await video.finished
+	video.queue_free()
+	Audio.set_music_for_phase(GameState.phase, 1.5)
 
 
 # --- multiplayer (Net.in_match) ------------------------------------------
