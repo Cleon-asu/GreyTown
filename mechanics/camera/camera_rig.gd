@@ -17,7 +17,7 @@ extends Node3D
 ## effects are multiplied on top, so they never fight it or the tweens.
 
 @export var target_path: NodePath
-@export var follow_sharpness := 6.0
+@export var follow_sharpness := 10.0
 ## The player's zoom: the orthographic size (world units from top to bottom).
 @export var zoom := 12.0
 @export var zoom_min := 7.0
@@ -48,10 +48,10 @@ extends Node3D
 ## Seconds of standing still before the camera starts to push in.
 @export var idle_delay := 1.2
 ## Look-ahead: seconds of travel to look ahead, and the most it may lead (world units).
-@export var lead_seconds := 0.85
+@export var lead_seconds := 0.4
 @export var lead_max := 2.6
 ## The camera ignores the target while it is closer than this (world units) to the frame.
-@export var dead_zone := 0.6
+@export var dead_zone := 0.3
 ## Degrees the camera tilts lower when fully pushed in (0 turns it off).
 @export var close_pitch_drop := 2.8
 

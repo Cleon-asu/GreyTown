@@ -1,8 +1,8 @@
 [gd_resource type="ShaderMaterial" load_steps=2 format=3]
 
-[ext_resource type="Shader" path="res://art/shaders/greyable.gdshader" id="1_shader"]
+[ext_resource type="Shader" path="res://art/shaders/watercolor_forest.gdshader" id="1_shader"]
 
 [resource]
 shader = ExtResource("1_shader")
-shader_parameter/albedo = Color(0.063, 0.188, 0.165, 1)
+shader_parameter/albedo = Color(0.100, 0.240, 0.170, 1)
 shader_parameter/color_group = 3

@@ -4,7 +4,8 @@
 #     --python models/characters/source/export_glb.py -- "$PWD/models"
 # Each character file gets one armature and its meshes, its available NLA tracks, and is
 # placed at the origin facing Blender -Y (Godot +Z). The detective is deliberately left
-# alone unless --include-detective is passed after `--`. The .blend is not saved.
+# alone unless --include-detective is passed after `--`. To export only some files,
+# pass --only kid,kid_green after `--`. The .blend is not saved.
 import bpy, sys
 
 out_dir = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else bpy.path.abspath("//../..")
@@ -34,11 +35,14 @@ CHARS = {
 PROPS = {"bench": "PROP_Bench"}
 EXCLUDED_OBJECTS = {"Glove.001", "mesh_char_115.009", "Cube_Cube.003"}
 EXPORT_DETECTIVE = "--include-detective" in sys.argv
+ONLY = set(sys.argv[sys.argv.index("--only") + 1].split(",")) if "--only" in sys.argv else None
 
 # Polygon budget: the game runs in a browser (~100k triangles for the whole island).
 # The .blend keeps the full detail; only the export is reduced. Each character is
 # brought down to about TARGET_TRIS with a Decimate (collapse) modifier on its larger
-# parts; small parts (decals, buttons, the number 7, hands) are left untouched.
+# parts; small parts (decals, buttons, hands) are left untouched.
+# Colours are per-face materials (no textures), so the decimation keeps every vertex
+# on a border between two materials: otherwise stripes and hems come out jagged.
 TARGET_TRIS = 4500
 SMALL_PART = 600          # parts under this many triangles are never decimated
 NO_SOLIDIFY = True        # the hair shell does not need thickness in the game
@@ -79,6 +83,17 @@ def tri_count(ob):
     return n
 
 
+def border_group(ob):
+    """A temporary vertex group of the vertices where two materials meet."""
+    used = {}
+    for p in ob.data.polygons:
+        for v in p.vertices:
+            used.setdefault(v, set()).add(p.material_index)
+    vg = ob.vertex_groups.new(name="ExportKeepBorders")
+    vg.add([v for v, mats in used.items() if len(mats) > 1], 1.0, 'REPLACE')
+    return vg
+
+
 def reduce(parts):
     """Swap in temporary decimated meshes; returns a function that puts the originals back.
 
@@ -115,11 +130,17 @@ def reduce(parts):
             if m.type == 'ARMATURE' or (NO_SOLIDIFY and m.type == 'SOLIDIFY'):
                 m.show_viewport = False
         md = None
+        vg = None
         if dec:
             md = ob.modifiers.new("ExportDecimate", 'DECIMATE')
             md.decimate_type = 'COLLAPSE'
             md.ratio = ratio
             md.use_collapse_triangulate = True
+            # Collapse everywhere except on material borders (weight 1, inverted).
+            vg = border_group(ob)
+            md.vertex_group = vg.name
+            md.invert_vertex_group = True
+            md.vertex_group_factor = 1000.0
         dg = bpy.context.evaluated_depsgraph_get()
         me = bpy.data.meshes.new_from_object(ob.evaluated_get(dg), preserve_all_data_layers=True, depsgraph=dg)
         if md:
@@ -130,13 +151,17 @@ def reduce(parts):
         baked = [m for m in ob.modifiers if m.type != 'ARMATURE' and m.show_viewport]
         for m in baked:
             m.show_viewport = False
-        swapped.append((ob, ob.data, me, baked))
+        # The border group stays until after the export: the copy's weights refer to
+        # it by index. It matches no bone, so the glTF skin ignores it.
+        swapped.append((ob, ob.data, me, baked, vg))
         ob.data = me
 
     def undo():
-        for ob, orig, me, baked in swapped:
+        for ob, orig, me, baked, vg in swapped:
             ob.data = orig
             bpy.data.meshes.remove(me)
+            if vg:
+                ob.vertex_groups.remove(vg)
             for m in baked:
                 m.show_viewport = True
     return undo
@@ -200,9 +225,12 @@ def export_prop(file_name, obj_name):
 
 prepare_gltf_materials()
 for name, (arm, idle, walk, run) in CHARS.items():
+    if ONLY is not None and name not in ONLY:
+        continue
     if name == "detective" and not EXPORT_DETECTIVE:
         print("SKIPPED detective (pass --include-detective to replace it)")
         continue
     export_character(name, arm, [("idle", idle), ("walk", walk), ("run", run)])
 for name, obj in PROPS.items():
-    export_prop(name, obj)
+    if ONLY is None or name in ONLY:
+        export_prop(name, obj)

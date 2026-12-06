@@ -16,6 +16,10 @@ enum Group { NEUTRAL, BLUE, YELLOW, GREEN, RED, ALWAYS }
 signal changed
 ## A reveal or drain wave has reached the end of the island.
 signal wave_finished
+## The town turns fully colourful (every group back) or loses that, over `duration`
+## seconds (the length of the wave or fade that does it; 0 = at once). The island's
+## sun turns with it.
+signal colourful_changed(on: bool, duration: float)
 
 const MATERIAL_DIR := "res://art/materials/"
 ## How neutral surfaces follow the four colors: 1 = the plain average (one color
@@ -23,10 +27,11 @@ const MATERIAL_DIR := "res://art/materials/"
 ## Matters most indoors, where the wood is brown, not near-grey like the walls outside.
 const NEUTRAL_CURVE := 2.0
 const GROUPS := [Group.BLUE, Group.YELLOW, Group.GREEN, Group.RED]
-## The island is about 30 m across (plus the beach): a wave is run far enough past its
-## origin's distance from the middle to cover all of it.
+## The island is about 30 m across (plus the beach) and the painted forest behind it reaches
+## about 50 m from the middle: a wave is run far enough past its origin's distance from the
+## middle to cover all of it, forest included.
 const ISLAND_CENTER := Vector3(0.0, 0.0, 1.0)
-const ISLAND_REACH := 34.0
+const ISLAND_REACH := 54.0
 const NO_WAVE := Vector4(0.0, 0.0, 0.0, -1000.0)
 
 ## Width (m) of a wave's soft edge.
@@ -41,6 +46,8 @@ var _restore := {Group.BLUE: 0.0, Group.YELLOW: 0.0, Group.GREEN: 0.0, Group.RED
 ## Running wave: group -> {origin: Vector3, radius: float, final: float}
 var _wave := {}
 var _wave_tween: Tween
+## Every group is (or is on its way to being) fully back; see colourful_changed.
+var colourful := false
 
 
 func _ready() -> void:
@@ -59,6 +66,8 @@ func register(mat: ShaderMaterial) -> void:
 func set_restored(group: Group, on: bool, duration := 1.5) -> void:
 	_finish_wave()
 	var to := 1.0 if on else 0.0
+	var others := GROUPS.filter(func(g): return g != group).all(func(g): return float(_restore[g]) >= 1.0)
+	_set_colourful(on and others, duration)
 	if duration <= 0.0:
 		_set_value(to, group)
 		return
@@ -68,6 +77,7 @@ func set_restored(group: Group, on: bool, duration := 1.5) -> void:
 ## Lightens the grey: every color group comes back by `amount` (0..1).
 func lift(amount: float, duration := 1.5) -> void:
 	_finish_wave()
+	_set_colourful(GROUPS.all(func(g): return float(_restore[g]) + amount >= 1.0), duration)
 	for g in _restore.keys():
 		var to := minf(1.0, float(_restore[g]) + amount)
 		create_tween().tween_method(_set_value.bind(g), float(_restore[g]), to, duration)
@@ -78,6 +88,7 @@ func set_all(on: bool) -> void:
 	_clear_wave()
 	for g in _restore.keys():
 		_restore[g] = 1.0 if on else 0.0
+	_set_colourful(on, 0.0)
 	_apply()
 
 
@@ -93,6 +104,7 @@ func reveal_all(origin: Vector3, duration := 5.0) -> void:
 
 func reveal_groups(groups: Array, origin: Vector3, duration := 4.0) -> void:
 	_finish_wave()
+	_set_colourful(GROUPS.all(func(g): return g in groups or float(_restore[g]) >= 1.0), duration)
 	for g in groups:
 		_wave[g] = {"origin": origin, "radius": 0.0, "final": 1.0}
 	_run_wave(0.0, _reach(origin), duration)
@@ -101,6 +113,7 @@ func reveal_groups(groups: Array, origin: Vector3, duration := 4.0) -> void:
 ## All the color closes in on `origin` and is gone there last (the alert).
 func drain(origin: Vector3, duration := 4.0) -> void:
 	_finish_wave()
+	_set_colourful(false, duration)
 	var reach := _reach(origin)
 	for g in GROUPS:
 		_restore[g] = 0.0
@@ -110,6 +123,13 @@ func drain(origin: Vector3, duration := 4.0) -> void:
 
 func is_waving() -> bool:
 	return not _wave.is_empty()
+
+
+func _set_colourful(on: bool, duration: float) -> void:
+	if on == colourful:
+		return
+	colourful = on
+	colourful_changed.emit(on, duration)
 
 
 ## How restored a color group is: 0 grey, 1 full color (waves not counted until they end).

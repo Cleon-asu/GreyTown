@@ -15,12 +15,7 @@ model = ExtResource("3_detective")
 color_group = 5
 neutral_group = 5
 use_character_toon = false
-eye_angle = -43.5
-eye_top = 0.866
-eye_distance = 0.108
-eye_squash = 0.95
-eye_roll = 18.0
-eye_lean = 20.5
+eyes = false
 
 [node name="NavigationAgent3D" type="NavigationAgent3D" parent="." unique_id=1178049132]
 path_desired_distance = 1.0

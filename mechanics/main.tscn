@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://c1e808nyh1b8s"]
 
 [ext_resource type="Script" uid="uid://bw4eqpl085r5r" path="res://mechanics/main.gd" id="1_main"]
-[ext_resource type="PackedScene" path="res://world/island.tscn" id="2_island"]
+[ext_resource type="PackedScene" uid="uid://dyj5t0kp1hl1a" path="res://world/island.tscn" id="2_island"]
 [ext_resource type="Shader" uid="uid://yh13hvpyjni1" path="res://art/shaders/magnifier_lens.gdshader" id="3_lens"]
 [ext_resource type="Script" uid="uid://3gy6gs8ts4nt" path="res://ui/hud/hud.gd" id="4_hud"]
 [ext_resource type="Shader" uid="uid://bjhyarqfyqa7e" path="res://art/shaders/vignette.gdshader" id="4_vignette"]

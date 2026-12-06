@@ -163,14 +163,3 @@ position = Vector3(-6.3, 0, 3.2)
 
 [node name="Clues" type="Node3D" parent="."]
 
-[node name="Spot_townhall" type="Marker3D" parent="Clues"]
-position = Vector3(-2.6, 1.5, -1.691)
-script = ExtResource("4_spot")
-scrap_id = "townhall"
-phase = 1
-
-[node name="Spot_official" type="Marker3D" parent="Clues"]
-position = Vector3(1.08, 1.7, -3.75)
-script = ExtResource("4_spot")
-scrap_id = "official"
-phase = 1

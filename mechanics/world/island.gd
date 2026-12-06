@@ -25,6 +25,10 @@ const INDOOR_SUN_ROTATION := Vector3(-65, 10, 0)
 const INDOOR_SUN_ENERGY := 0.8
 ## How bright the shadows are inside (the ambient light). Lower = darker shadows.
 const INDOOR_AMBIENT_ENERGY := 0.3
+## Outside, the sun in island.tscn is the colourful town's sun. While the town is
+## grey (from the alert's drain until every colour is back) it turns to this
+## direction (degrees), as the colour wave runs.
+const GREY_SUN_ROTATION := Vector3(-67.9, 152.6, -167.9)
 
 @onready var nav_region: NavigationRegion3D = $NavRegion
 @onready var buildings: Node3D = $NavRegion/Buildings
@@ -39,12 +43,24 @@ const INDOOR_AMBIENT_ENERGY := 0.3
 @onready var sun: DirectionalLight3D = $Sun
 
 var alert := false
+## What the crowd is doing now (people who arrive later start in it).
+var crowd_mode := Npc.Mode.CALM
 var _t := 0.0
 var _night_env: Environment
 var _indoor_env: Environment
 var _night_sun_color: Color
 var _night_sun_energy: float
 var _night_sun_rotation: Vector3
+## Outdoor sun turns (quaternions): the colourful one from the scene, the one it
+## is at now, and the tween between them.
+var _bright_sun: Quaternion
+var _outdoor_sun: Quaternion
+var _sun_tween: Tween
+var _indoor := false
+var _paver_mm: MultiMesh
+var _paver_xf: Array[Transform3D] = []
+## Street details hidden while the spy is inside a room.
+var _hidden_props: Array[Node3D] = []
 
 
 func _ready() -> void:
@@ -56,7 +72,10 @@ func _ready() -> void:
 	_night_env = world_env.environment
 	_night_sun_color = sun.light_color
 	_night_sun_energy = sun.light_energy
-	_night_sun_rotation = sun.rotation_degrees
+	_bright_sun = sun.quaternion
+	_outdoor_sun = _bright_sun if ColorFX.colourful else _grey_sun()
+	_put_outdoor_sun()
+	ColorFX.colourful_changed.connect(_on_colourful)
 	_indoor_env = _make_indoor_env()
 	_build_pavers()
 	_build_planters()
@@ -74,10 +93,45 @@ func _process(delta: float) -> void:
 ## The dollhouse interiors keep a bright, readable daytime-style light; the
 ## island itself is the night look. main.gd swaps at the black of the fade.
 func set_indoor(on: bool) -> void:
+	_indoor = on
 	world_env.environment = _indoor_env if on else _night_env
 	sun.light_color = Color(1.0, 0.96, 0.9) if on else _night_sun_color
 	sun.light_energy = INDOOR_SUN_ENERGY if on else _night_sun_energy
-	sun.rotation_degrees = INDOOR_SUN_ROTATION if on else _night_sun_rotation
+	if on:
+		sun.rotation_degrees = INDOOR_SUN_ROTATION
+	else:
+		_put_outdoor_sun()
+
+
+func _grey_sun() -> Quaternion:
+	return Basis.from_euler(GREY_SUN_ROTATION * (PI / 180.0)).get_rotation_quaternion()
+
+
+## Turns the outdoor sun to `to` over `duration` seconds, the shortest way round.
+func _turn_sun(to: Quaternion, duration: float) -> void:
+	if _sun_tween and _sun_tween.is_valid():
+		_sun_tween.kill()
+	if duration <= 0.0:
+		_outdoor_sun = to
+		_put_outdoor_sun()
+		return
+	_sun_tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_sun_tween.tween_method(_sun_step.bind(_outdoor_sun, to), 0.0, 1.0, duration)
+
+
+func _sun_step(t: float, from: Quaternion, to: Quaternion) -> void:
+	_outdoor_sun = from.slerp(to, t)
+	_put_outdoor_sun()
+
+
+## Inside, the room keeps its own sun; the outdoor one waits for the way out.
+func _put_outdoor_sun() -> void:
+	if not _indoor:
+		sun.quaternion = _outdoor_sun
+
+
+func _on_colourful(on: bool, duration: float) -> void:
+	_turn_sun(_bright_sun if on else _grey_sun(), duration)
 
 
 func _make_indoor_env() -> Environment:
@@ -96,9 +150,47 @@ func set_alert(on: bool) -> void:
 
 
 func set_crowd_mode(mode: Npc.Mode) -> void:
+	crowd_mode = mode
 	for n in crowd.get_children():
 		if n is Npc:
 			n.set_mode(mode)
+
+
+## True when a person standing at `pos` (feet) cannot be seen by the player: outside the
+## camera's view by at least `margin` metres, or hidden behind a building. The crowd uses
+## it to bring people in and to remove them without anyone noticing.
+func is_unseen(pos: Vector3, margin := 1.5) -> bool:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return true
+	var mid := pos + Vector3.UP * 1.0
+	var right := cam.global_basis.x * margin
+	var up := cam.global_basis.y * margin
+	var on_screen := false
+	for p in [mid, mid + right + up, mid + right - up, mid - right + up, mid - right - up]:
+		if cam.is_position_in_frustum(p):
+			on_screen = true
+			break
+	if not on_screen:
+		return true
+	return is_behind_building(pos)
+
+
+## True when a building stands between the camera and both the body and the head of a
+## person at `pos` (feet), whatever the camera shows.
+func is_behind_building(pos: Vector3) -> bool:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return false
+	var space := get_world_3d().direct_space_state
+	for h: float in [1.0, 1.9]:
+		var from: Vector3 = pos + Vector3.UP * h
+		var to_cam: Vector3 = cam.global_basis.z if cam.projection != Camera3D.PROJECTION_PERSPECTIVE \
+				else (cam.global_position - from).normalized()
+		var query := PhysicsRayQueryParameters3D.create(from, from + to_cam * 60.0, Building.LAYER_BUILDING)
+		if space.intersect_ray(query).is_empty():
+			return false
+	return true
 
 
 func get_building(id: String) -> Building:
@@ -114,7 +206,13 @@ func show_lead(building_id: String) -> void:
 	# only a place to look at (the Town Hall notice) has no door indicator.
 	# While a witness has not said where to go, the door shows nothing yet.
 	var waiting := GameState.lead_pending()
-	var enterable := b != null and b.enterable and b.interior_scene != null and not waiting
+	# Only a building that is already unlocked counts: the Town Hall has a room (from case 4)
+	# but in case 1 its lead is just the notice by the door.
+	var enterable := b != null and b.enterable and b.interior_scene != null and not waiting \
+			and b.unlock_phase <= GameState.phase
+	# The finale door (The Daily Tide) has no room: it opens the front page.
+	if b != null and GameState.phase == GameState.FINALE and b.building_id == GameState.FINALE_BUILDING:
+		enterable = not waiting
 	if enterable:
 		lead_marker.show_for(b)
 	else:
@@ -163,7 +261,9 @@ func _build_pavers() -> void:
 			if _under_building(p):
 				continue
 		spots.append(Transform3D(Basis(Vector3.UP, rng.randf_range(0.0, PI / 3.0)), p))
+	_paver_xf = spots
 	var mm := MultiMesh.new()
+	_paver_mm = mm
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = hex
 	mm.instance_count = spots.size()
@@ -173,6 +273,39 @@ func _build_pavers() -> void:
 	mmi.name = "Pavers"
 	mmi.multimesh = mm
 	add_child(mmi)
+
+
+## A room stands on the island while the spy is inside. Everything small that would poke up
+## through its floor (paving tiles, planters, bushes, lamps) is hidden inside `rect` (world
+## x and z) until show_street().
+func hide_street_in(rect: Rect2) -> void:
+	show_street()
+	var local := Rect2(Vector2(to_local(Vector3(rect.position.x, 0.0, rect.position.y)).x,
+			to_local(Vector3(rect.position.x, 0.0, rect.position.y)).z), rect.size)
+	if _paver_mm:
+		for i in _paver_xf.size():
+			var p := _paver_xf[i].origin
+			if local.has_point(Vector2(p.x, p.z)):
+				_paver_mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ZERO), p))
+	for holder in [get_node_or_null("Props"), get_node_or_null("Planters"),
+			get_node_or_null("NavRegion/Hedges")]:
+		if holder == null:
+			continue
+		for n in holder.get_children():
+			var node := n as Node3D
+			if node and node.visible and local.has_point(Vector2(node.position.x, node.position.z)):
+				node.visible = false
+				_hidden_props.append(node)
+
+
+func show_street() -> void:
+	if _paver_mm:
+		for i in _paver_xf.size():
+			_paver_mm.set_instance_transform(i, _paver_xf[i])
+	for n in _hidden_props:
+		if is_instance_valid(n):
+			n.visible = true
+	_hidden_props.clear()
 
 
 func _under_building(p: Vector3) -> bool:

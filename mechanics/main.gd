@@ -15,7 +15,8 @@ const LAYER_INTERACT := 1 << 3
 ## room stands on the island, where its building is (see _enter).
 const INTERIOR_ORIGIN := Vector3(0, 0, 400)
 ## The room floor sits this far above the street, so the two never flicker.
-const INTERIOR_LIFT := 0.03
+## Above the top of the paving tiles (0.03), so the floor never fights with them.
+const INTERIOR_LIFT := 0.06
 ## While inside, the other buildings stay in place, grey and this solid (0..1).
 const GREYOUT_ALPHA := 0.35
 const TOWN_CENTER := Vector3(0, 0, 1)
@@ -429,7 +430,8 @@ func _use_door(b: Building) -> void:
 		return
 	if b.unlock_phase > GameState.phase:
 		Audio.play_sfx("closed_door")
-		hud.say("%s is locked. Follow the lead first." % b.display_name)
+		hud.say(b.locked_line if b.locked_line != "" \
+				else "%s is locked. Follow the lead first." % b.display_name)
 		return
 	if b.interior_scene == null:
 		Audio.play_sfx("closed_door")
@@ -982,7 +984,8 @@ func _after_case() -> void:
 	# The lie stops working: the town calms down and a color comes back.
 	island.set_alert(false)
 	hud.set_alert(false)
-	island.set_crowd_mode(Npc.Mode.CALM)
+	# The crowd keeps running through the colour wave: the panic only fades, it does not stop
+	# (see CrowdDirector).
 	# The color spreads over the town as a wave, from the building where the case was solved.
 	Audio.play_sfx("transition")
 	ColorFX.reveal(info["group"], _wave_origin(GameState.cases.get(p, {}).get("building", "")), 4.0)
@@ -1002,15 +1005,15 @@ func _after_case() -> void:
 		story.show_alert_card(true, alert)
 		await _wait(4.0)
 		story.show_alert_card(false)
-	# The shark scare (cases 1 and 2) has the siren and the panic; the bots and
-	# the money trail keep everyone on their phones; the finale is calm.
+	# The shark scare (cases 1 and 2) has the siren; the panic goes on through all four cases but
+	# fades (CrowdDirector). After case 4 the crowd gathers at the bell tower.
 	var scare := next <= 2
 	island.set_alert(scare)
 	hud.set_alert(scare)
 	if scare:
 		island.set_crowd_mode(Npc.Mode.PANIC)
 	elif next <= GameState.LAST_CASE:
-		island.set_crowd_mode(Npc.Mode.PHONES)
+		island.set_crowd_mode(Npc.Mode.PANIC)
 	_apply_barks(c.get("barks", {}))
 	await _present_lead()
 	_resume_play()
@@ -1059,6 +1062,9 @@ func _enter(b: Building) -> void:
 	interiors.add_child(_interior)
 	spy.agent.set_navigation_map(_room_map)
 	_grey_town_around(b, room)
+	var foot := room.size * _interior.size_scale
+	island.hide_street_in(Rect2(room.global_position.x - foot.x / 2.0 - 0.3,
+			room.global_position.z - foot.z / 2.0 - 0.3, foot.x + 0.6, foot.z + 0.6))
 	spy.teleport(_interior.get_entrance_point())
 	rig.snap_to(_interior.get_view_center(), _interior.get_camera_zoom() * 1.3)
 	rig.zoom = _interior.get_camera_zoom()
@@ -1176,6 +1182,7 @@ func _grey_town_around(b: Building, room: Room) -> void:
 
 
 func _restore_town() -> void:
+	island.show_street()
 	for o in _greyed:
 		o.set_greyout(false)
 	_greyed.clear()
@@ -1402,7 +1409,7 @@ func _drop_phone() -> void:
 	var runner: Npc
 	for n in island.crowd.get_children():
 		var npc := n as Npc
-		if npc and not npc.films and (runner == null
+		if npc and not npc.films and not npc.away and (runner == null
 				or npc.global_position.distance_to(at) < runner.global_position.distance_to(at)):
 			runner = npc
 	if runner:
@@ -1540,6 +1547,7 @@ func _finale(b: Building) -> void:
 	Audio.play_sfx("paper")
 	story.show_front_page(verdicts)
 	await story.continued
+	_play_ending_video()
 	island.set_crowd_mode(Npc.Mode.CALM)
 	story.set_letterbox(true)
 	# The camera pulls back over the whole town first, then the colors spread from the middle.
@@ -1564,6 +1572,12 @@ func _finale(b: Building) -> void:
 			"skill": c.get("skill", ""), "habit": c.get("habit", "")})
 	Audio.play_sfx("final_result")
 	story.show_skills(skills)
+
+
+## The ending video plays here, after the front page and before the colours return.
+## The video itself is still to come (the team uploads it later): until then this does nothing.
+func _play_ending_video() -> void:
+	pass
 
 
 # --- multiplayer (Net.in_match) ------------------------------------------
