@@ -44,6 +44,16 @@ const GREY_SUN_ROTATION := Vector3(-67.9, 152.6, -167.9)
 @export var sky_grey := Color(0.17, 0.23, 0.33)
 @export var sky_bright := Color("#0066ff")
 
+## The peaceful (colourful) town is lighter than the grey one: the environment
+## turns to these as the town turns colourful, and back to the scene's own values
+## (WorldEnvironment in island.tscn) when it goes grey. Exposure lifts the whole
+## frame (sky included); ambient lifts the shadows; saturation is the colour strength;
+## contrast above 1 deepens the darks (the grey town has more, for firm blacks).
+@export var bright_exposure := 1.35
+@export var bright_ambient_energy := 0.42
+@export var bright_saturation := 1.0
+@export var bright_contrast := 1.0
+
 @onready var nav_region: NavigationRegion3D = $NavRegion
 @onready var buildings: Node3D = $NavRegion/Buildings
 @onready var spy: Spy = $Spy
@@ -69,6 +79,9 @@ var _bright_sun: Quaternion
 var _outdoor_sun: Quaternion
 var _sun_tween: Tween
 var _sky_tween: Tween
+var _look_tween: Tween
+## The grey town's exposure, ambient energy, saturation and contrast (from island.tscn).
+var _grey_look: Array[float] = []
 var _indoor := false
 var _paver_mm: MultiMesh
 var _paver_xf: Array[Transform3D] = []
@@ -89,6 +102,9 @@ func _ready() -> void:
 	_outdoor_sun = _bright_sun if ColorFX.colourful else _grey_sun()
 	_put_outdoor_sun()
 	_night_env.background_color = sky_bright if ColorFX.colourful else sky_grey
+	_grey_look = [_night_env.tonemap_exposure, _night_env.ambient_light_energy,
+			_night_env.adjustment_saturation, _night_env.adjustment_contrast]
+	_turn_look(ColorFX.colourful, 0.0)
 	ColorFX.colourful_changed.connect(_on_colourful)
 	_indoor_env = _make_indoor_env()
 	_build_pavers()
@@ -149,6 +165,7 @@ func _put_outdoor_sun() -> void:
 func _on_colourful(on: bool, duration: float) -> void:
 	_turn_sun(_bright_sun if on else _grey_sun(), duration)
 	_turn_sky(sky_bright if on else sky_grey, duration)
+	_turn_look(on, duration)
 
 
 ## The outdoor sky only; the rooms keep their own environment.
@@ -160,6 +177,26 @@ func _turn_sky(to: Color, duration: float) -> void:
 		return
 	_sky_tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_sky_tween.tween_property(_night_env, "background_color", to, duration)
+
+
+## The outdoor exposure, ambient, saturation and contrast: lighter while the town is colourful.
+func _turn_look(on: bool, duration: float) -> void:
+	if _look_tween and _look_tween.is_valid():
+		_look_tween.kill()
+	var to: Array[float] = _grey_look
+	if on:
+		to = [bright_exposure, bright_ambient_energy, bright_saturation, bright_contrast]
+	if duration <= 0.0:
+		_night_env.tonemap_exposure = to[0]
+		_night_env.ambient_light_energy = to[1]
+		_night_env.adjustment_saturation = to[2]
+		_night_env.adjustment_contrast = to[3]
+		return
+	_look_tween = create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_look_tween.tween_property(_night_env, "tonemap_exposure", to[0], duration)
+	_look_tween.tween_property(_night_env, "ambient_light_energy", to[1], duration)
+	_look_tween.tween_property(_night_env, "adjustment_saturation", to[2], duration)
+	_look_tween.tween_property(_night_env, "adjustment_contrast", to[3], duration)
 
 
 func _make_indoor_env() -> Environment:
