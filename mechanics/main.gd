@@ -133,6 +133,11 @@ func _ready() -> void:
 	phone.clue_found.connect(_on_phone_clue)
 	phone.decided.connect(_on_decided)
 	tip.continued.connect(_after_case)
+	# Makes the magnifier, the bag and the Phone hop when the player has to use them.
+	var tool_hints := ToolHints.new()
+	tool_hints.name = "ToolHints"
+	add_child(tool_hints)
+	tool_hints.setup(self, hud, phone)
 	story.started.connect(_begin_walk)
 	story.restart_requested.connect(_restart)
 	story.multiplayer_pressed.connect(lobby.open)
@@ -1016,6 +1021,7 @@ func _after_case() -> void:
 	# The color spreads over the town as a wave, from the building where the case was solved.
 	Audio.play_sfx("transition")
 	ColorFX.reveal(info["group"], _wave_origin(GameState.cases.get(p, {}).get("building", "")), 4.0)
+	hud.hide_message()
 	story.caption("%s returns to Cascais." % info["name"])
 	await _wait(4.4)
 	story.hide_caption()
@@ -1376,6 +1382,7 @@ func _show_title() -> void:
 	rig.snap_to(TOWN_CENTER, 26.0)
 	story.show_title(island.crowd)
 	if Net.notice != "":
+		hud.hide_message()
 		story.caption(Net.notice)
 
 
@@ -1409,6 +1416,7 @@ func _trigger_alert() -> void:
 	island.set_crowd_mode(Npc.Mode.PHONES)
 	Audio.play_sfx("big_alert")
 	story.show_alert_card(true, o.get("alert", {}))
+	hud.hide_message()
 	story.caption(o.get("panic_line", ""))
 	# The camera pulls back over the town while the alert is read, so the color
 	# closing in can be seen.
@@ -1548,6 +1556,7 @@ func _present_lead() -> void:
 	hud.set_lead(GameState.lead_text())
 	_refresh_hud()
 	var c := GameState.current_case()
+	hud.hide_message()   # a line left from the last case would sit under the caption
 	if not c.is_empty():
 		story.caption("Case %d: %s.  %s" % [GameState.phase, c.get("case", ""), c.get("question", "")])
 	else:

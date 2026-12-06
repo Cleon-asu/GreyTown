@@ -16,6 +16,9 @@ var art := ""
 ## [{"at": [x, y] (0 to 1 across the photo), "label": String, "clue": String}]
 var spots: Array = []
 var inspect := false
+## The coral circle that glows around an odd detail when the lens passes over it. Off: the
+## player finds the detail on their own (a click still picks it).
+var show_hint_ring := true
 ## Spots already picked (shown with a check).
 var picked := {}
 
@@ -114,7 +117,7 @@ func _draw() -> void:
 			continue
 		if picked.has(i):
 			draw_arc(p, 20.0, 0.0, TAU, 32, UIStyle.TEAL, 5.0, true)
-		else:
+		elif show_hint_ring:
 			draw_circle(p, 22.0, Color(UIStyle.CORAL, 0.2 + 0.15 * k))
 			draw_arc(p, 16.0 + 6.0 * k, 0.0, TAU, 32, UIStyle.CORAL, 4.0, true)
 

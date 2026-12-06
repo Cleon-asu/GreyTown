@@ -34,6 +34,8 @@ var found_links: Array[int] = []
 var runtime_scraps: Array = []
 ## Phase 4: the survey of the townspeople is finished.
 var survey_done := false
+## Phases whose first post the phone has already shown with the posts below it faded (phase -> true).
+var focus_seen := {}
 
 
 func _ready() -> void:
@@ -45,6 +47,7 @@ func _ready() -> void:
 func reset() -> void:
 	phase = 0
 	survey_done = false
+	focus_seen.clear()
 	collected.clear()
 	found_links.clear()
 	runtime_scraps.clear()
