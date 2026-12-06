@@ -41,6 +41,8 @@ var _dim: ColorRect
 ## "What do you want to do?" under the post (Like / Report).
 var decide_ready := false
 var _history: Array[String] = []
+## The "why are you reporting?" panel while it is open (see ReportPanel).
+var _report: ReportPanel
 var _page := ""
 var _busy := false
 ## Photo details already looked at, "clue_id:index".
@@ -84,7 +86,9 @@ func _input(event: InputEvent) -> void:
 		return
 	match key.keycode:
 		KEY_ESCAPE:
-			if _history.is_empty():
+			if _report != null:
+				_report.cancel()
+			elif _history.is_empty():
 				close()
 			else:
 				_go_back()
@@ -226,7 +230,7 @@ func _decide_card(d: Dictionary) -> Control:
 	why.visible = false
 	v.add_child(why)
 	like.pressed.connect(_on_like.bind(d, why))
-	report.pressed.connect(_on_report.bind(d, card))
+	report.pressed.connect(_on_report.bind(d, card, [like, report]))
 	return card
 
 
@@ -268,11 +272,40 @@ func _on_like(d: Dictionary, why: Label) -> void:
 	tw.tween_property(_dim, "color:a", 0.55, 0.8)
 
 
-## Report: the fake account is reported. The grey lightens (main), the card
-## says so, then the case closes like a right post.
-func _on_report(d: Dictionary, card: PanelContainer) -> void:
-	if _busy:
+## Report: asks why first (the case's "report" block), and only the right reason reports the
+## account. Then the grey lightens (main), the card says so, and the case closes like a right post.
+## Without a "report" block it reports at once.
+func _on_report(d: Dictionary, card: PanelContainer, buttons: Array = []) -> void:
+	if _busy or _report != null:
 		return
+	var ask: Dictionary = d.get("report", {})
+	if ask.is_empty():
+		_finish_report(d, card)
+		return
+	for b in buttons:
+		(b as Button).disabled = true
+	_report = ReportPanel.new()
+	add_child(_report)
+	_report.open(ask)
+	create_tween().tween_property(_dim, "color:a", 0.75, 0.25)
+	_report.cancelled.connect(_close_report.bind(buttons))
+	_report.confirmed.connect(func() -> void:
+		_close_report(buttons)
+		_finish_report(d, card))
+
+
+func _close_report(buttons: Array) -> void:
+	if _report != null:
+		_report.queue_free()
+		_report = null
+	create_tween().tween_property(_dim, "color:a", 0.55, 0.25)
+	for b in buttons:
+		if is_instance_valid(b):
+			(b as Button).disabled = false
+
+
+## The report goes through.
+func _finish_report(d: Dictionary, card: PanelContainer) -> void:
 	_busy = true
 	Audio.play_sfx("phone_post")
 	decided.emit("report")
