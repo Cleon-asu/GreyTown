@@ -10,6 +10,8 @@ signal magnifier_released
 signal phone_pressed
 ## Solo: an inventory slot was clicked ("phone", or a clue's id).
 signal inventory_item(id: String)
+## The inventory bar was opened (true) or closed (false).
+signal inventory_toggled(open: bool)
 signal leave_pressed
 signal spot_clicked(spot: HiddenSpot)
 
@@ -135,10 +137,73 @@ func toggle_inventory() -> void:
 	elif not _inv_items.is_empty():
 		_inv_panel.visible = true
 		pulse_board(false)
+		inventory_toggled.emit(true)
 
 
 func close_inventory() -> void:
-	_inv_panel.visible = false
+	if _inv_panel.visible:
+		_inv_panel.visible = false
+		inventory_toggled.emit(false)
+
+
+## True while the inventory bar is open.
+func inventory_open() -> bool:
+	return _inv_panel.visible
+
+
+# --- nudges: an icon hops and settles, to say "click me" ------------------------
+
+## How high each bounce goes (px): every one lower than the last.
+const NUDGE_HEIGHTS := [26.0, 14.0, 7.0, 3.0]
+const NUDGE_HALF := 0.12
+var _nudge_tweens := {}
+var _nudge_rest := {}
+
+
+func nudge_magnifier() -> void:
+	_nudge(_mag_button)
+
+
+func nudge_inventory() -> void:
+	_nudge(_inv_button)
+
+
+## The Phone slot of the open inventory bar. False if there is none to nudge.
+func nudge_phone_slot() -> bool:
+	if not _inv_panel.visible:
+		return false
+	for box in _inv_row.get_children():
+		var b := box.get_child(0) as Button if box.get_child_count() > 0 else null
+		if b != null and b.has_meta("item_id") and b.get_meta("item_id") == "phone":
+			_nudge(b)
+			return true
+	return false
+
+
+## The icon hops up and comes down, lower every time, and rests exactly where it was.
+func _nudge(c: Control) -> void:
+	if c == null or not is_instance_valid(c) or not c.is_visible_in_tree():
+		return
+	if _nudge_tweens.has(c) and (_nudge_tweens[c] as Tween).is_valid():
+		(_nudge_tweens[c] as Tween).kill()
+		c.position.y = _nudge_rest.get(c, c.position.y)
+	else:
+		_nudge_rest[c] = c.position.y
+	var rest: float = _nudge_rest[c]
+	var tw := create_tween()
+	_nudge_tweens[c] = tw
+	for h in NUDGE_HEIGHTS:
+		tw.tween_property(c, "position:y", rest - h, NUDGE_HALF).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.tween_property(c, "position:y", rest, NUDGE_HALF).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_callback(func(): c.position.y = rest)
+
+
+## True while an icon is bouncing.
+func is_nudging() -> bool:
+	for c in _nudge_tweens:
+		if (_nudge_tweens[c] as Tween).is_valid() and (_nudge_tweens[c] as Tween).is_running():
+			return true
+	return false
 
 
 func set_lead(text: String) -> void:
@@ -427,6 +492,7 @@ func _inv_slot(item: Dictionary) -> Control:
 	icon.draw.connect(_draw_item_icon.bind(icon, kind))
 	b.add_child(icon)
 	var id: String = item.get("id", "")
+	b.set_meta("item_id", id)
 	b.pressed.connect(func():
 		close_inventory()
 		inventory_item.emit(id))

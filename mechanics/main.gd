@@ -130,6 +130,11 @@ func _ready() -> void:
 	phone.clue_found.connect(_on_phone_clue)
 	phone.decided.connect(_on_decided)
 	tip.continued.connect(_after_case)
+	# Makes the magnifier, the bag and the Phone hop when the player has to use them.
+	var tool_hints := ToolHints.new()
+	tool_hints.name = "ToolHints"
+	add_child(tool_hints)
+	tool_hints.setup(self, hud, phone)
 	story.started.connect(_begin_walk)
 	story.restart_requested.connect(_restart)
 	story.multiplayer_pressed.connect(lobby.open)
