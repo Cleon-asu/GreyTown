@@ -51,8 +51,8 @@
 [ext_resource type="ArrayMesh" path="res://world/forest/front_back.res" id="61_clump_front_back"]
 [ext_resource type="ArrayMesh" path="res://world/forest/front_corner.res" id="61_clump_front_corner"]
 [ext_resource type="ArrayMesh" path="res://world/forest/front_left.res" id="61_clump_front_left"]
+[ext_resource type="ArrayMesh" uid="uid://bqdbrwsm1mxa5" path="res://world/forest/front_right.res" id="61_clump_front_right"]
 [ext_resource type="ArrayMesh" path="res://world/forest/mid_back.res" id="61_clump_mid_back"]
-[ext_resource type="ArrayMesh" path="res://world/forest/front_right.res" id="61_clump_front_right"]
 [ext_resource type="ArrayMesh" path="res://world/forest/mid_left.res" id="61_clump_mid_left"]
 
 [sub_resource type="Environment" id="Env"]
