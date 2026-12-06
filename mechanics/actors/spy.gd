@@ -6,6 +6,8 @@ extends Node3D
 signal arrived
 
 const LAYER_GROUND := 1 << 0
+## A point this close (m, seen from above) to the walkable area counts as on it.
+const WALKABLE_TOLERANCE := 0.03
 
 @export var speed := 3.4
 @export var turn_sharpness := 14.0
@@ -106,15 +108,17 @@ func _drive_step(delta: float) -> void:
 	if walking:
 		stop()
 	var dir := drive.normalized()
-	var map := get_navigation_map()
 	var step := speed * delta
 	var moved := false
+	# Off the walkable area (a door step or a spawn just beside it): any step that
+	# comes closer is allowed, so the spy is never frozen in place.
+	var off := off_walkable(global_position)
 	for d in [dir, Vector3(dir.x, 0, 0), Vector3(0, 0, dir.z)]:
 		if (d as Vector3).length() < 0.01:
 			continue
 		var want: Vector3 = global_position + (d as Vector3).normalized() * step * (d as Vector3).length()
-		var got := NavigationServer3D.map_get_closest_point(map, want)
-		if Vector2(got.x - want.x, got.z - want.z).length() < 0.03:
+		var gap := off_walkable(want)
+		if gap < WALKABLE_TOLERANCE or gap < off - 0.001:
 			global_position.x = want.x
 			global_position.z = want.z
 			moved = true
@@ -127,6 +131,24 @@ func _drive_step(delta: float) -> void:
 	facing = CharacterModel.four_way_yaw(dir, facing)
 	model.set_motion(speed)
 	_set_moving(true)
+
+
+## True when the walkable area lies under (or over) this point.
+func is_walkable(p: Vector3) -> bool:
+	return off_walkable(p) < WALKABLE_TOLERANCE
+
+
+## How far this point is from the walkable area, seen from above (0 when on it).
+## Asked along an upright line, not for the closest point: the baked area floats
+## up to half a metre above the ground and its polygons tilt a little, so the
+## closest point to a point on the ground can land on the next polygon over. That
+## left thin invisible walls along the seams (from building corners to the
+## island's edge, one right beside the lamp on the promenade) and froze the spy
+## on some door steps (the Computer centre's).
+func off_walkable(p: Vector3) -> float:
+	var got := NavigationServer3D.map_get_closest_point_to_segment(get_navigation_map(),
+			p + Vector3.UP * 2.0, p + Vector3.DOWN * 2.0)
+	return Vector2(got.x - p.x, got.z - p.z).length()
 
 
 func _set_moving(on: bool) -> void:

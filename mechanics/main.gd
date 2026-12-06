@@ -337,6 +337,12 @@ func _click(pos: Vector2) -> void:
 		return
 	_pending = {}
 	if c.has_meta("npc"):
+		# Someone standing in front of an open door does not block it (the grandma by
+		# the Computer centre): the click goes on to the door.
+		var behind := _open_building_behind(query, hit)
+		if behind:
+			_walk_then({"type": "door", "building": behind}, behind.get_door_point())
+			return
 		var npc: Npc = c.get_meta("npc")
 		Audio.play_sfx("talking", 0.0, 0.08)
 		hud.say(npc.bark())
@@ -359,6 +365,26 @@ func _click(pos: Vector2) -> void:
 			_walk_then({"type": "door", "building": near}, near.get_door_point())
 			return
 	# bare ground: nothing happens (the spy moves with WASD or the touch stick)
+
+
+## The building open to the spy that a click on a person goes on to hit (the ray
+## cast again past the people), or null.
+func _open_building_behind(query: PhysicsRayQueryParameters3D, first: Dictionary) -> Building:
+	var space := island.get_world_3d().direct_space_state
+	var skip: Array[RID] = [first["rid"]]
+	for i in 4:
+		query.exclude = skip
+		var hit := space.intersect_ray(query)
+		if hit.is_empty():
+			return null
+		var c: Object = hit["collider"]
+		if c.has_meta("npc"):
+			skip.append(hit["rid"])
+			continue
+		if c.has_meta("building") and _is_open(c.get_meta("building")):
+			return c.get_meta("building")
+		return null
+	return null
 
 
 func _walk_to(point: Vector3) -> void:
