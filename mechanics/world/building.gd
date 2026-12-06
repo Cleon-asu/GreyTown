@@ -184,8 +184,8 @@ func set_door_enabled(on: bool) -> void:
 	_door_enabled = on
 	var mat: Material = door_material if on else DOOR_DISABLED
 	for mi in _door_meshes:
-		if is_instance_valid(mi) and mi.mesh:
-			mi.mesh.material = mat
+		if is_instance_valid(mi) and mi.mesh is ArrayMesh:
+			(mi.mesh as ArrayMesh).surface_set_material(0, mat)
 
 
 func _door_normal() -> Vector3:
@@ -439,25 +439,25 @@ func _add_trim() -> void:
 
 
 ## An arched opening (rectangle plus half-round top) centred at height `y`.
+## An arched door or window: one flat slab, a rectangle with a half circle on top,
+## standing `depth` out of the wall. One mesh, so the front is a single flat face
+## (two overlapping pieces fought over the same plane and read as bumpy).
 func _add_arched(side: DoorSide, t: float, y: float, w: float, h: float, depth: float, mat: Material) -> void:
-	var rect_h := h - w / 2.0
-	var rect_y := y - h / 2.0 + rect_h / 2.0
-	var rect := _box(front_walls, _face_size(side, Vector2(w, rect_h), depth), _face_pos(side, t, rect_y), mat)
-	var cap := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = w / 2.0
-	cm.bottom_radius = w / 2.0
-	cm.height = depth
-	cm.radial_segments = 12
-	cm.rings = 1
-	cm.material = mat
-	cap.mesh = cm
-	cap.position = _face_pos(side, t, y - h / 2.0 + rect_h)
-	cap.rotation_degrees = Vector3(90, 0, 0) if side == DoorSide.PLUS_Z else Vector3(0, 0, 90)
-	front_walls.add_child(cap)
+	var r := w / 2.0
+	var bottom := y - h / 2.0
+	var spring := bottom + h - r # where the arch starts
+	var outline := PackedVector2Array([Vector2(-r, bottom), Vector2(r, bottom), Vector2(r, spring)])
+	const ARCH_STEPS := 16
+	for i in range(1, ARCH_STEPS):
+		var a := PI * float(i) / ARCH_STEPS
+		outline.append(Vector2(cos(a) * r, spring + sin(a) * r))
+	outline.append(Vector2(-r, spring))
+	var mi := _extrude(outline, -depth / 2.0, depth / 2.0, mat, "Arched", front_walls)
+	mi.position = _face_pos(side, t, 0.0)
+	if side == DoorSide.PLUS_X:
+		mi.rotation_degrees = Vector3(0, 90, 0)
 	if mat == door_material:
-		_door_meshes.append(rect)
-		_door_meshes.append(cap)
+		_door_meshes.append(mi)
 
 
 ## The chapel's curved gable on the +Z wall: from the shoulders at the wall's
@@ -523,7 +523,7 @@ func _bezier(p0: Vector2, p1: Vector2, p2: Vector2, p3: Vector2, steps: int) -> 
 
 
 ## A flat shape in x, y (building space) made solid from z0 to z1, into `parent`.
-func _extrude(poly: PackedVector2Array, z0: float, z1: float, mat: Material, mesh_name: String, parent: Node3D) -> void:
+func _extrude(poly: PackedVector2Array, z0: float, z1: float, mat: Material, mesh_name: String, parent: Node3D) -> MeshInstance3D:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var tris := Geometry2D.triangulate_polygon(poly)
@@ -549,6 +549,7 @@ func _extrude(poly: PackedVector2Array, z0: float, z1: float, mat: Material, mes
 	mi.name = mesh_name
 	mi.mesh = mesh
 	parent.add_child(mi)
+	return mi
 
 
 func _xyz(p: Vector2, z: float) -> Vector3:
@@ -565,10 +566,6 @@ func _add_tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, n: Vector3) -
 		st.set_normal(n)
 		st.set_uv(Vector2(v.x + v.z, -v.y) * 0.25)
 		st.add_vertex(v)
-
-
-func _face_size(side: DoorSide, v: Vector2, depth: float) -> Vector3:
-	return Vector3(v.x, v.y, depth) if side == DoorSide.PLUS_Z else Vector3(depth, v.y, v.x)
 
 
 func _face_pos(side: DoorSide, t: float, y: float) -> Vector3:

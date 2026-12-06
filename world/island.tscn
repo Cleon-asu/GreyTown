@@ -749,13 +749,13 @@ scrap_id = "fake_post"
 obvious = true
 
 [node name="NoticeBoard" type="Node3D" parent="Clues" unique_id=1664473820]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.85, 1, -6.48)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.53, 1, -6.48)
 script = ExtResource("28_prop")
 size = Vector3(0.98, 0.78, 0.03)
 blocks_path = false
 
 [node name="Notice" type="Node3D" parent="Clues" unique_id=748641553]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.85, 1.06, -6.45)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.53, 1.06, -6.45)
 script = ExtResource("28_prop")
 size = Vector3(0.88, 0.66, 0.04)
 material = ExtResource("35_paper")
@@ -775,6 +775,6 @@ font_size = 30
 outline_size = 0
 
 [node name="Spot_notice" type="Marker3D" parent="Clues" unique_id=879185690]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.85, 1.45, -6.38)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.53, 1.45, -6.38)
 script = ExtResource("29_spot")
 scrap_id = "notice"
