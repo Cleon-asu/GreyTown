@@ -597,6 +597,16 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.5, 0, -4.9)
 script = ExtResource("54_hedge")
 length = 2.2
 
+[node name="H3c_WestEdge" type="Node3D" parent="NavRegion/Hedges"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.6, 0, 0.7)
+script = ExtResource("54_hedge")
+length = 1.4
+
+[node name="H5b_EastEdge" type="Node3D" parent="NavRegion/Hedges"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.4, 0, -4.9)
+script = ExtResource("54_hedge")
+length = 1.6
+
 [node name="Props" type="Node3D" parent="." unique_id=1071062367]
 
 [node name="Lamp1" type="Node3D" parent="Props" unique_id=1520675193]
@@ -756,7 +766,7 @@ coat_material = ExtResource("26_npc_yellow")
 model = ExtResource("45_grandpa")
 
 [node name="Npc12" type="Node3D" parent="Crowd" unique_id=1862630727]
-transform = Transform3D(0.9396926, 0, -0.34202012, 0, 1, 0, 0.34202012, 0, 0.9396926, -10.5, 0, 12.5)
+transform = Transform3D(0.9396926, 0, -0.34202012, 0, 1, 0, 0.34202012, 0, 0.9396926, -13.6, 0, 13)
 script = ExtResource("23_npc")
 model = ExtResource("46_grandma")
 

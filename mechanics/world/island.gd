@@ -19,6 +19,8 @@ const PAVED_HALF := 14.4
 ## Least distance between the centres of two paving tiles, so they never overlap.
 const PAVER_SPACING := 0.85
 const PROMENADE_Z := Vector2(11.5, 14.4)
+## How close (m) the spy's centre comes to a street lamp's post.
+const LAMP_BLOCK_RADIUS := 0.55
 ## Inside a room. The camera looks from +X +Z, so a box shows its +Z face on the
 ## left of the screen and its +X face on the right.
 ## Sun direction (degrees): from high up on the +Z side, so the left faces are lit
@@ -107,6 +109,7 @@ var _hidden_town: Array[Node3D] = []
 func _ready() -> void:
 	# Baked at runtime so the grey box can change freely. Buildings cut their
 	# footprint out through their NavigationObstacle3D.
+	_block_lamps()
 	nav_region.bake_navigation_mesh(false)
 	spy.arrived.connect(marker.hide)
 	set_alert(false)
@@ -440,6 +443,28 @@ func _under_building(p: Vector3) -> bool:
 			if absf(d.x) < b.size.x / 2.0 + 0.7 and absf(d.z) < b.size.z / 2.0 + 0.7:
 				return true
 	return false
+
+
+## A street lamp (a Props child holding a StreetLamp model) blocks only its post:
+## a small ring cut out of the walkable area, so the spy walks round it, close by.
+## Carved at its own size: a plain obstacle would grow by the agent radius (0.5 m).
+func _block_lamps() -> void:
+	for lamp in $Props.get_children():
+		if not (lamp is Node3D and lamp.has_node("StreetLamp")):
+			continue
+		var obstacle := NavigationObstacle3D.new()
+		obstacle.name = "LampPost_%s" % lamp.name
+		obstacle.avoidance_enabled = false
+		obstacle.affect_navigation_mesh = true
+		obstacle.carve_navigation_mesh = true
+		obstacle.height = 3.0
+		var ring := PackedVector3Array()
+		for i in 8:
+			var a := TAU * i / 8.0
+			ring.append(Vector3(cos(a), 0.0, sin(a)) * LAMP_BLOCK_RADIUS)
+		obstacle.vertices = ring
+		nav_region.add_child(obstacle)
+		obstacle.global_position = (lamp as Node3D).global_position + Vector3.DOWN * 0.5
 
 
 ## Flower planters along the sea edge of the promenade (decoration only).
