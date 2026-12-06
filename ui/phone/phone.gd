@@ -692,7 +692,6 @@ func _photo_page(id: String) -> void:
 	photo.custom_minimum_size = Vector2(WIDTH, 400)
 	var spots: Array = s.get("spots", [])
 	photo.setup(s.get("photo", ""), spots, true)
-	photo.show_hint_ring = false   # the player finds the odd detail on their own
 	for i in spots.size():
 		if _seen.has("%s:%d" % [id, i]):
 			photo.picked[i] = true

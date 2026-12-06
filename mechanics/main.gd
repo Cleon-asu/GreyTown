@@ -95,6 +95,7 @@ var _intro_pending := false
 var _magnifier_told := false
 ## The phase whose "use the magnifier to find clues" line was already shown (once per case).
 var _case_hint_phase := -1
+var _tool_hints: ToolHints
 ## The line kept in the bottom message line until the magnifier is used.
 var _explore_text := ""
 ## The kept line stays even after the magnifier is used, until the lead is known.
@@ -145,10 +146,10 @@ func _ready() -> void:
 	phone.decided.connect(_on_decided)
 	tip.continued.connect(_after_case)
 	# Makes the magnifier, the bag and the Phone hop when the player has to use them.
-	var tool_hints := ToolHints.new()
-	tool_hints.name = "ToolHints"
-	add_child(tool_hints)
-	tool_hints.setup(self, hud, phone)
+	_tool_hints = ToolHints.new()
+	_tool_hints.name = "ToolHints"
+	add_child(_tool_hints)
+	_tool_hints.setup(self, hud, phone)
 	story.started.connect(_begin_walk)
 	story.restart_requested.connect(_restart)
 	story.multiplayer_pressed.connect(lobby.open)
@@ -262,7 +263,7 @@ func _controls_hint(text: String) -> String:
 	if not TouchStick.touch_device():
 		return text
 	return text.replace("WASD: walk", "Drag at the bottom left: walk").replace("Click:", "Tap:") \
-		.replace("Use WASD to take a walk", "Drag at the bottom left to take a walk")
+		.replace("Press WASD to take a walk", "Drag at the bottom left to take a walk")
 
 
 func _input(event: InputEvent) -> void:
@@ -1017,7 +1018,12 @@ func _say_case_hint() -> void:
 	if _case_hint_phase == GameState.phase or Net.in_match or not _can_act():
 		return
 	_case_hint_phase = GameState.phase
-	hud.say(GameState.opening.get("case_hint", ""), CASE_HINT_SECONDS)
+	# A case can have its own first instruction (case 3: go to the room); the default one is about
+	# the magnifier, and then its icon hops too.
+	var own: String = GameState.current_case().get("case_hint", "")
+	hud.say(own if own != "" else GameState.opening.get("case_hint", ""), CASE_HINT_SECONDS)
+	if own == "":
+		_tool_hints.want_magnifier()
 
 
 ## The case's opening line, then (once) how to use the magnifier.
@@ -1031,6 +1037,7 @@ func _say_intro() -> void:
 	if _can_act():
 		_case_hint_phase = GameState.phase
 		hud.say(GameState.opening.get("magnifier_line", ""), 9.0)
+		_tool_hints.want_magnifier()
 
 
 func _on_case_closed() -> void:
@@ -1150,8 +1157,26 @@ func _enter(b: Building) -> void:
 	_set_state(State.INSIDE)
 	hud.say(_interior.welcome, 6.0)
 	_room_puzzle_hint(true)
+	_room_magnifier_hint()
 	if Net.in_match:
 		director.spy_moved(b.building_id)
+
+
+## In a room, right after its first sentence: use the magnifier to look around (text and hop), while
+## clues of this case are still to be found here. The hotel (case 4) has its own hint.
+func _room_magnifier_hint() -> void:
+	if Net.in_match or not GameState.current_case().get("puzzle", {}).is_empty():
+		return
+	var room := _interior
+	await _wait(6.2)   # after the welcome line
+	if state != State.INSIDE or _interior != room or room == null or magnifier:
+		return
+	for n in room.find_children("*", "HiddenSpot", true, false):
+		var spot := n as HiddenSpot
+		if spot.phase == GameState.phase and spot.is_active():
+			hud.say(GameState.opening.get("room_hint", ""), CASE_HINT_SECONDS)
+			_tool_hints.want_magnifier()
+			return
 
 
 ## Phase 4, in the hotel: the task is written in the bottom line and the counter

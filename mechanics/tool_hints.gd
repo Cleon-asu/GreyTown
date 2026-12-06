@@ -21,6 +21,8 @@ var _idle := 0.0
 var _check := 0.0
 ## The phase in which the phone was last opened.
 var _phone_opened_in := -1
+## Set by want_magnifier(): the magnifier is wanted in this place (phase and room) until it is used.
+var _forced_key := ""
 
 
 func setup(main: Node, hud: Hud, phone: Phone) -> void:
@@ -53,6 +55,25 @@ func _process(delta: float) -> void:
 		_fire()
 
 
+## A magnifier text was just shown: the magnifier hops now, and again every REPEAT seconds, until the
+## player holds it (also when the clues are in a building). Ends when the case changes or the
+## player enters or leaves a room.
+func want_magnifier() -> void:
+	if Net.in_match:
+		return
+	_forced_key = _place_key()
+	_need = "magnifier"
+	_idle = 0.0
+	_check = CHECK_EVERY
+	if not _main.magnifier:
+		_fire()
+
+
+func _place_key() -> String:
+	var room: Node = _main._interior
+	return "%d:%d" % [GameState.phase, room.get_instance_id() if room != null and is_instance_valid(room) else 0]
+
+
 ## Which tool is needed now: "phone", "magnifier" or "" (none).
 func _compute() -> String:
 	if Net.in_match or not _main._can_act() or _phone.visible:
@@ -65,7 +86,7 @@ func _compute() -> String:
 	if _hud.is_nudging() and _need == "":
 		return ""   # let one hop finish first
 	for s in GameState.scraps():
-		if s.get("start", false) and _phone_opened_in != GameState.phase:
+		if s.get("start", false) and _phone_opened_in != GameState.phase and c.get("phone_hint", true):
 			return "phone"
 	var ends_on_reply := c.has("post") and not c.has("decide") and not c.has("compare") and not c.has("sort")
 	if ends_on_reply and GameState.all_collected():
@@ -75,6 +96,10 @@ func _compute() -> String:
 		return ""
 	if _main.magnifier:
 		return ""
+	if _forced_key != "":
+		if _forced_key == _place_key() and not GameState.all_collected():
+			return "magnifier"
+		_forced_key = ""
 	return "magnifier" if _clues_left() else ""
 
 
