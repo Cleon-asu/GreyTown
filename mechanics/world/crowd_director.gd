@@ -6,6 +6,11 @@ extends Node3D
 ## while hidden (behind a building or off screen), so nothing keeps running for people who are
 ## gone.
 ##
+## How hard the crowd runs follows the story (GameState.phase): a calm stroll in the opening, then
+## constant panic from the shark alert on that fades with every solved case (slower, fewer
+## people, always heading for an exit), and once the last case is solved everyone gathers at the
+## bell tower in a protest (see _begin_protest).
+##
 ## Marker3D children, all on the island:
 ## - Spawns: where people step out. Each must be on the walkable ground and hidden behind a
 ##   building (Island.is_behind_building), or the director skips it while it is in view.
@@ -21,10 +26,25 @@ const MODELS := [
 	preload("res://models/characters/baker.glb"),
 	preload("res://models/characters/waiter.glb"),
 ]
-## How many extra people there can be at once, and the wait between arrivals (s), by mode.
-const MAX_PEOPLE := {Npc.Mode.CALM: 4, Npc.Mode.PHONES: 5, Npc.Mode.PANIC: 8}
-const GAP := {Npc.Mode.CALM: Vector2(4.0, 9.0), Npc.Mode.PHONES: Vector2(3.0, 6.0),
-		Npc.Mode.PANIC: Vector2(1.5, 4.0)}
+## The crowd by case, from the alert on: speed (share of the full run), the most extra people
+## at once, and the wait between arrivals (s). Tune here.
+const PANIC_BY_CASE := {
+	1: {"speed": 1.0, "people": 8, "gap": Vector2(1.5, 4.0)},
+	2: {"speed": 0.85, "people": 6, "gap": Vector2(2.0, 5.0)},
+	3: {"speed": 0.7, "people": 5, "gap": Vector2(3.0, 6.5)},
+	4: {"speed": 0.55, "people": 4, "gap": Vector2(4.0, 8.0)},
+}
+## Before the alert: a few people strolling.
+const CALM_LEVEL := {"speed": 1.0, "people": 4, "gap": Vector2(4.0, 9.0)}
+## The protest after the last case: how many extra people join, how often, and how fast
+## everyone jogs to the tower.
+const PROTEST_LEVEL := {"speed": 0.5, "people": 10, "gap": Vector2(2.0, 4.0)}
+## Protesters stand in an arc this far from the tower door (m), at least this far apart, and
+## leave a lane this wide clear straight out from the door so the spy can reach it.
+const PROTEST_RADII := Vector2(3.0, 7.4)
+const PROTEST_ARC := 75.0
+const PROTEST_SPACING := 1.1
+const DOOR_LANE := 1.4
 ## Walking into the trees: how far past the island's edge (m).
 const FOREST_DEPTH := 6.0
 ## Nobody walks longer than this (s); a person stuck somewhere is removed.
@@ -41,6 +61,11 @@ var _boats := []
 var _people := []
 var _next := 3.0
 var _counter := 0
+var _phase := -1
+var _protest := false
+var _door := Vector3.ZERO
+## Free places at the tower (world), nearest-first as made.
+var _slots := []
 
 
 func _ready() -> void:
@@ -77,20 +102,58 @@ func _on_boat_departed(boat: Boat) -> void:
 	get_tree().create_timer(randf_range(BOAT_GAP.x, BOAT_GAP.y)).timeout.connect(_add_boat.bind(slot, true))
 
 
+## The story phase the crowd follows (a match is always at the full panic of case 1).
+func _story_phase() -> int:
+	return 1 if Net.in_match else GameState.phase
+
+
+## What the crowd does now: speed, people, gap.
+func _level() -> Dictionary:
+	var phase := _story_phase()
+	if phase >= GameState.FINALE:
+		return PROTEST_LEVEL
+	if phase <= 0:
+		return CALM_LEVEL
+	return PANIC_BY_CASE[clampi(phase, 1, GameState.LAST_CASE)]
+
+
+## The mode extra people are in: panic from the first case on, whatever else the story shows.
+func _extra_mode() -> Npc.Mode:
+	return Npc.Mode.PANIC if _story_phase() >= 1 else _island.crowd_mode
+
+
 func _process(delta: float) -> void:
+	var phase := _story_phase()
+	if phase != _phase:
+		_phase = phase
+		_phase_changed()
 	_next -= delta
 	if _next > 0.0:
 		return
-	var mode: Npc.Mode = _island.crowd_mode
-	var gap: Vector2 = GAP[mode]
+	var level := _level()
+	var gap: Vector2 = level["gap"]
 	_next = randf_range(gap.x, gap.y)
 	if not _island.crowd.is_visible_in_tree():
 		return   # the spy is in a room
 	_people = _people.filter(func(p): return is_instance_valid(p))
-	if _people.size() >= int(MAX_PEOPLE[mode]):
+	if _people.size() >= int(level["people"]):
 		return
+	if _protest and _slots.is_empty():
+		return   # no room left at the tower
 	if not _spawn():
 		_next = 1.0   # nowhere hidden to step out from right now; look again soon
+
+
+func _phase_changed() -> void:
+	var speed: float = _level()["speed"]
+	for n in _island.crowd.get_children():
+		if n is Npc:
+			(n as Npc).speed_scale = speed
+	if _story_phase() >= GameState.FINALE:
+		if not _protest:
+			_begin_protest()
+	elif _protest:
+		_end_protest()
 
 
 ## Brings one person out from behind a building. False if there was no good place.
@@ -110,12 +173,19 @@ func _spawn() -> bool:
 		# A boat is one more way out (as likely as two of the others, so it is not rare).
 		choices.append(boat)
 		choices.append(boat)
+	if _protest:
+		choices = ["protest"]   # nobody leaves any more: everyone goes to the tower
 	if choices.is_empty():
 		return false
 	var goal = choices.pick_random()
 	var path := PackedVector3Array()
 	var kind := "forest"
-	if goal is Boat:
+	if goal is String:
+		kind = "protest"
+		path = _slot_path(map, start)
+		if path.is_empty():
+			return false
+	elif goal is Boat:
 		kind = "boat"
 		boat = goal
 		path = _path(map, start, boat.plank_start())
@@ -142,7 +212,8 @@ func _spawn() -> bool:
 	person.phone_in_left_hand = index == 0   # the lady's right hand is busy with the bag
 	person.position = start
 	_island.crowd.add_child(person)
-	person.set_mode(_island.crowd_mode)
+	person.speed_scale = _level()["speed"]
+	person.set_mode(_extra_mode())
 	person.follow(path)
 	person.set_meta("kind", kind)
 	if kind == "boat":
@@ -175,6 +246,9 @@ func _open_boat() -> Boat:
 func _on_arrived(person: Npc) -> void:
 	if not is_instance_valid(person):
 		return
+	if person.has_meta("kind") and person.get_meta("kind") == "protest":
+		person.protest(_door - person.global_position)
+		return
 	var boat = _boat_of(person)
 	if boat != null and is_instance_valid(boat):
 		_people.erase(person)
@@ -188,6 +262,8 @@ func _on_arrived(person: Npc) -> void:
 func _remove(person, forced: bool) -> void:   # untyped: it may have been freed already
 	if not is_instance_valid(person) or person.has_meta("leaving"):
 		return
+	if person.has_meta("kind") and person.get_meta("kind") == "protest":
+		return   # protesters stay
 	var boat: Variant = _boat_of(person)
 	if boat != null and is_instance_valid(boat) and person.get_parent() == boat:
 		return   # aboard: it leaves with the boat
@@ -201,3 +277,88 @@ func _remove(person, forced: bool) -> void:   # untyped: it may have been freed 
 	var tw: Tween = person.create_tween()
 	tw.tween_property(person, "scale", Vector3.ONE * 0.01, 0.5)
 	tw.tween_callback(person.queue_free)
+
+
+# --- the protest at the bell tower ---------------------------------------------
+
+## The last case is solved: everyone who can walk gathers in front of the tower door, and extra
+## people keep arriving to join them. The player walks to the door to end the game.
+func _begin_protest() -> void:
+	var tower := _island.get_building(GameState.FINALE_BUILDING)
+	if tower == null:
+		return
+	var map := _island.get_world_3d().navigation_map
+	if NavigationServer3D.map_get_iteration_id(map) == 0:
+		_phase = -1   # not ready; try again next frame
+		return
+	_protest = true
+	var out := Vector3.RIGHT if tower.door_side == Building.DoorSide.PLUS_X else Vector3.BACK
+	_door = tower.get_door_point()
+	_slots = _make_slots(map, _door, out)
+	for n in _island.crowd.get_children():
+		var npc := n as Npc
+		if npc == null or npc.is_on_route() or not (npc.wander_radius > 0.0 or npc.films):
+			continue
+		# Still-pose and idle-only people (kids, grandparents, coats) cannot walk: they watch.
+		var path := _slot_path(map, npc.global_position)
+		if path.is_empty():
+			continue
+		npc.set_mode(Npc.Mode.PANIC)
+		npc.set_meta("kind", "protest")
+		npc.route_finished.connect(_on_arrived.bind(npc), CONNECT_ONE_SHOT)
+		npc.follow(path)
+
+
+## The game went back to the start: protesters go home, the extras are gone.
+func _end_protest() -> void:
+	_protest = false
+	_slots.clear()
+	for n in _island.crowd.get_children():
+		var npc := n as Npc
+		if npc == null or not npc.has_meta("kind") or npc.get_meta("kind") != "protest":
+			continue
+		npc.remove_meta("kind")
+		if str(npc.name).begins_with("Walker"):
+			npc.queue_free()
+		else:
+			npc.stop_protest()
+	_people = _people.filter(func(p): return is_instance_valid(p) and not p.is_queued_for_deletion())
+
+
+## Takes the free place nearest to `from` and returns the way there (empty: nowhere to go).
+func _slot_path(map: RID, from: Vector3) -> PackedVector3Array:
+	var order := _slots.duplicate()
+	order.sort_custom(func(a, b): return a.distance_to(from) < b.distance_to(from))
+	for slot in order:
+		var path := _path(map, from, slot)
+		if not path.is_empty():
+			_slots.erase(slot)
+			return path
+	return PackedVector3Array()
+
+
+## Walkable places in an arc in front of the door, kept apart, with a clear lane to the door.
+func _make_slots(map: RID, door: Vector3, out: Vector3) -> Array:
+	var side := Vector3(-out.z, 0.0, out.x)
+	var found := []
+	var r := PROTEST_RADII.x
+	while r <= PROTEST_RADII.y:
+		var count := maxi(3, int(r * deg_to_rad(PROTEST_ARC * 2.0) / PROTEST_SPACING))
+		for k in count:
+			var angle := lerpf(-PROTEST_ARC, PROTEST_ARC, (k + 0.5) / count)
+			var want := door + out.rotated(Vector3.UP, deg_to_rad(angle)) * r
+			var c := NavigationServer3D.map_get_closest_point(map, want)
+			if c.distance_to(want) > 0.6:
+				continue
+			var rel := c - door
+			if rel.dot(out) < 9.0 and absf(rel.dot(side)) < DOOR_LANE:
+				continue   # the lane the spy walks along
+			var crowded := false
+			for q in found:
+				if q.distance_to(c) < PROTEST_SPACING:
+					crowded = true
+					break
+			if not crowded:
+				found.append(c)
+		r += PROTEST_SPACING
+	return found

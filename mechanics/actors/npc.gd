@@ -19,6 +19,8 @@ const SKIN := preload("res://art/materials/m_npc_skin.tres")
 const LEGS := preload("res://art/materials/m_npc_legs.tres")
 const HAIR := preload("res://art/materials/m_npc_hair.tres")
 const PHONE := preload("res://art/materials/m_phone.tres")
+const PAPER := preload("res://art/materials/m_paper.tres")
+const WOOD := preload("res://art/materials/m_wood.tres")
 
 @export var coat_material: Material = preload("res://art/materials/m_npc_red.tres")
 ## How far from where they stand this person strolls (m). 0: stays put.
@@ -29,6 +31,8 @@ const PHONE := preload("res://art/materials/m_phone.tres")
 @export var phone_in_left_hand := false
 @export var calm_speed := 0.8
 @export var panic_speed := 4.5
+## Multiplies the walking and running speed (the crowd director lowers it as the cases are solved).
+var speed_scale := 1.0
 @export var barks: Array[String] = []
 ## Rigged character to show. Empty: the grey-box person.
 @export var model: PackedScene
@@ -55,6 +59,11 @@ var _rest := 0.0
 var _stop_in := 0.0
 ## This person's own pace (0.85 to 1.15 of the usual).
 var _pace := 1.0
+## Protesting at the tower: faces it, hops to a chant and holds up a placard.
+var _protesting := false
+var _chant_rate := 7.0
+var _chant_phase := 0.0
+var _sign: Node3D
 var _t := 0.0
 var _bark := 0
 var _visual: Node3D
@@ -79,11 +88,11 @@ func _ready() -> void:
 
 func set_mode(m: Mode) -> void:
 	mode = m
-	_phone.visible = m != Mode.CALM or films
+	_phone.visible = m != Mode.CALM or films or _protesting
 	if _hand:
 		# In the hand: tipped up to read while staring or filming, upright while running.
-		_phone.rotation_degrees = Vector3(-60, 0, 0) if films or m == Mode.PHONES else Vector3.ZERO
-	elif films or m == Mode.PHONES:
+		_phone.rotation_degrees = Vector3(-60, 0, 0) if films or _protesting or m == Mode.PHONES else Vector3.ZERO
+	elif films or _protesting or m == Mode.PHONES:
 		_phone.position = Vector3(0.12, 1.55, 0.32)
 	else:
 		_phone.position = Vector3(0.3, 1.0, 0.15)
@@ -96,6 +105,57 @@ func follow(points: PackedVector3Array) -> void:
 	_on_route = true
 	_rest = 0.0
 	_stop_in = randf_range(2.5, 5.0)
+
+
+## Joins the protest: stops where they are, turns to `face` (a direction), chants and holds up
+## a placard until stop_protest().
+func protest(face: Vector3) -> void:
+	_on_route = false
+	_route = PackedVector3Array()
+	_route_i = 0
+	_surge_left = 0.0
+	_protesting = true
+	_chant_rate = randf_range(5.5, 8.0)
+	_chant_phase = randf() * TAU
+	_facing = CharacterModel.four_way_yaw(face, _facing)
+	if _sign == null:
+		_sign = _make_sign()
+		_visual.add_child(_sign)
+	_sign.visible = true
+	set_mode(mode)
+
+
+func stop_protest() -> void:
+	_protesting = false
+	if _sign:
+		_sign.visible = false
+	_rest = randf_range(0.5, 2.0)
+	set_mode(mode)
+
+
+func is_protesting() -> bool:
+	return _protesting
+
+
+## A stick with a paper board, held over the head.
+func _make_sign() -> Node3D:
+	var root := Node3D.new()
+	root.position = Vector3(0.0, 1.9, 0.12)
+	var stick := MeshInstance3D.new()
+	var stick_mesh := BoxMesh.new()
+	stick_mesh.size = Vector3(0.04, 0.9, 0.04)
+	stick_mesh.material = WOOD
+	stick.mesh = stick_mesh
+	stick.position.y = 0.2
+	root.add_child(stick)
+	var board := MeshInstance3D.new()
+	var board_mesh := BoxMesh.new()
+	board_mesh.size = Vector3(0.75, 0.5, 0.035)
+	board_mesh.material = PAPER
+	board.mesh = board_mesh
+	board.position.y = 0.78
+	root.add_child(board)
+	return root
 
 
 ## Stands still for good (aboard a boat): idles and stops thinking.
@@ -140,11 +200,19 @@ func bark() -> String:
 func _process(delta: float) -> void:
 	_t += delta
 	_visual.rotation.y = wrapf(lerp_angle(_visual.rotation.y, _facing, 1.0 - exp(-10.0 * delta)), -PI, PI)
+	if _protesting:
+		_visual.position.y = maxf(0.0, sin(_t * _chant_rate + _chant_phase)) * 0.16
+		_visual.rotation.x = 0.0
+		if _sign:
+			_sign.rotation.z = sin(_t * _chant_rate * 0.5 + _chant_phase) * 0.14
+		if _model:
+			_model.set_motion(0.0)
+		return
 	if _surge_left > 0.0:
 		_step_surge(delta)
 		return
 	var speed := 0.0
-	if not films:
+	if not films or _on_route:
 		speed = _step_walk(delta)
 	if speed > 0.0:
 		if _model:
@@ -179,7 +247,7 @@ func _step_walk(delta: float) -> float:
 		if wander_radius > 0.5 and not _pick_wander():
 			_rest = 0.5   # nowhere to go yet (or boxed in): try again shortly
 		return 0.0
-	var speed := (panic_speed if mode == Mode.PANIC else calm_speed) * _pace
+	var speed := (panic_speed if mode == Mode.PANIC else calm_speed) * _pace * speed_scale
 	if mode == Mode.PHONES and _on_route:
 		_stop_in -= delta
 		if _stop_in <= 0.0:
