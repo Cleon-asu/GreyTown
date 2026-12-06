@@ -54,7 +54,8 @@ var _interior: Interior
 ## Buildings faded out because they stand in front of the one being entered.
 var _ghosts: Array[Building] = []
 ## Buildings greyed out while the spy is inside.
-var _greyed: Array[Building] = []
+## The still town round the room while the spy is inside (see _grey_town_around).
+var _town_snapshot: TownSnapshot
 ## Debug builds only (see _debug_key): the level the room jump uses.
 var _debug_level := 1
 var _debug_skip := false
@@ -117,6 +118,8 @@ var _decide_shown := false
 
 
 func _ready() -> void:
+	_town_snapshot = TownSnapshot.new()
+	add_child(_town_snapshot)
 	spy.arrived.connect(_on_spy_arrived)
 	hud.magnifier_pressed.connect(_on_magnifier_button)
 	hud.phone_pressed.connect(_open_board)
@@ -144,6 +147,28 @@ func _ready() -> void:
 		_start_match()
 	else:
 		_show_title()
+	_warm_up_shaders()
+
+
+## The see-through copies of the building materials (the cutaway on the way into
+## a room, and the buildings in front of it) take long to compile the first time
+## they are drawn, a freeze of many seconds on the web, which keeps no shader
+## cache. So at startup, behind the black, every building is drawn half cut away
+## for a couple of frames, and then put back: the freeze happens here, before
+## anything is shown, instead of at the first door.
+func _warm_up_shaders() -> void:
+	var was := fade.color.a
+	fade.color.a = 1.0
+	var buildings: Array[Building] = []
+	for node in island.buildings.get_children():
+		if node is Building:
+			buildings.append(node)
+			(node as Building).set_cutaway(0.5)
+	for i in 2:
+		await RenderingServer.frame_post_draw
+	for b in buildings:
+		b.set_cutaway(1.0)
+	fade.color.a = was
 
 
 func _process(delta: float) -> void:
@@ -1061,13 +1086,14 @@ func _enter(b: Building) -> void:
 	var room := _interior.get_node("Room") as Room
 	room.backdrop = false
 	room.set_navigation_map(_get_room_map())
+	_interior.visible = false   # not in the picture of the town (below)
 	interiors.add_child(_interior)
 	spy.agent.set_navigation_map(_room_map)
-	_grey_town_around(b, room)
-	var foot := room.size * _interior.size_scale
-	island.hide_street_in(Rect2(room.global_position.x - foot.x / 2.0 - 0.3,
-			room.global_position.z - foot.z / 2.0 - 0.3, foot.x + 0.6, foot.z + 0.6))
 	spy.teleport(_interior.get_entrance_point())
+	rig.snap_to(_interior.get_view_center(), _interior.get_camera_zoom(), true)
+	await _grey_town_around(b, room)
+	_interior.visible = true
+	# A little zoom in as the fade lifts (the picture of the town follows it).
 	rig.snap_to(_interior.get_view_center(), _interior.get_camera_zoom() * 1.3)
 	rig.zoom = _interior.get_camera_zoom()
 	await _fade_to(0.0, 0.35)
@@ -1150,9 +1176,12 @@ func _exit_interior() -> void:
 	_building = null
 
 
-## While inside: hides the entered building and every building the room
-## overlaps or that stands between it and the camera; greys out the rest, in
-## place. The crowd goes too, so nobody walks through the room.
+## While inside: the town round the room becomes a still picture
+## (TownSnapshot), taken now from the room's fixed camera, at the black of the
+## fade. The entered building, every building the room overlaps or that stands
+## between it and the camera, and the crowd are left out; the other buildings
+## are in it see-through and grey, the ground grey. Then the 3D town is hidden,
+## so the room is all that is drawn.
 func _grey_town_around(b: Building, room: Room) -> void:
 	b.visible = false
 	island.crowd.visible = false
@@ -1165,6 +1194,7 @@ func _grey_town_around(b: Building, room: Room) -> void:
 	var room_screen := (room_size.x + room_size.z) / 2.0 * 0.7072
 	var toward_camera := Vector3(1, 0, 1).normalized()
 	var across := Vector3(1, 0, -1).normalized()
+	var standing: Array[Building] = []
 	for node in island.buildings.get_children():
 		var o := node as Building
 		if o == null or o == b or _ghosts.has(o):
@@ -1179,15 +1209,28 @@ func _grey_town_around(b: Building, room: Room) -> void:
 			o.set_ghost(0.0)
 			_ghosts.append(o)
 		else:
-			o.set_greyout(true, GREYOUT_ALPHA)
-			_greyed.append(o)
+			standing.append(o)
+	island.hide_street_in(Rect2(c.x - room_size.x / 2.0 - 0.3, c.z - room_size.z / 2.0 - 0.3,
+			room_size.x + 0.6, room_size.z + 0.6))
+	spy.visible = false
+	ColorFX.set_force_grey(true)
+	var hide_standing := func() -> void:
+		for o in standing:
+			o.visible = false
+	await _town_snapshot.capture(camera, hide_standing, GREYOUT_ALPHA)
+	ColorFX.set_force_grey(false)
+	for o in standing:
+		o.visible = true
+	spy.visible = true
+	island.set_town_visible(false)
+	island.world_env.environment.background_mode = Environment.BG_CANVAS
+	island.world_env.environment.background_canvas_max_layer = TownSnapshot.LAYER
 
 
 func _restore_town() -> void:
+	_town_snapshot.clear()
+	island.set_town_visible(true)
 	island.show_street()
-	for o in _greyed:
-		o.set_greyout(false)
-	_greyed.clear()
 	island.crowd.visible = true
 	for node in island.buildings.get_children():
 		if node is Building:

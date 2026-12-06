@@ -8,6 +8,11 @@ render_mode diffuse_toon, specular_disabled;
 
 #include "res://art/shaders/greyable.gdshaderinc"
 
+// The glow once this material's colour is back (below 0: same as
+// emission_strength). The street lamps' glass lights up brighter when the
+// yellow returns, so the glow blooms round them.
+uniform float emission_restored : hint_range(-1.0, 8.0) = -1.0;
+
 varying vec3 gw_world;
 
 void vertex() {
@@ -19,5 +24,9 @@ void fragment() {
 	vec3 shown = greyable_color(UV, FRAGCOORD.xy, gw_world);
 	ALBEDO = shown;
 	ROUGHNESS = roughness;
-	EMISSION = shown * emission_strength + greyable_wave_rim(gw_world);
+	float glow = emission_strength;
+	if (emission_restored >= 0.0) {
+		glow = mix(emission_strength, emission_restored, greyable_restore_at(gw_world));
+	}
+	EMISSION = shown * glow + greyable_wave_rim(gw_world);
 }

@@ -93,6 +93,14 @@ func set_all(on: bool) -> void:
 	_apply()
 
 
+## Every material grey at once, whatever colour is back (on) or as it was (off).
+## A uniform, so no shader is recompiled. Used for the still town round a room
+## (TownSnapshot): on for the picture, off again before the room is shown.
+func set_force_grey(on: bool) -> void:
+	for m in _materials:
+		m.set_shader_parameter("force_grey", 1.0 if on else 0.0)
+
+
 ## A color group spreads from `origin` over all surfaces, like a wave (about `duration` s).
 func reveal(group: Group, origin: Vector3, duration := 4.0) -> void:
 	reveal_groups([group], origin, duration)

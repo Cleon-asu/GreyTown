@@ -100,6 +100,8 @@ var _paver_mm: MultiMesh
 var _paver_xf: Array[Transform3D] = []
 ## Street details hidden while the spy is inside a room.
 var _hidden_props: Array[Node3D] = []
+## The town nodes set_town_visible(false) hid.
+var _hidden_town: Array[Node3D] = []
 
 
 func _ready() -> void:
@@ -225,7 +227,36 @@ static func make_indoor_env() -> Environment:
 	env.adjustment_enabled = true
 	env.adjustment_contrast = INDOOR_CONTRAST
 	env.adjustment_saturation = INDOOR_SATURATION
+	# Fog and glow on as outdoors (the fog with no density, so it does nothing):
+	# in the Compatibility renderer they pick the variant every material is
+	# compiled in, so an environment without them recompiled the whole scene on
+	# the way into a room (a second or two, longer on the web).
+	env.fog_enabled = true
+	env.fog_density = 0.0
+	env.fog_sky_affect = 0.0
+	env.glow_enabled = true
+	env.glow_intensity = 1.0
+	env.glow_bloom = 0.12
+	env.glow_hdr_threshold = 0.7
 	return env
+
+
+## Hides the town itself (ground, buildings, forest, sea, crowd, props) or
+## shows it again; the spy, the camera, the markers, the sun and the clues stay.
+## While the spy is inside a room the town is a still picture (TownSnapshot).
+func set_town_visible(on: bool) -> void:
+	if on:
+		for n in _hidden_town:
+			if is_instance_valid(n):
+				n.visible = true
+		_hidden_town.clear()
+		return
+	var keep := [spy, rig, marker, lead_marker, sun, get_node_or_null("Clues")]
+	for n in get_children():
+		var node := n as Node3D
+		if node and node.visible and not keep.has(node):
+			node.visible = false
+			_hidden_town.append(node)
 
 
 func set_alert(on: bool) -> void:
