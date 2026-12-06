@@ -62,7 +62,8 @@ func setup(rig: CameraRig, spy: Spy, sun: DirectionalLight3D) -> void:
 	_sun = sun
 	if sun:
 		_sun_shadow = sun.directional_shadow_max_distance
-	cull_mask = rig.camera.cull_mask
+	# The window and lamp glows are for the overhead view only.
+	cull_mask = rig.camera.cull_mask & ~LightHalo.LAYER
 
 
 ## Swoops into the spy's eyes. face: the point the player is pointing at, and

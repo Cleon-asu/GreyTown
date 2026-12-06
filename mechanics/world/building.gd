@@ -24,6 +24,8 @@ const FADE_SHADER := preload("res://art/shaders/greyable_fade.gdshader")
 const WATERCOLOR_SHADER := preload("res://art/shaders/watercolor_building.gdshader")
 const WATERCOLOR_FADE_SHADER := preload("res://art/shaders/watercolor_building_fade.gdshader")
 const LIT_WINDOW := preload("res://art/materials/m_window_lit.tres")
+## How wide the glow round a lit window is (metres).
+const HALO_SIZE := 1.8
 const PLINTH := preload("res://art/materials/m_wall_plinth.tres")
 const CORNICE := preload("res://art/materials/m_wall_cornice.tres")
 const DOOR_WIDTH := 1.1
@@ -158,6 +160,8 @@ var _pending := false
 var _rng := RandomNumberGenerator.new()
 # Number of the next window made (see lit_window_list).
 var _window_index := 0
+# The glows in front of the lit windows (LightHalo).
+var _halos: Array[LightHalo] = []
 var _fade_materials := {}
 ## The door's meshes, so the door can be greyed out while it is not the lead.
 var _door_meshes: Array[MeshInstance3D] = []
@@ -212,6 +216,7 @@ func _rebuild() -> void:
 		_gen.queue_free()
 	# Generated nodes get no owner, so they are never saved into the scene file.
 	_door_meshes.clear()
+	_halos.clear()
 	_gen = Node3D.new()
 	_gen.name = "_Generated"
 	add_child(_gen)
@@ -251,6 +256,7 @@ func set_cutaway(amount: float) -> void:
 			_fade_mesh(mi, amount, opaque)
 	if roof_node:
 		roof_node.position.y = _roof_base_y + (1.0 - amount) * ROOF_LIFT
+	_show_halos(opaque)
 
 
 ## Fades the whole building, for when it stands between the camera and the
@@ -263,6 +269,7 @@ func set_ghost(amount: float) -> void:
 		part.visible = amount > 0.01
 		for mi in part.find_children("*", "MeshInstance3D", true, false):
 			_fade_mesh(mi, amount, opaque)
+	_show_halos(opaque)
 
 
 ## Greys the whole building out and makes it see-through, for while the spy is
@@ -271,7 +278,7 @@ func set_ghost(amount: float) -> void:
 func set_greyout(on: bool, alpha := 0.35) -> void:
 	for mi in find_children("*", "MeshInstance3D", true, false):
 		var m := mi as MeshInstance3D
-		if m.mesh == null:
+		if m.mesh == null or m is LightHalo:
 			continue
 		for i in m.mesh.get_surface_count():
 			if not on:
@@ -415,6 +422,8 @@ func _add_windows(side: DoorSide) -> void:
 			if skipped:
 				continue
 			_add_arched(side, t, y, WINDOW_WIDTH, 0.85, 0.06, LIT_WINDOW if lit else window_material)
+			if lit:
+				_add_halo(_face_pos(side, t, y), _face_normal(side))
 
 
 ## A plinth band at the base and a cornice band under the roof, on all four sides.
@@ -511,6 +520,8 @@ func _add_scallops() -> void:
 	_add_arched(DoorSide.PLUS_Z, 0.0, size.y + 1.3, 0.55, 0.85, 0.06, m)
 	for i in range(before, front_walls.get_child_count()):
 		(front_walls.get_child(i) as Node3D).position.z = front
+	if lit:
+		_add_halo(Vector3(0.0, size.y + 1.3, front), Vector3.BACK)
 
 
 func _bezier(p0: Vector2, p1: Vector2, p2: Vector2, p3: Vector2, steps: int) -> Array[Vector2]:
@@ -566,6 +577,27 @@ func _add_tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, n: Vector3) -
 		st.set_normal(n)
 		st.set_uv(Vector2(v.x + v.z, -v.y) * 0.25)
 		st.add_vertex(v)
+
+
+## A glow in front of a lit window centred at `at` (local), on a wall facing
+## `normal`. It hangs under the generated node, outside the walls and roof, so
+## their fades leave it alone.
+func _add_halo(at: Vector3, normal: Vector3) -> void:
+	var halo := LightHalo.make(HALO_SIZE, normal)
+	halo.position = at
+	_gen.add_child(halo)
+	_halos.append(halo)
+
+
+## The window glows go while the building fades (cutaway, ghost) and come back with it.
+func _show_halos(on: bool) -> void:
+	for halo in _halos:
+		if is_instance_valid(halo):
+			halo.visible = on
+
+
+func _face_normal(side: DoorSide) -> Vector3:
+	return Vector3.BACK if side == DoorSide.PLUS_Z else Vector3.RIGHT
 
 
 func _face_pos(side: DoorSide, t: float, y: float) -> Vector3:

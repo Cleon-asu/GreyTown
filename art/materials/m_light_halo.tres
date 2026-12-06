@@ -1,0 +1,35 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://bqo13w2vqehnq"]
+
+[ext_resource type="Shader" uid="uid://dljrxdvvhvo0l" path="res://art/shaders/light_halo.gdshader" id="1_shader"]
+
+[resource]
+render_priority = 1
+shader = ExtResource("1_shader")
+shader_parameter/albedo = Color(1, 1, 1, 1)
+shader_parameter/color_group = 0
+shader_parameter/roughness = 0.4
+shader_parameter/emission_strength = 0.0
+shader_parameter/grain = 0.2
+shader_parameter/paper = 0.09
+shader_parameter/grey_tint = Color(0.7, 0.77, 0.87, 1)
+shader_parameter/uv_scale = Vector2(1, 1)
+shader_parameter/group_restore = Vector4(1, 1, 1, 1)
+shader_parameter/neutral_curve = 1.0
+shader_parameter/force_grey = 0.0
+shader_parameter/wave_blue = Vector4(0, 0, 0, -1000)
+shader_parameter/wave_yellow = Vector4(0, 0, 0, -1000)
+shader_parameter/wave_green = Vector4(0, 0, 0, -1000)
+shader_parameter/wave_red = Vector4(0, 0, 0, -1000)
+shader_parameter/wave_params = Vector4(3, 0.3, 0.6, 0)
+shader_parameter/toon_threshold = 0.12
+shader_parameter/toon_softness = 0.0
+shader_parameter/toon_edge_noise = 0.0
+shader_parameter/toon_edge_noise_scale = 1.5
+shader_parameter/toon_shadow_softness = 0.0
+shader_parameter/halo_color = Color(0.886, 0.663, 0.231, 1)
+shader_parameter/night_strength = 0.55
+shader_parameter/edge_softness = 0.0
+shader_parameter/day_strength = 0.15
+shader_parameter/day_falloff = 1.6
+shader_parameter/day_scale = 1.5
+shader_parameter/pull = 1.0
