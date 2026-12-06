@@ -47,6 +47,7 @@ shader_parameter/ripple_color = Color(0.58, 0.73, 0.9, 1)
 shader_parameter/ripple_scale = 0.35
 shader_parameter/ripple_bands = 3.0
 shader_parameter/ripple_width = 0.06
+shader_parameter/flow_speed = 0.33
 shader_parameter/slide_speed = 0.3
 shader_parameter/wobble_speed = 1.0
 shader_parameter/wobble_intensity = 0.4

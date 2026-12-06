@@ -18,6 +18,11 @@ extends Node3D
 ##   landings between them. There the floor stops at the stairs' inner edge, so on
 ##   the island side of the stairs is a wall whose top is the floor.
 ##
+## The beach is built from a second closed curve, the child Path3D "Beach": its
+## points go round the sand (x and z only, smoothed the same way). It may run into
+## the island; the part inside the rim is cut away. The sand lies flat at `beach_y`
+## with a low edge down into the sea, and the foam goes round it with the rim.
+##
 ## Collision is built too (ground layer), so the walkable area bakes onto it.
 ## Keep this node under the NavigationRegion3D.
 
@@ -92,6 +97,23 @@ const MAX_STEP := 0.25
 		tread_material = v
 		_queue_rebuild()
 
+@export_group("Beach")
+## Height of the sand (just above the sea, a step below the stairs' foot).
+@export var beach_y := -0.86:
+	set(v):
+		beach_y = v
+		_queue_rebuild()
+@export var beach_material: Material = preload("res://art/materials/m_sand.tres"):
+	set(v):
+		beach_material = v
+		_queue_rebuild()
+## Only this part of the beach (a rect in x, z) can be walked on, so the spy does
+## not wander off under the forest. Empty = all of it.
+@export var beach_walk_area := Rect2():
+	set(v):
+		beach_walk_area = v
+		_queue_rebuild()
+
 @export_group("Foam")
 ## A strip along the shore, just above the sea, that the foam is drawn on
 ## (sea_foam.gdshader). It follows the rim's outside, joined with the rects below.
@@ -109,7 +131,8 @@ const MAX_STEP := 0.25
 	set(v):
 		foam_reach = v
 		_queue_rebuild()
-## Other land the foam goes round too, as rects in (x, z): the beach.
+## Other land the foam goes round too (besides the rim and the beach), as rects
+## in (x, z).
 @export var foam_rects: Array[Rect2] = []:
 	set(v):
 		foam_rects = v
@@ -117,6 +140,7 @@ const MAX_STEP := 0.25
 
 var _built: Node3D
 var _curve: Curve3D
+var _beach_curve: Curve3D
 var _rebuild_queued := false
 
 # Dense samples of the smoothed loop: position (x, z), inward normal, arc length.
@@ -133,15 +157,21 @@ func _ready() -> void:
 
 
 func _watch_curve() -> void:
-	var path := get_node_or_null("Edge") as Path3D
+	_curve = _watch(_curve, "Edge")
+	_beach_curve = _watch(_beach_curve, "Beach")
+
+
+## Follows the curve of the child Path3D `path_name`, rebuilding when it changes.
+func _watch(old: Curve3D, path_name: String) -> Curve3D:
+	var path := get_node_or_null(path_name) as Path3D
 	var c: Curve3D = path.curve if path else null
-	if c == _curve:
-		return
-	if _curve and _curve.changed.is_connected(_queue_rebuild):
-		_curve.changed.disconnect(_queue_rebuild)
-	_curve = c
-	if _curve:
-		_curve.changed.connect(_queue_rebuild)
+	if c == old:
+		return old
+	if old and old.changed.is_connected(_queue_rebuild):
+		old.changed.disconnect(_queue_rebuild)
+	if c:
+		c.changed.connect(_queue_rebuild)
+	return c
 
 
 func _queue_rebuild() -> void:
@@ -177,10 +207,15 @@ func _rebuild() -> void:
 	_build_rim(s_top, s_end, quay, walls, col)
 	if s_end > s_top:
 		_build_stairs(s_top, s_end, treads, walls, col)
+	var beach := _beach_outline()
+	var sand := _new_surface()
+	if beach.size() >= 3:
+		_build_beach(beach, sand, col)
 
 	_add_mesh("Quay", quay, quay_material)
 	_add_mesh("Walls", walls, wall_material)
 	_add_mesh("Treads", treads, tread_material)
+	_add_mesh("Sand", sand, beach_material)
 
 	var body := StaticBody3D.new()
 	body.name = "Collision"
@@ -194,27 +229,15 @@ func _rebuild() -> void:
 	_built.add_child(body)
 
 	if foam_material and foam_reach > 0.0:
-		_build_foam()
+		_build_foam(beach)
 
 
 # --- curve -------------------------------------------------------------------
 
 ## Closed Catmull-Rom through the Edge points (x and z only).
 func _sample_curve() -> void:
-	var pts: Array[Vector2] = []
-	for i in _curve.point_count:
-		var p := _curve.get_point_position(i)
-		pts.append(Vector2(p.x, p.z))
-	var n := pts.size()
-	_pos = PackedVector2Array()
-	for seg in n:
-		var p0 := pts[(seg - 1 + n) % n]
-		var p1 := pts[seg]
-		var p2 := pts[(seg + 1) % n]
-		var p3 := pts[(seg + 2) % n]
-		for k in SAMPLES_PER_SEGMENT:
-			_pos.append(_catmull(p0, p1, p2, p3, float(k) / SAMPLES_PER_SEGMENT))
-	_pos.append(pts[0])
+	_pos = _smooth_loop(_curve)
+	_pos.append(_pos[0])
 	_len = PackedFloat32Array()
 	var total := 0.0
 	for i in _pos.size():
@@ -229,6 +252,25 @@ func _sample_curve() -> void:
 		var t := (b - a).normalized()
 		# Inward (toward the island), which is on the loop's left.
 		_nrm.append(Vector2(-t.y, t.x))
+
+
+## Points along the closed Catmull-Rom through a curve's points (x and z only),
+## without repeating the first at the end.
+func _smooth_loop(c: Curve3D) -> PackedVector2Array:
+	var pts: Array[Vector2] = []
+	for i in c.point_count:
+		var p := c.get_point_position(i)
+		pts.append(Vector2(p.x, p.z))
+	var n := pts.size()
+	var out := PackedVector2Array()
+	for seg in n:
+		var p0 := pts[(seg - 1 + n) % n]
+		var p1 := pts[seg]
+		var p2 := pts[(seg + 1) % n]
+		var p3 := pts[(seg + 2) % n]
+		for k in SAMPLES_PER_SEGMENT:
+			out.append(_catmull(p0, p1, p2, p3, float(k) / SAMPLES_PER_SEGMENT))
+	return out
 
 
 func _catmull(p0: Vector2, p1: Vector2, p2: Vector2, p3: Vector2, t: float) -> Vector2:
@@ -384,21 +426,93 @@ func _stair_levels(s_top: float, s_end: float) -> Array:
 	return out
 
 
-# --- foam ----------------------------------------------------------------------
+# --- beach ---------------------------------------------------------------------
 
-## A flat strip from the shore out to foam_reach, round the rim's outside joined
-## with foam_rects. UV.x is the distance along the shore, UV.y the metres out.
-func _build_foam() -> void:
+## The smoothed Beach loop, counter-clockwise in (x, z); empty if there is none.
+func _beach_outline() -> PackedVector2Array:
+	if _beach_curve == null or _beach_curve.point_count < 3:
+		return PackedVector2Array()
+	var loop := _smooth_loop(_beach_curve)
+	if _area(loop) < 0.0:
+		loop.reverse()
+	return loop
+
+
+## The rim's outer edge as a polygon (the whole loop, stairs included).
+func _rim_shore() -> PackedVector2Array:
 	var total: float = _len[_len.size() - 1]
 	var shore := PackedVector2Array()
 	var st := _stations(0.0, total)
 	for k in st.size() - 1:
 		shore.append(_at(st[k])[0])
-	for r in foam_rects:
+	return shore
+
+
+## The sand: the Beach loop less the island, flat at beach_y, with an edge down
+## into the sea. Only the part in beach_walk_area goes into the collision.
+func _build_beach(beach: PackedVector2Array, sand: SurfaceTool, col: PackedVector3Array) -> void:
+	var unused := PackedVector3Array()
+	var pieces: Array[PackedVector2Array] = []
+	for poly in Geometry2D.clip_polygons(beach, _rim_shore()):
+		pieces.append(poly)
+	for poly in pieces:
+		_fill(sand, poly, beach_y, unused)
+	# The edge, where the sand meets the sea (not along the island's wall).
+	var flip := _outward_sign(beach)
+	for i in beach.size():
+		var p := beach[i]
+		var q := beach[(i + 1) % beach.size()]
+		var d := q - p
+		if d.length() < 0.001 or _inside_rim((p + q) * 0.5):
+			continue
+		var o := _right(d) * flip
+		_quad(sand, _v3(p, beach_y), _v3(q, beach_y), _v3(q, wall_bottom_y), _v3(p, wall_bottom_y),
+				Vector3(o.x, 0.0, o.y), unused)
+	var walk := pieces
+	if beach_walk_area.has_area():
+		var r := beach_walk_area
 		var rect := PackedVector2Array([r.position, Vector2(r.end.x, r.position.y),
 				r.end, Vector2(r.position.x, r.end.y)])
+		walk = []
+		for poly in pieces:
+			walk.append_array(Geometry2D.intersect_polygons(poly, rect))
+	for poly in walk:
+		_fill(null, poly, beach_y, col)
+
+
+func _inside_rim(p: Vector2) -> bool:
+	return Geometry2D.is_point_in_polygon(p, _pos)
+
+
+## A flat polygon at height y, facing up, into st (if any) and col.
+func _fill(st: SurfaceTool, poly: PackedVector2Array, y: float, col: PackedVector3Array) -> void:
+	var tris := Geometry2D.triangulate_polygon(poly)
+	for t in range(0, tris.size(), 3):
+		var a := _v3(poly[tris[t]], y)
+		var b := _v3(poly[tris[t + 1]], y)
+		var c := _v3(poly[tris[t + 2]], y)
+		if st:
+			_tri(st, a, b, c, Vector3.UP, col)
+		else:
+			col.append_array([a, c, b] if (b - a).cross(c - a).y > 0.0 else [a, b, c])
+
+
+# --- foam ----------------------------------------------------------------------
+
+## A flat strip from the shore out to foam_reach, round the rim's outside joined
+## with the beach and foam_rects. UV.x is the distance along the shore, UV.y the
+## metres out.
+func _build_foam(beach: PackedVector2Array) -> void:
+	var shore := _rim_shore()
+	var others: Array[PackedVector2Array] = []
+	if beach.size() >= 3:
+		others.append(beach)
+	for r in foam_rects:
+		others.append(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y),
+				r.end, Vector2(r.position.x, r.end.y)]))
+	for other in others:
 		var best := PackedVector2Array()
-		for poly in Geometry2D.merge_polygons(shore, rect):
+		for poly in Geometry2D.merge_polygons(shore, other):
 			if absf(_area(poly)) > absf(_area(best)):
 				best = poly
 		if not best.is_empty():
