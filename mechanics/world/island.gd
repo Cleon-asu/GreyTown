@@ -16,6 +16,8 @@ const SEA_MATERIALS: Array[ShaderMaterial] = [
 ]
 ## The paving covers x and z from -14.6 to 14.6; the promenade is the front strip.
 const PAVED_HALF := 14.4
+## Least distance between the centres of two paving tiles, so they never overlap.
+const PAVER_SPACING := 0.85
 const PROMENADE_Z := Vector2(11.5, 14.4)
 ## Inside a room. The camera looks from +X +Z, so a box shows its +Z face on the
 ## left of the screen and its +X face on the right.
@@ -49,8 +51,8 @@ const GREY_SUN_ROTATION := Vector3(-67.9, 152.6, -167.9)
 ## (WorldEnvironment in island.tscn) when it goes grey. Exposure lifts the whole
 ## frame (sky included); ambient lifts the shadows; saturation is the colour strength;
 ## contrast above 1 deepens the darks (the grey town has more, for firm blacks).
-@export var bright_exposure := 1.35
-@export var bright_ambient_energy := 0.42
+@export var bright_exposure := 1.55
+@export var bright_ambient_energy := 0.5
 @export var bright_saturation := 1.0
 @export var bright_contrast := 1.0
 
@@ -278,7 +280,7 @@ func _build_pavers() -> void:
 	hex.material = PAVING_TILE
 	var spots: Array[Transform3D] = []
 	var guard := 0
-	while spots.size() < 170 and guard < 5000:
+	while spots.size() < 170 and guard < 20000:
 		guard += 1
 		var p := Vector3(rng.randf_range(-PAVED_HALF, PAVED_HALF), 0.02, 0.0)
 		if spots.size() < 80:
@@ -287,6 +289,8 @@ func _build_pavers() -> void:
 			p.z = rng.randf_range(-PAVED_HALF, PAVED_HALF)
 			if _under_building(p):
 				continue
+		if _near_paver(p, spots):
+			continue
 		spots.append(Transform3D(Basis(Vector3.UP, rng.randf_range(0.0, PI / 3.0)), p))
 	_paver_xf = spots
 	var mm := MultiMesh.new()
@@ -332,6 +336,14 @@ func show_street() -> void:
 		if is_instance_valid(n):
 			n.visible = true
 	_hidden_props.clear()
+
+
+## True if a tile at p would touch one already laid (they are 0.76 m across).
+func _near_paver(p: Vector3, spots: Array[Transform3D]) -> bool:
+	for t in spots:
+		if Vector2(t.origin.x - p.x, t.origin.z - p.z).length() < PAVER_SPACING:
+			return true
+	return false
 
 
 func _under_building(p: Vector3) -> bool:

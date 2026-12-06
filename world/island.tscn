@@ -59,7 +59,7 @@
 background_mode = 1
 background_color = Color(0.039, 0.071, 0.118, 1)
 ambient_light_source = 2
-ambient_light_color = Color(0.42, 0.52, 0.82, 1)
+ambient_light_color = Color(0.5, 0.56, 0.74, 1)
 ambient_light_energy = 0.32
 tonemap_mode = 2
 glow_enabled = true
@@ -72,7 +72,7 @@ fog_density = 0.005
 fog_sky_affect = 0.0
 adjustment_enabled = true
 adjustment_contrast = 1.2
-adjustment_saturation = 0.9
+adjustment_saturation = 0.72
 
 [sub_resource type="PlaneMesh" id="SeaMesh"]
 material = ExtResource("14_sea")
@@ -145,7 +145,7 @@ environment = SubResource("Env")
 
 [node name="Sun" type="DirectionalLight3D" parent="." unique_id=1146713155]
 transform = Transform3D(0.8652025, 0.25545427, -0.43147197, 0.3086562, 0.40681738, 0.85978556, 0.39516616, -0.87706494, 0.27313176, 0, 0, 0)
-light_color = Color(0.62, 0.76, 1, 1)
+light_color = Color(0.74, 0.82, 0.98, 1)
 light_energy = 0.75
 shadow_enabled = true
 shadow_blur = 0.0
