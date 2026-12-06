@@ -70,6 +70,12 @@ const ROOF_LIFT := 1.5
 	set(v):
 		eave_lift = v
 		_queue_rebuild()
+## The band under the roof on all four walls. Off, the walls run straight up
+## into the roof (with overhang 0, roof and walls read as one piece).
+@export var cornice := true:
+	set(v):
+		cornice = v
+		_queue_rebuild()
 @export var overhang := 0.3:
 	set(v):
 		overhang = v
@@ -92,7 +98,8 @@ const ROOF_LIFT := 1.5
 	set(v):
 		lit_windows = v
 		_queue_rebuild()
-## Scalloped baroque parapet on the +Z wall (the chapel).
+## Curved baroque gable on the +Z wall (the chapel): a parapet that rises above
+## the roof in S-curves to a round top, with a trim along its edge and a window.
 @export var scalloped_front := false:
 	set(v):
 		scalloped_front = v
@@ -387,6 +394,8 @@ func _add_trim() -> void:
 	_box(back_walls, Vector3(pl, 0.35, d + pl), Vector3(-w / 2 - pl / 4, 0.175, 0), PLINTH)
 	_box(front_walls, Vector3(pl, 0.35, d + pl), Vector3(w / 2 + pl / 4, 0.175, 0), PLINTH)
 	_box(front_walls, Vector3(w + pl, 0.35, pl), Vector3(0, 0.175, d / 2 + pl / 4), PLINTH)
+	if not cornice:
+		return
 	_box(back_walls, Vector3(w + co, 0.22, co), Vector3(0, h - 0.11, -d / 2 - co / 4), CORNICE)
 	_box(back_walls, Vector3(co, 0.22, d + co), Vector3(-w / 2 - co / 4, h - 0.11, 0), CORNICE)
 	_box(front_walls, Vector3(co, 0.22, d + co), Vector3(w / 2 + co / 4, h - 0.11, 0), CORNICE)
@@ -415,23 +424,109 @@ func _add_arched(side: DoorSide, t: float, y: float, w: float, h: float, depth: 
 		_door_meshes.append(cap)
 
 
-## Stacked half-round humps along the top of the +Z wall (baroque parapet).
+## The chapel's curved gable on the +Z wall: from the shoulders at the wall's
+## corners an S-curve runs in to a narrower step, a second S-curve runs in again,
+## and a round top, nearly a full circle, crowns it. It stands in front of the
+## roof's gable end and is taller than the roof, so the roof hides behind it.
+## Sizes are in metres above the wall (x from the middle).
 func _add_scallops() -> void:
-	var r0 := minf(size.x * 0.25, 1.1)
-	var humps := [[0.0, r0], [-r0 * 1.75, r0 * 0.7], [r0 * 1.75, r0 * 0.7]]
-	for hump in humps:
-		var cm := CylinderMesh.new()
-		cm.top_radius = hump[1]
-		cm.bottom_radius = hump[1]
-		cm.height = 0.5
-		cm.radial_segments = 14
-		cm.rings = 1
-		cm.material = wall_material
-		var mi := MeshInstance3D.new()
-		mi.mesh = cm
-		mi.position = Vector3(hump[0], size.y - 0.1, size.z / 2.0 - 0.2)
-		mi.rotation_degrees = Vector3(90, 0, 0)
-		front_walls.add_child(mi)
+	var half := size.x / 2.0
+	# The ridge meets the gable at the middle of the round top.
+	var height := roof_height + 0.6
+	var r := 0.6
+	var centre := Vector2(0.0, height - r)
+	# The circle runs on past its widest point to 30 degrees below it, so it
+	# narrows into a neck where the second S-curve joins.
+	var join_angle := deg_to_rad(-30.0)
+	var join := centre + Vector2(cos(join_angle), sin(join_angle)) * r
+	var tangent := Vector2(-sin(join_angle), cos(join_angle))
+	var shoulder := Vector2(half, 0.5)
+	var step_x := half * 0.62
+	var step_low := Vector2(step_x, 1.4)
+	var step_high := Vector2(step_x, 1.65)
+	var unit: Array[Vector2] = [Vector2(half, 0.0), shoulder]
+	unit.append_array(_bezier(shoulder, shoulder + Vector2(0.0, 0.6), step_low - Vector2(0.0, 0.5), step_low, 12))
+	unit.append(step_high)
+	unit.append_array(_bezier(step_high, step_high + Vector2(0.0, 0.45), join - tangent * 0.35, join, 12))
+	for i in range(1, 21):
+		var a := lerpf(join_angle, PI / 2.0, float(i) / 20.0)
+		unit.append(centre + Vector2(cos(a), sin(a)) * r)
+	# Right half from the bottom corner to the top, then the left half mirrored back down.
+	var right := PackedVector2Array()
+	for u in unit:
+		right.append(Vector2(u.x, size.y + u.y))
+	var outline := right.duplicate()
+	for i in range(right.size() - 2, -1, -1):
+		outline.append(Vector2(-right[i].x, right[i].y))
+	# Both gable ends get one, in front of the roof's end (the roof reaches 0.1
+	# past the wall); the trim along the top edge stands a little proud.
+	var band := Geometry2D.offset_polyline(outline, 0.07, Geometry2D.JOIN_ROUND, Geometry2D.END_BUTT)
+	var front := size.z / 2.0 + 0.15
+	_extrude(outline, front - 0.4, front, wall_material, "Gable", front_walls)
+	_extrude(outline, -front, -front + 0.4, wall_material, "GableBack", back_walls)
+	for poly in band:
+		_extrude(poly, front - 0.3, front + 0.06, CORNICE, "GableTrim", front_walls)
+		_extrude(poly, -front - 0.06, -front + 0.3, CORNICE, "GableTrimBack", back_walls)
+	# One window like the others, on the front, in the lower part of the gable.
+	var before := front_walls.get_child_count()
+	var m: Material = LIT_WINDOW if _rng.randf() < lit_windows else window_material
+	_add_arched(DoorSide.PLUS_Z, 0.0, size.y + 1.3, 0.55, 0.85, 0.06, m)
+	for i in range(before, front_walls.get_child_count()):
+		(front_walls.get_child(i) as Node3D).position.z = front
+
+
+func _bezier(p0: Vector2, p1: Vector2, p2: Vector2, p3: Vector2, steps: int) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	for i in range(1, steps + 1):
+		var t := float(i) / steps
+		var u := 1.0 - t
+		out.append(u * u * u * p0 + 3.0 * u * u * t * p1 + 3.0 * u * t * t * p2 + t * t * t * p3)
+	return out
+
+
+## A flat shape in x, y (building space) made solid from z0 to z1, into `parent`.
+func _extrude(poly: PackedVector2Array, z0: float, z1: float, mat: Material, mesh_name: String, parent: Node3D) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var tris := Geometry2D.triangulate_polygon(poly)
+	for t in range(0, tris.size(), 3):
+		for z in [z1, z0]:
+			var n := Vector3(0, 0, 1.0 if z == z1 else -1.0)
+			_add_tri(st, _xyz(poly[tris[t]], z), _xyz(poly[tris[t + 1]], z), _xyz(poly[tris[t + 2]], z), n)
+	var ccw := not Geometry2D.is_polygon_clockwise(poly)
+	for i in poly.size():
+		var a := poly[i]
+		var b := poly[(i + 1) % poly.size()]
+		var d := b - a
+		if d.length() < 0.0001:
+			continue
+		# Outward is to the right of a counter-clockwise outline.
+		var n2 := Vector2(d.y, -d.x).normalized() * (1.0 if ccw else -1.0)
+		var n := Vector3(n2.x, n2.y, 0.0)
+		_add_tri(st, _xyz(a, z1), _xyz(b, z1), _xyz(b, z0), n)
+		_add_tri(st, _xyz(a, z1), _xyz(b, z0), _xyz(a, z0), n)
+	var mesh := st.commit()
+	mesh.surface_set_material(0, mat)
+	var mi := MeshInstance3D.new()
+	mi.name = mesh_name
+	mi.mesh = mesh
+	parent.add_child(mi)
+
+
+func _xyz(p: Vector2, z: float) -> Vector3:
+	return Vector3(p.x, p.y, z)
+
+
+## One flat-shaded triangle facing `n` (Godot draws clockwise faces as the front).
+func _add_tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, n: Vector3) -> void:
+	if (b - a).cross(c - a).dot(n) > 0.0:
+		var t := b
+		b = c
+		c = t
+	for v: Vector3 in [a, b, c]:
+		st.set_normal(n)
+		st.set_uv(Vector2(v.x + v.z, -v.y) * 0.25)
+		st.add_vertex(v)
 
 
 func _face_size(side: DoorSide, v: Vector2, depth: float) -> Vector3:
