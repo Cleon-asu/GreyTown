@@ -15,6 +15,9 @@ extends Node3D
 ## Marker3D children, all on the island:
 ## - Spawns: where people step out. Each must be on the walkable ground and hidden behind a
 ##   building (Island.is_behind_building), or the director skips it while it is in view.
+## - Stairs: the way down to the beach, top to bottom (the first marker is on the walkable
+##   island, the rest follow the steps and the sand). The spy cannot go there (rope barriers
+##   in the navigation mesh); people on their way to a boat walk it.
 ## - Boats: where a boat is moored (its dock position); boats are made at game start.
 
 const MODELS := [
@@ -59,6 +62,7 @@ const STORY_AWAY := Vector2(20.0, 40.0)
 var _island: Island
 var _spawns := []
 var _boat_slots := []
+var _stairs := []
 var _boats := []
 var _people := []
 var _next := 3.0
@@ -75,6 +79,8 @@ func _ready() -> void:
 	_island = get_parent() as Island
 	for m in $Spawns.get_children():
 		_spawns.append(m)
+	for m in $Stairs.get_children():
+		_stairs.append(m)
 	for m in $Boats.get_children():
 		_boat_slots.append(m)
 	# The first boats are already there when the game starts (after the island is ready).
@@ -224,9 +230,16 @@ func _spawn() -> bool:
 	return true
 
 
-## The way to a boat's plank and across it to the deck; reserves the place. Empty: no way.
+## The way to a boat: over the navigation mesh to the top of the stairs, down the stairs and
+## the sand, across the plank to the deck; reserves the place. Empty: no way.
 func _boat_path(map: RID, from: Vector3, boat: Boat) -> PackedVector3Array:
-	var path := _path(map, from, boat.plank_start())
+	var path := PackedVector3Array()
+	if _stairs.is_empty():
+		path = _path(map, from, boat.plank_start())
+	else:
+		path = _path(map, from, (_stairs[0] as Marker3D).global_position)
+		for i in range(1, _stairs.size()):
+			path.append((_stairs[i] as Marker3D).global_position)
 	if path.is_empty():
 		return path
 	boat.reserve()

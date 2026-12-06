@@ -56,6 +56,7 @@
 [ext_resource type="ArrayMesh" path="res://world/forest/mid_left.res" id="61_clump_mid_left"]
 [ext_resource type="Script" path="res://mechanics/world/hedge.gd" id="54_hedge"]
 [ext_resource type="Script" path="res://mechanics/world/crowd_director.gd" id="55_director"]
+[ext_resource type="Script" path="res://mechanics/world/barrier.gd" id="56_barrier"]
 
 [sub_resource type="Environment" id="Env"]
 background_mode = 1
@@ -560,6 +561,16 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.25, 0, -11.7)
 script = ExtResource("54_hedge")
 length = 3.9
 
+[node name="B8a_StairsEdge" type="Node3D" parent="NavRegion/Hedges"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 15.9, 0, 5.95)
+script = ExtResource("56_barrier")
+length = 7.5
+
+[node name="B8b_StairsTop" type="Node3D" parent="NavRegion/Hedges"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.9, 0, 2.3)
+script = ExtResource("56_barrier")
+length = 2.2
+
 [node name="H2a_LaneWest" type="Node3D" parent="NavRegion/Hedges"]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -5.4, 0, 1.25)
 script = ExtResource("54_hedge")
@@ -690,7 +701,7 @@ wander_radius = 3.5
 model = ExtResource("37_tophat")
 
 [node name="Npc4" type="Node3D" parent="Crowd" unique_id=1344930434]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.3, -0.86, 8)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.2, 0, 8.4)
 script = ExtResource("23_npc")
 coat_material = ExtResource("27_npc_green")
 films = true
@@ -829,6 +840,32 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 3)
 
 [node name="EastLane" type="Marker3D" parent="CrowdDirector/Spawns"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 0, -5.5)
+
+[node name="Stairs" type="Node3D" parent="CrowdDirector"]
+
+[node name="S0_Top" type="Marker3D" parent="CrowdDirector/Stairs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.9, 0.3, 0.8)
+
+[node name="S1" type="Marker3D" parent="CrowdDirector/Stairs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.1, 0.18, 2.6)
+
+[node name="S2" type="Marker3D" parent="CrowdDirector/Stairs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.0, -0.02, 4.5)
+
+[node name="S3" type="Marker3D" parent="CrowdDirector/Stairs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.0, -0.07, 6.5)
+
+[node name="S4" type="Marker3D" parent="CrowdDirector/Stairs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.0, -0.31, 8.5)
+
+[node name="S5" type="Marker3D" parent="CrowdDirector/Stairs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.2, -0.31, 10.5)
+
+[node name="S6" type="Marker3D" parent="CrowdDirector/Stairs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.2, -0.51, 11.8)
+
+[node name="S7_Sand" type="Marker3D" parent="CrowdDirector/Stairs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.6, -0.53, 11.8)
 
 [node name="Boats" type="Node3D" parent="CrowdDirector"]
 
