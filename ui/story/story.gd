@@ -22,6 +22,13 @@ const TITLE_LENS := preload("res://art/shaders/title_lens.gdshader")
 ## bottom-right corner.
 const TITLE_LENS_CENTER := Vector2(0.5, 0.48)
 const TITLE_LENS_RADIUS := 0.47
+## The grey town under the lens: a picture taken beforehand by
+## ui/tools/capture_title_lens.gd (run it again after changing the town), a square
+## this many screen heights across, centred on the lens.
+const TITLE_TOWN := "res://art/textures/title_lens_town.png"
+const TITLE_TOWN_EXTENT := 0.96
+## How dark the title's dim layer is.
+const TITLE_DIM := 0.12
 ## The title intro: the lens comes in out of focus and finds its focus, then the title
 ## appears. Seconds; degrees the handle swings from its resting angle (45, toward the
 ## bottom-right corner); how many times it rocks; how much bigger the image is when
@@ -53,10 +60,11 @@ func _ready() -> void:
 
 # --- public -------------------------------------------------------------
 
-func show_title() -> void:
-	var layer := _new_layer(0.12)
+## `crowd`: the townsfolk, who keep walking under the lens (see CrowdMask).
+func show_title(crowd: Node3D = null) -> void:
+	var layer := _new_layer(TITLE_DIM)
 	# A magnifying glass behind the letters: the town is grey inside it.
-	var lens := _title_lens()
+	var lens := _title_lens(crowd)
 	layer.add_child(lens)
 	var col := _column(layer, Vector2(1200, 560), 26)
 	var title := _script_title("Greytown", 150)
@@ -525,13 +533,27 @@ func _spacer(h: float) -> Control:
 
 
 ## The magnifying glass drawn over the town behind the title: inside it the town is grey.
-func _title_lens() -> ColorRect:
+func _title_lens(crowd: Node3D) -> ColorRect:
 	var lens := ColorRect.new()
 	lens.set_anchors_preset(PRESET_FULL_RECT)
 	lens.mouse_filter = MOUSE_FILTER_IGNORE
 	var mat := ShaderMaterial.new()
 	mat.shader = TITLE_LENS
 	mat.set_shader_parameter("lens_uv", TITLE_LENS_CENTER)
+	# Off for now: the grey town under the lens may become a pre-recorded video (the
+	# same crowd motion recorded grey and in colour). Until then the lens greys the
+	# screen. To try the still picture with the live crowd, uncomment this.
+	#if ResourceLoader.exists(TITLE_TOWN):
+	#	mat.set_shader_parameter("town", load(TITLE_TOWN))
+	#	mat.set_shader_parameter("has_town", true)
+	#	mat.set_shader_parameter("town_extent", TITLE_TOWN_EXTENT)
+	#	mat.set_shader_parameter("town_dim", Color(UIStyle.INK, TITLE_DIM))
+	#	if crowd:
+	#		var mask := CrowdMask.new()
+	#		lens.add_child(mask)
+	#		mask.setup(crowd)
+	#		mat.set_shader_parameter("crowd_mask", mask.get_texture())
+	#		mat.set_shader_parameter("has_crowd_mask", true)
 	lens.material = mat
 	lens.resized.connect(_fit_lens.bind(lens))
 	_fit_lens.call_deferred(lens)

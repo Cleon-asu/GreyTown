@@ -1125,7 +1125,7 @@ func _show_title() -> void:
 	rig.set_target(null)
 	rig.zoom_enabled = false
 	rig.snap_to(TOWN_CENTER, 26.0)
-	story.show_title()
+	story.show_title(island.crowd)
 	if Net.notice != "":
 		story.caption(Net.notice)
 

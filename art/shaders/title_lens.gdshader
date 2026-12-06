@@ -1,7 +1,12 @@
 shader_type canvas_item;
 
 // The magnifying glass on the title screen: inside the lens the town is seen in its
-// grey tone, outside nothing changes. The ring and handle are the in-game lens
+// grey tone, outside nothing changes.
+// The grey town under the lens is a picture taken beforehand (`town`, made by
+// ui/tools/capture_title_lens.gd), so it has the grey town's dirt and noise, which
+// the colourful town on screen no longer has. It was taken without the townsfolk:
+// where `crowd_mask` (CrowdMask) is solid the live screen shows instead, so they walk
+// on under the lens. Without the picture the lens greys the screen itself. The ring and handle are the in-game lens
 // (magnifier_lens.gdshaderinc), a bit thicker because the lens is big. The handle
 // points toward the bottom-right corner. `blur` and `zoom` let the title intro put the
 // image out of focus and bring it into focus (see Story).
@@ -24,6 +29,15 @@ uniform float blur : hint_range(0.0, 1.0) = 0.0;
 uniform float max_lod = 4.0;
 // Focus breathing: the image is a little bigger (> 1) when out of focus.
 uniform float zoom = 1.0;
+// The picture of the grey town: a square centred on the lens, `town_extent` screen
+// heights across. Not set: the screen is greyed instead.
+uniform sampler2D town : filter_linear_mipmap;
+uniform bool has_town = false;
+uniform float town_extent = 0.96;
+// The title's dim layer, which the screen under the lens has but the picture lacks.
+uniform vec4 town_dim = vec4(0.0, 0.0, 0.0, 0.0);
+uniform sampler2D crowd_mask : filter_linear;
+uniform bool has_crowd_mask = false;
 
 void fragment() {
 	vec2 p = (UV - lens_uv) * vec2(aspect, 1.0);
@@ -34,6 +48,13 @@ void fragment() {
 	// shows lit colours, so the tint is rescaled to keep the same brightness.
 	vec2 scene_uv = lens_uv + (SCREEN_UV - lens_uv) / zoom;
 	vec3 scene = textureLod(screen_tex, scene_uv, blur * max_lod).rgb;
+	if (has_town) {
+		vec2 q = (scene_uv - lens_uv) * vec2(aspect, 1.0) / town_extent + 0.5;
+		vec3 pic = textureLod(town, q, blur * max_lod).rgb;
+		pic = mix(pic, town_dim.rgb, town_dim.a);
+		float live = has_crowd_mask ? smoothstep(0.3, 0.7, texture(crowd_mask, scene_uv).a) : 0.0;
+		scene = mix(pic, scene, live);
+	}
 	float luma = dot(scene, vec3(0.299, 0.587, 0.114));
 	vec3 tint = grey_tint / dot(grey_tint, vec3(0.299, 0.587, 0.114));
 	vec3 grey = vec3(luma) * tint;
