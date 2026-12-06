@@ -89,8 +89,9 @@ uniform float bloom : hint_range(0.0, 1.0) = 0.35;
 // Pigment settling into the paper: grainy, uneven paint.
 uniform float granulation : hint_range(0.0, 1.0) = 0.4;
 uniform float granule_scale : hint_range(5.0, 200.0) = 55.0;
-// Dirt kept once the town's colour comes back (1 = all of it).
-uniform float restored_dirt : hint_range(0.0, 1.0) = 0.7;
+// Dirt kept once the town's colour comes back (1 = all of it). 0: the colourful
+// town is clean, and the dirt fades out as its colour (or colour wave) arrives.
+uniform float restored_dirt : hint_range(0.0, 1.0) = 0.0;
 
 group_uniforms step4_wobble;
 // How far vertices drift, in metres (keep it small: 0.02 - 0.06).
@@ -261,7 +262,7 @@ vec3 watercolor_color(vec2 uv, vec2 screen_pixel, vec3 world, vec3 local, vec3 n
 	// Step 5: dry-brush grime over everything, and a light/dark shift per stroke.
 	float grime = smoothstep(1.0 - brush_coverage - brush_softness, 1.0 - brush_coverage + brush_softness, brush);
 	grime *= brush_amount * clamp(vary, 0.3, 1.5) * mix(1.0, restored_dirt, restore);
-	painted *= 1.0 + (0.5 - brush) * brush_tone;
+	painted *= 1.0 + (0.5 - brush) * brush_tone * mix(1.0, restored_dirt, restore);
 	painted = mix(painted, painted * grime_pigment.rgb, clamp(grime, 0.0, 1.0));
 
 	// The town's grey / colour state, then the paper grain (as greyable does).

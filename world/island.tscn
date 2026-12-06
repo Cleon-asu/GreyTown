@@ -6,15 +6,11 @@
 [ext_resource type="Script" uid="uid://6eker3bn3ccs" path="res://mechanics/camera/camera_rig.gd" id="4_rig"]
 [ext_resource type="Script" uid="uid://5qlvhqk40juh" path="res://mechanics/world/click_marker.gd" id="5_marker"]
 [ext_resource type="Material" path="res://art/materials/m_paving.tres" id="10_paving"]
-[ext_resource type="Material" path="res://art/materials/m_stone.tres" id="11_stone"]
 [ext_resource type="Material" path="res://art/materials/m_promenade.tres" id="12_promenade"]
-[ext_resource type="Material" path="res://art/materials/m_sand.tres" id="13_sand"]
 [ext_resource type="Material" uid="uid://b5ts1sne1w6a" path="res://art/materials/m_sea.tres" id="14_sea"]
-[ext_resource type="Material" path="res://art/materials/m_forest.tres" id="15_forest"]
-[ext_resource type="Material" path="res://art/materials/m_forest_mid.tres" id="37_forest_mid"]
-[ext_resource type="Material" path="res://art/materials/m_forest_light.tres" id="38_forest_light"]
+[ext_resource type="Material" uid="uid://dqeagfe8hrxjc" path="res://art/materials/m_forest.tres" id="15_forest"]
 [ext_resource type="Material" path="res://art/materials/m_bush.tres" id="16_bush"]
-[ext_resource type="Material" path="res://art/materials/m_bld_roof_blue.tres" id="19_roof_blue"]
+[ext_resource type="Material" uid="uid://ciwyguv0e4uw4" path="res://art/materials/m_bld_roof_blue.tres" id="19_roof_blue"]
 [ext_resource type="Material" path="res://art/materials/m_marker.tres" id="20_marker"]
 [ext_resource type="Material" uid="uid://l2gjyo5go2se" path="res://art/materials/m_siren.tres" id="21_siren"]
 [ext_resource type="Script" uid="uid://cux1np25t4v5a" path="res://mechanics/clues/lead_marker.gd" id="22_lead"]
@@ -33,6 +29,7 @@
 [ext_resource type="Script" uid="uid://cffgopfri3s56" path="res://mechanics/world/lamp_light.gd" id="35_lamp_light"]
 [ext_resource type="Material" path="res://art/materials/m_paper.tres" id="35_paper"]
 [ext_resource type="PackedScene" uid="uid://5j08vp4o6qmh" path="res://models/characters/boss.glb" id="36_boss"]
+[ext_resource type="Material" path="res://art/materials/m_forest_mid.tres" id="37_forest_mid"]
 [ext_resource type="PackedScene" uid="uid://dihqjx42f4whw" path="res://models/characters/tophat.glb" id="37_tophat"]
 [ext_resource type="PackedScene" uid="uid://c5pr7npra4koy" path="res://models/characters/worker.glb" id="38_worker"]
 [ext_resource type="PackedScene" uid="uid://y5igowdcpifa" path="res://models/characters/dress.glb" id="39_dress"]
@@ -49,7 +46,14 @@
 [ext_resource type="PackedScene" uid="uid://8aj8mnyupena" path="res://models/props/bench.glb" id="50_bench"]
 [ext_resource type="Script" uid="uid://ngikvbllkcsb" path="res://mechanics/actors/character_model.gd" id="51_character_model"]
 [ext_resource type="PackedScene" uid="uid://blseynjhpens4" path="res://models/props/streetlamp.glb" id="52_streetlamp"]
-[ext_resource type="PackedScene" uid="uid://6rrg0tr70fan" path="res://models/props/stairs.glb" id="53_stairs"]
+[ext_resource type="Script" uid="uid://b1mcxidavqc6k" path="res://mechanics/world/winding_stairs.gd" id="53_winding_stairs"]
+[ext_resource type="Script" uid="uid://c774oc2fpf136" path="res://mechanics/world/forest_clump.gd" id="60_forest_clump"]
+[ext_resource type="ArrayMesh" path="res://world/forest/front_back.res" id="61_clump_front_back"]
+[ext_resource type="ArrayMesh" path="res://world/forest/front_corner.res" id="61_clump_front_corner"]
+[ext_resource type="ArrayMesh" path="res://world/forest/front_left.res" id="61_clump_front_left"]
+[ext_resource type="ArrayMesh" path="res://world/forest/mid_back.res" id="61_clump_mid_back"]
+[ext_resource type="ArrayMesh" path="res://world/forest/front_right.res" id="61_clump_front_right"]
+[ext_resource type="ArrayMesh" path="res://world/forest/mid_left.res" id="61_clump_mid_left"]
 [ext_resource type="Script" path="res://mechanics/world/hedge.gd" id="54_hedge"]
 [ext_resource type="Script" path="res://mechanics/world/crowd_director.gd" id="55_director"]
 
@@ -67,6 +71,7 @@ glow_hdr_threshold = 0.7
 fog_enabled = true
 fog_light_color = Color(0.13, 0.19, 0.27, 1)
 fog_density = 0.005
+fog_sky_affect = 0.0
 adjustment_enabled = true
 adjustment_saturation = 0.9
 
@@ -76,34 +81,19 @@ size = Vector2(400, 400)
 
 [sub_resource type="SphereMesh" id="ForestMeshFront"]
 material = ExtResource("15_forest")
-radius = 0.5
-height = 1.0
 radial_segments = 16
 rings = 8
 
 [sub_resource type="SphereMesh" id="ForestMeshMid"]
 material = ExtResource("37_forest_mid")
-radius = 0.5
-height = 1.0
 radial_segments = 16
 rings = 8
-
-[sub_resource type="SphereMesh" id="ForestMeshLight"]
-material = ExtResource("38_forest_light")
-radius = 0.5
-height = 1.0
-radial_segments = 12
-rings = 6
 
 [sub_resource type="NavigationMesh" id="NavMesh"]
 geometry_parsed_geometry_type = 1
 geometry_collision_mask = 1
 
 [sub_resource type="BoxShape3D" id="GroundShape"]
-size = Vector3(30, 1.2, 30)
-
-[sub_resource type="BoxMesh" id="SeaWallMesh"]
-material = ExtResource("11_stone")
 size = Vector3(30, 1.2, 30)
 
 [sub_resource type="BoxMesh" id="PavingMesh"]
@@ -114,12 +104,19 @@ size = Vector3(29.2, 0.1, 29.2)
 material = ExtResource("12_promenade")
 size = Vector3(29.2, 0.01, 3)
 
-[sub_resource type="BoxShape3D" id="BeachShape"]
-size = Vector3(7.2, 0.6, 21)
+[sub_resource type="Curve3D" id="StairsEdge"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 16, 0, -15.9, 0, 0, 0, 0, 0, 0, 15.6, 0, -13, 0, 0, 0, 0, 0, 0, 15.8, 0, -11, 0, 0, 0, 0, 0, 0, 17, 0, -8.5, 0, 0, 0, 0, 0, 0, 17.7, 0, -5, 0, 0, 0, 0, 0, 0, 17.2, 0, -1, 0, 0, 0, 0, 0, 0, 17.9, 0, 3, 0, 0, 0, 0, 0, 0, 17.3, 0, 7, 0, 0, 0, 0, 0, 0, 18, 0, 10, 0, 0, 0, 0, 0, 0, 19.6, 0, 12.5, 0, 0, 0, 0, 0, 0, 17.4, 0, 16.6, 0, 0, 0, 0, 0, 0, 13, 0, 15.8, 0, 0, 0, 0, 0, 0, 9, 0, 17, 0, 0, 0, 0, 0, 0, 5, 0, 15.7, 0, 0, 0, 0, 0, 0, 1, 0, 16.9, 0, 0, 0, 0, 0, 0, -3, 0, 15.8, 0, 0, 0, 0, 0, 0, -7, 0, 17, 0, 0, 0, 0, 0, 0, -11, 0, 15.8, 0, 0, 0, 0, 0, 0, -14.2, 0, 16.8, 0, 0, 0, 0, 0, 0, -16.6, 0, 14.5, 0, 0, 0, 0, 0, 0, -15.8, 0, 11, 0, 0, 0, 0, 0, 0, -17, 0, 7, 0, 0, 0, 0, 0, 0, -15.8, 0, 3, 0, 0, 0, 0, 0, 0, -16.9, 0, -1, 0, 0, 0, 0, 0, 0, -15.7, 0, -5, 0, 0, 0, 0, 0, 0, -16.8, 0, -9, 0, 0, 0, 0, 0, 0, -15.8, 0, -12.5, 0, 0, 0, 0, 0, 0, -16.3, 0, -16.2, 0, 0, 0, 0, 0, 0, -12, 0, -16.8, 0, 0, 0, 0, 0, 0, -6, 0, -15.8, 0, 0, 0, 0, 0, 0, 0, 0, -16.9, 0, 0, 0, 0, 0, 0, 6, 0, -15.8, 0, 0, 0, 0, 0, 0, 12, 0, -16.8),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+}
+point_count = 33
 
-[sub_resource type="BoxMesh" id="BeachMesh"]
-material = ExtResource("13_sand")
-size = Vector3(7.2, 0.6, 21)
+[sub_resource type="Curve3D" id="BeachEdge"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 14.5, 0, 18.2, 0, 0, 0, 0, 0, 0, 18, 0, 19.4, 0, 0, 0, 0, 0, 0, 21, 0, 18.2, 0, 0, 0, 0, 0, 0, 22.1, 0, 15, 0, 0, 0, 0, 0, 0, 21.4, 0, 11.5, 0, 0, 0, 0, 0, 0, 22.3, 0, 8, 0, 0, 0, 0, 0, 0, 21.5, 0, 4, 0, 0, 0, 0, 0, 0, 22.5, 0, 0, 0, 0, 0, 0, 0, 0, 21.7, 0, -4, 0, 0, 0, 0, 0, 0, 22.7, 0, -8, 0, 0, 0, 0, 0, 0, 22.1, 0, -12, 0, 0, 0, 0, 0, 0, 23.2, 0, -16, 0, 0, 0, 0, 0, 0, 23.4, 0, -21, 0, 0, 0, 0, 0, 0, 21.5, 0, -25.5, 0, 0, 0, 0, 0, 0, 17, 0, -25, 0, 0, 0, 0, 0, 0, 14, 0, -21.5, 0, 0, 0, 0, 0, 0, 13.5, 0, -16, 0, 0, 0, 0, 0, 0, 14, 0, -8, 0, 0, 0, 0, 0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 14, 0, 8, 0, 0, 0, 0, 0, 0, 13.5, 0, 14),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+}
+point_count = 21
 
 [sub_resource type="SphereMesh" id="BushMesh"]
 material = ExtResource("16_bush")
@@ -156,161 +153,238 @@ shadow_blur = 0.0
 directional_shadow_max_distance = 120.0
 
 [node name="Sea" type="MeshInstance3D" parent="." unique_id=1290122636]
-transform = Transform3D(0.70710677, 0, -0.70710677, 0, 1, 0, 0.70710677, 0, 0.70710677, 0, -0.9, 0)
+transform = Transform3D(0.70710677, 0, -0.70710677, 0, 1, 0, 0.70710677, 0, 0.70710677, 120.2082, -0.9, 120.2082)
 mesh = SubResource("SeaMesh")
 
-[node name="Forest" type="Node3D" parent="."]
+[node name="Forest" type="Node3D" parent="." unique_id=1788220206]
 
-[node name="FrontRidge" type="Node3D" parent="Forest"]
+[node name="FrontLeft" type="MeshInstance3D" parent="Forest" unique_id=92408492]
+material_override = ExtResource("15_forest")
+cast_shadow = 0
+mesh = ExtResource("61_clump_front_left")
+script = ExtResource("60_forest_clump")
+bake_path = "res://world/forest/front_left.res"
 
-[node name="L00" type="MeshInstance3D" parent="Forest/FrontRidge"]
-transform = Transform3D(6.3045, 0.0000, -5.5626, 0.0000, 4.9384, 0.0000, 5.5229, 0.0000, 6.2595, -20.63, 0.47, 13.88)
+[node name="Puff00" type="MeshInstance3D" parent="Forest/FrontLeft" unique_id=1623939662]
+transform = Transform3D(6.3045, 0, -5.5626, 0, 4.9384, 0, 5.5229, 0, 6.2595, -20.63, 0.47, 13.88)
+visible = false
 cast_shadow = 0
 mesh = SubResource("ForestMeshFront")
 
-[node name="L01" type="MeshInstance3D" parent="Forest/FrontRidge"]
-transform = Transform3D(-8.6786, 0.0000, 0.0338, 0.0000, 6.5305, 0.0000, -0.0374, 0.0000, -9.5928, -18.97, 1.27, 9.71)
+[node name="Puff01" type="MeshInstance3D" parent="Forest/FrontLeft" unique_id=1444122887]
+transform = Transform3D(-8.6786, 0, 0.0338, 0, 6.5305, 0, -0.0374, 0, -9.5928, -18.97, 1.27, 9.71)
+visible = false
 cast_shadow = 0
 mesh = SubResource("ForestMeshFront")
 
-[node name="L02" type="MeshInstance3D" parent="Forest/FrontRidge"]
-transform = Transform3D(-9.2821, 0.0000, 0.4269, 0.0000, 8.8470, 0.0000, -0.4699, 0.0000, -10.2169, -19.71, 2.42, 3.97)
+[node name="Puff02" type="MeshInstance3D" parent="Forest/FrontLeft" unique_id=1714273535]
+transform = Transform3D(-9.2821, 0, 0.4269, 0, 8.847, 0, -0.4699, 0, -10.2169, -19.71, 2.42, 3.97)
+visible = false
 cast_shadow = 0
 mesh = SubResource("ForestMeshFront")
 
-[node name="L03" type="MeshInstance3D" parent="Forest/FrontRidge"]
-transform = Transform3D(-9.1366, 0.0000, 1.9802, 0.0000, 10.1149, 0.0000, -1.8049, 0.0000, -8.3280, -18.36, 3.06, -1.62)
+[node name="Puff03" type="MeshInstance3D" parent="Forest/FrontLeft" unique_id=1223589150]
+transform = Transform3D(-3.2587, 0, 0.2024, 0, 3.2665, 0, -0.2245, 0, -3.2602, -20.97, 3.51, 15.49)
+visible = false
 cast_shadow = 0
 mesh = SubResource("ForestMeshFront")
 
-[node name="L04" type="MeshInstance3D" parent="Forest/FrontRidge"]
-transform = Transform3D(-9.0578, 0.0000, -3.7425, 0.0000, 9.2404, 0.0000, 3.9718, 0.0000, -9.6129, -17.85, 2.62, -7.64)
+[node name="Puff04" type="MeshInstance3D" parent="Forest/FrontLeft" unique_id=1388724287]
+transform = Transform3D(-1.6118, 0, 4.7785, 0, 5.1237, 0, -4.8636, 0, -1.8488, -19.58, 7.33, 4.3)
+visible = false
 cast_shadow = 0
 mesh = SubResource("ForestMeshFront")
 
-[node name="L05" type="MeshInstance3D" parent="Forest/FrontRidge"]
-transform = Transform3D(-0.5576, 0.0000, 12.9163, 0.0000, 9.9588, 0.0000, -14.2715, 0.0000, -0.6161, -19.46, 2.98, -15.43)
+[node name="FrontCorner" type="MeshInstance3D" parent="Forest" unique_id=846906915]
+material_override = ExtResource("15_forest")
+cast_shadow = 0
+mesh = ExtResource("61_clump_front_corner")
+script = ExtResource("60_forest_clump")
+bake_path = "res://world/forest/front_corner.res"
+
+[node name="Puff00" type="MeshInstance3D" parent="Forest/FrontCorner" unique_id=1446105247]
+transform = Transform3D(-9.1366, 0, 1.9802, 0, 10.1149, 0, -1.8049, 0, -8.328, -18.36, 3.06, -1.62)
+visible = false
 cast_shadow = 0
 mesh = SubResource("ForestMeshFront")
 
-[node name="L06" type="MeshInstance3D" parent="Forest/FrontRidge"]
-transform = Transform3D(-9.0534, 0.0000, 2.2020, 0.0000, 10.1263, 0.0000, -1.9421, 0.0000, -7.9846, -16.12, 3.06, -18.66)
+[node name="Puff01" type="MeshInstance3D" parent="Forest/FrontCorner" unique_id=816798926]
+transform = Transform3D(-9.0578, 0, -3.7425, 0, 9.2404, 0, 3.9718, 0, -9.6129, -17.85, 2.62, -7.64)
+visible = false
 cast_shadow = 0
 mesh = SubResource("ForestMeshFront")
 
-[node name="L07" type="MeshInstance3D" parent="Forest/FrontRidge"]
-transform = Transform3D(10.3375, 0.0000, 4.3313, 0.0000, 7.4859, 0.0000, -3.7549, 0.0000, 8.9618, -9.30, 1.74, -19.33)
+[node name="Puff02" type="MeshInstance3D" parent="Forest/FrontCorner" unique_id=1896949742]
+transform = Transform3D(-0.5576, 0, 12.9163, 0, 9.9588, 0, -14.2715, 0, -0.6161, -19.46, 2.98, -15.43)
+visible = false
 cast_shadow = 0
 mesh = SubResource("ForestMeshFront")
 
-[node name="L08" type="MeshInstance3D" parent="Forest/FrontRidge"]
-transform = Transform3D(-11.7777, 0.0000, 2.3211, 0.0000, 10.7835, 0.0000, -2.1255, 0.0000, -10.7854, -2.09, 3.39, -19.74)
+[node name="Puff03" type="MeshInstance3D" parent="Forest/FrontCorner" unique_id=108755232]
+transform = Transform3D(-9.0534, 0, 2.202, 0, 10.1263, 0, -1.9421, 0, -7.9846, -16.12, 3.06, -18.66)
+visible = false
 cast_shadow = 0
 mesh = SubResource("ForestMeshFront")
 
-[node name="L09" type="MeshInstance3D" parent="Forest/FrontRidge"]
-transform = Transform3D(11.0152, 0.0000, 3.7913, 0.0000, 7.5365, 0.0000, -3.2625, 0.0000, 9.4789, 3.87, 1.77, -19.24)
+[node name="Puff04" type="MeshInstance3D" parent="Forest/FrontCorner" unique_id=1231313079]
+transform = Transform3D(3.3068, 0, 3.4469, 0, 5.0393, 0, -3.8025, 0, 3.676, -18.88, 8.68, -0.82)
+visible = false
 cast_shadow = 0
 mesh = SubResource("ForestMeshFront")
 
-[node name="L10" type="MeshInstance3D" parent="Forest/FrontRidge"]
-transform = Transform3D(6.8910, 0.0000, -6.3019, 0.0000, 7.1268, 0.0000, 7.2200, 0.0000, 7.8950, 11.93, 1.56, -17.76)
+[node name="Puff05" type="MeshInstance3D" parent="Forest/FrontCorner" unique_id=2073672617]
+transform = Transform3D(4.9403, 0, 0.0065, 0, 4.9403, 0, -0.0064, 0, 4.9403, -17.12, 7.79, -9.52)
+visible = false
 cast_shadow = 0
 mesh = SubResource("ForestMeshFront")
 
-[node name="MidRidge" type="Node3D" parent="Forest"]
+[node name="FrontBack" type="MeshInstance3D" parent="Forest" unique_id=191765849]
+material_override = ExtResource("15_forest")
+cast_shadow = 0
+mesh = ExtResource("61_clump_front_back")
+script = ExtResource("60_forest_clump")
+bake_path = "res://world/forest/front_back.res"
 
-[node name="L00" type="MeshInstance3D" parent="Forest/MidRidge"]
-transform = Transform3D(-3.6951, 0.0000, 9.6785, 0.0000, 7.5795, 0.0000, -8.5031, 0.0000, -3.2463, -25.15, 1.79, 3.40)
+[node name="Puff00" type="MeshInstance3D" parent="Forest/FrontBack" unique_id=1929375003]
+transform = Transform3D(10.3375, 0, 4.3313, 0, 7.4859, 0, -3.7549, 0, 8.9618, -9.3, 1.74, -19.33)
+visible = false
+cast_shadow = 0
+mesh = SubResource("ForestMeshFront")
+
+[node name="Puff01" type="MeshInstance3D" parent="Forest/FrontBack" unique_id=1772052742]
+transform = Transform3D(-11.7777, 0, 2.3211, 0, 10.7835, 0, -2.1255, 0, -10.7854, -2.09, 3.39, -19.74)
+visible = false
+cast_shadow = 0
+mesh = SubResource("ForestMeshFront")
+
+[node name="Puff02" type="MeshInstance3D" parent="Forest/FrontBack" unique_id=590749962]
+transform = Transform3D(11.0152, 0, 3.7913, 0, 7.5365, 0, -3.2625, 0, 9.4789, 3.87, 1.77, -19.24)
+visible = false
+cast_shadow = 0
+mesh = SubResource("ForestMeshFront")
+
+[node name="Puff03" type="MeshInstance3D" parent="Forest/FrontBack" unique_id=865134945]
+transform = Transform3D(6.891, 0, -6.3019, 0, 7.1268, 0, 7.22, 0, 7.895, 11.93, 1.56, -17.76)
+visible = false
+cast_shadow = 0
+mesh = SubResource("ForestMeshFront")
+
+[node name="Puff04" type="MeshInstance3D" parent="Forest/FrontBack" unique_id=1279163545]
+transform = Transform3D(-0.0866, 0, 4.0529, 0, 4.0539, 0, -4.0529, 0, -0.0898, -7.89, 5.95, -20.26)
+visible = false
+cast_shadow = 0
+mesh = SubResource("ForestMeshFront")
+
+[node name="Puff05" type="MeshInstance3D" parent="Forest/FrontBack" unique_id=531768200]
+transform = Transform3D(0.6775, 0, 2.9494, 0, 2.9936, 0, -2.9159, 0, 0.5124, 2.27, 5.99, -18.51)
+visible = false
+cast_shadow = 0
+mesh = SubResource("ForestMeshFront")
+
+[node name="MidLeft" type="MeshInstance3D" parent="Forest" unique_id=710470252]
+material_override = ExtResource("37_forest_mid")
+cast_shadow = 0
+mesh = ExtResource("61_clump_mid_left")
+script = ExtResource("60_forest_clump")
+bake_path = "res://world/forest/mid_left.res"
+
+[node name="Puff00" type="MeshInstance3D" parent="Forest/MidLeft" unique_id=1401697702]
+transform = Transform3D(-3.6951, 0, 9.6785, 0, 7.5795, 0, -8.5031, 0, -3.2463, -25.15, 1.79, 3.4)
+visible = false
 cast_shadow = 0
 mesh = SubResource("ForestMeshMid")
 
-[node name="L01" type="MeshInstance3D" parent="Forest/MidRidge"]
-transform = Transform3D(13.2879, 0.0000, 6.9117, 0.0000, 13.7805, 0.0000, -7.4317, 0.0000, 14.2875, -23.88, 4.89, -1.25)
+[node name="Puff01" type="MeshInstance3D" parent="Forest/MidLeft" unique_id=324550829]
+transform = Transform3D(13.2879, 0, 6.9117, 0, 13.7805, 0, -7.4317, 0, 14.2875, -23.88, 4.89, -1.25)
+visible = false
 cast_shadow = 0
 mesh = SubResource("ForestMeshMid")
 
-[node name="L02" type="MeshInstance3D" parent="Forest/MidRidge"]
-transform = Transform3D(0.5406, 0.0000, 14.3970, 0.0000, 17.5638, 0.0000, -12.3529, 0.0000, 0.4638, -23.82, 6.78, -9.61)
+[node name="Puff02" type="MeshInstance3D" parent="Forest/MidLeft" unique_id=20989346]
+transform = Transform3D(0.5406, 0, 14.397, 0, 17.5638, 0, -12.3529, 0, 0.4638, -23.82, 6.78, -9.61)
+visible = false
 cast_shadow = 0
 mesh = SubResource("ForestMeshMid")
 
-[node name="L03" type="MeshInstance3D" parent="Forest/MidRidge"]
-transform = Transform3D(-12.8244, 0.0000, -10.5742, 0.0000, 13.6807, 0.0000, 10.4978, 0.0000, -12.7317, -23.88, 4.84, -15.70)
+[node name="Puff03" type="MeshInstance3D" parent="Forest/MidLeft" unique_id=1428942437]
+transform = Transform3D(-12.8244, 0, -10.5742, 0, 13.6807, 0, 10.4978, 0, -12.7317, -23.88, 4.84, -15.7)
+visible = false
 cast_shadow = 0
 mesh = SubResource("ForestMeshMid")
 
-[node name="L04" type="MeshInstance3D" parent="Forest/MidRidge"]
-transform = Transform3D(11.4134, 0.0000, -6.8430, 0.0000, 17.6316, 0.0000, 6.1538, 0.0000, 10.2638, -22.04, 6.82, -23.98)
+[node name="Puff04" type="MeshInstance3D" parent="Forest/MidLeft" unique_id=403991389]
+transform = Transform3D(1.4332, 0, 2.7725, 0, 3.053, 0, -2.6957, 0, 1.2785, -24.25, 12.2, -16.88)
+visible = false
 cast_shadow = 0
 mesh = SubResource("ForestMeshMid")
 
-[node name="L05" type="MeshInstance3D" parent="Forest/MidRidge"]
-transform = Transform3D(-9.5507, 0.0000, -9.0635, 0.0000, 16.0091, 0.0000, 10.3729, 0.0000, -10.9304, -18.58, 6.00, -25.72)
+[node name="MidBack" type="MeshInstance3D" parent="Forest" unique_id=644390595]
+material_override = ExtResource("37_forest_mid")
+cast_shadow = 0
+mesh = ExtResource("61_clump_mid_back")
+script = ExtResource("60_forest_clump")
+bake_path = "res://world/forest/mid_back.res"
+
+[node name="Puff00" type="MeshInstance3D" parent="Forest/MidBack" unique_id=1416995009]
+transform = Transform3D(11.4134, 0, -6.843, 0, 17.6316, 0, 6.1538, 0, 10.2638, -22.04, 6.82, -23.98)
+visible = false
 cast_shadow = 0
 mesh = SubResource("ForestMeshMid")
 
-[node name="L06" type="MeshInstance3D" parent="Forest/MidRidge"]
-transform = Transform3D(7.6807, 0.0000, 12.2368, 0.0000, 14.6068, 0.0000, -10.7796, 0.0000, 6.7661, -8.24, 5.30, -24.96)
+[node name="Puff01" type="MeshInstance3D" parent="Forest/MidBack" unique_id=1922827514]
+transform = Transform3D(-9.5507, 0, -9.0635, 0, 16.0091, 0, 10.3729, 0, -10.9304, -18.58, 6, -25.72)
+visible = false
 cast_shadow = 0
 mesh = SubResource("ForestMeshMid")
 
-[node name="L07" type="MeshInstance3D" parent="Forest/MidRidge"]
-transform = Transform3D(4.5141, 0.0000, -11.2187, 0.0000, 10.6762, 0.0000, 11.5278, 0.0000, 4.6385, -0.21, 3.34, -24.31)
+[node name="Puff02" type="MeshInstance3D" parent="Forest/MidBack" unique_id=1990654271]
+transform = Transform3D(7.6807, 0, 12.2368, 0, 14.6068, 0, -10.7796, 0, 6.7661, -8.24, 5.3, -24.96)
+visible = false
 cast_shadow = 0
 mesh = SubResource("ForestMeshMid")
 
-[node name="Treeline" type="Node3D" parent="Forest"]
-
-[node name="D00" type="MeshInstance3D" parent="Forest/Treeline"]
-transform = Transform3D(-3.0405, 0.0000, 0.1989, 0.0000, 3.8174, 0.0000, -0.2095, 0.0000, -3.2036, -20.97, 3.51, 15.49)
+[node name="Puff03" type="MeshInstance3D" parent="Forest/MidBack" unique_id=778413598]
+transform = Transform3D(4.5141, 0, -11.2187, 0, 10.6762, 0, 11.5278, 0, 4.6385, -0.21, 3.34, -24.31)
+visible = false
 cast_shadow = 0
-mesh = SubResource("ForestMeshLight")
+mesh = SubResource("ForestMeshMid")
 
-[node name="D02" type="MeshInstance3D" parent="Forest/Treeline"]
-transform = Transform3D(-1.8132, 0.0000, 5.0635, 0.0000, 3.2325, 0.0000, -5.4712, 0.0000, -1.9591, -19.58, 7.33, 4.30)
+[node name="Puff04" type="MeshInstance3D" parent="Forest/MidBack" unique_id=441935216]
+transform = Transform3D(4.6123, 0, 1.4944, 0, 4.7586, 0, -1.1708, 0, 4.5179, -20.74, 16.15, -22.79)
+visible = false
 cast_shadow = 0
-mesh = SubResource("ForestMeshLight")
+mesh = SubResource("ForestMeshMid")
 
-[node name="D03" type="MeshInstance3D" parent="Forest/Treeline"]
-transform = Transform3D(3.5174, 0.0000, 3.6524, 0.0000, 3.7965, 0.0000, -4.0447, 0.0000, 3.8952, -18.88, 8.68, -0.82)
+[node name="Puff05" type="MeshInstance3D" parent="Forest/MidBack" unique_id=850553024]
+transform = Transform3D(-0.0388, 0, 3.6474, 0, 3.6475, 0, -3.6473, 0, -0.031, -7.18, 12.99, -26.76)
+visible = false
 cast_shadow = 0
-mesh = SubResource("ForestMeshLight")
+mesh = SubResource("ForestMeshMid")
 
-[node name="D04" type="MeshInstance3D" parent="Forest/Treeline"]
-transform = Transform3D(5.2847, 0.0000, 0.0069, 0.0000, 3.6323, 0.0000, -0.0068, 0.0000, 5.2499, -17.12, 7.79, -9.52)
+[node name="Puff06" type="MeshInstance3D" parent="Forest/MidBack" unique_id=328210308]
+transform = Transform3D(4.9331, 0, -0.9172, 0, 5.0481, 0, 1.0714, 0, 4.9641, -2.56, 9.05, -23.77)
+visible = false
 cast_shadow = 0
-mesh = SubResource("ForestMeshLight")
+mesh = SubResource("ForestMeshMid")
 
-[node name="D07" type="MeshInstance3D" parent="Forest/Treeline"]
-transform = Transform3D(-0.0927, 0.0000, 4.2598, 0.0000, 3.0678, 0.0000, -4.3389, 0.0000, -0.0944, -7.89, 5.95, -20.26)
+[node name="FrontRight" type="MeshInstance3D" parent="Forest" unique_id=687742978]
+material_override = ExtResource("15_forest")
 cast_shadow = 0
-mesh = SubResource("ForestMeshLight")
+mesh = ExtResource("61_clump_front_right")
+script = ExtResource("60_forest_clump")
+bake_path = "res://world/forest/front_right.res"
 
-[node name="D09" type="MeshInstance3D" parent="Forest/Treeline"]
-transform = Transform3D(0.6298, 0.0000, 3.1346, 0.0000, 3.0393, 0.0000, -2.7105, 0.0000, 0.5446, 2.27, 5.99, -18.51)
+[node name="Puff00" type="MeshInstance3D" parent="Forest/FrontRight" unique_id=1237978512]
+transform = Transform3D(9.2, 0, 0, 0, 8, 0, 0, 0, 9.2, 21.5, 2, -22)
+visible = false
 cast_shadow = 0
-mesh = SubResource("ForestMeshLight")
+mesh = SubResource("ForestMeshFront")
 
-[node name="D14" type="MeshInstance3D" parent="Forest/Treeline"]
-transform = Transform3D(1.3557, 0.0000, 2.7380, 0.0000, 3.4592, 0.0000, -2.5499, 0.0000, 1.2626, -24.25, 12.20, -16.88)
+[node name="Puff01" type="MeshInstance3D" parent="Forest/FrontRight" unique_id=248954544]
+transform = Transform3D(10.5, 0, 0, 0, 9.5, 0, 0, 0, 10.5, 14.802124, 3, -25.008194)
+visible = false
 cast_shadow = 0
-mesh = SubResource("ForestMeshLight")
-
-[node name="D15" type="MeshInstance3D" parent="Forest/Treeline"]
-transform = Transform3D(5.2081, 0.0000, 1.5091, 0.0000, 3.4359, 0.0000, -1.3220, 0.0000, 4.5622, -20.74, 16.15, -22.79)
-cast_shadow = 0
-mesh = SubResource("ForestMeshLight")
-
-[node name="D17" type="MeshInstance3D" parent="Forest/Treeline"]
-transform = Transform3D(-0.0393, 0.0000, 4.1343, 0.0000, 2.5707, 0.0000, -3.6988, 0.0000, -0.0351, -7.18, 12.99, -26.76)
-cast_shadow = 0
-mesh = SubResource("ForestMeshLight")
-
-[node name="D18" type="MeshInstance3D" parent="Forest/Treeline"]
-transform = Transform3D(5.3468, 0.0000, -1.0711, 0.0000, 2.5069, 0.0000, 1.1613, 0.0000, 5.7973, -2.56, 9.05, -23.77)
-cast_shadow = 0
-mesh = SubResource("ForestMeshLight")
+mesh = SubResource("ForestMeshFront")
 
 [node name="NavRegion" type="NavigationRegion3D" parent="." unique_id=1394968885]
 navigation_mesh = SubResource("NavMesh")
@@ -322,10 +396,6 @@ collision_mask = 0
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.6, 0)
 shape = SubResource("GroundShape")
 
-[node name="SeaWall" type="MeshInstance3D" parent="NavRegion/Ground" unique_id=1813962980]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.65, 0)
-mesh = SubResource("SeaWallMesh")
-
 [node name="Paving" type="MeshInstance3D" parent="NavRegion/Ground" unique_id=1129206455]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.05, 0)
 mesh = SubResource("PavingMesh")
@@ -334,18 +404,16 @@ mesh = SubResource("PavingMesh")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.005, 12.9)
 mesh = SubResource("PromenadeMesh")
 
-[node name="Beach" type="StaticBody3D" parent="NavRegion" unique_id=638731243]
-collision_mask = 0
+[node name="WindingStairs" type="Node3D" parent="NavRegion" unique_id=584926189]
+script = ExtResource("53_winding_stairs")
+stair_start = 5.3
+beach_walk_area = Rect2(13, -12.5, 12, 33)
 
-[node name="Shape" type="CollisionShape3D" parent="NavRegion/Beach" unique_id=923571473]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.55, -0.5, 4.5)
-shape = SubResource("BeachShape")
+[node name="Edge" type="Path3D" parent="NavRegion/WindingStairs" unique_id=738950338]
+curve = SubResource("StairsEdge")
 
-[node name="Sand" type="MeshInstance3D" parent="NavRegion/Beach" unique_id=1164821804]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.55, -0.5, 4.5)
-mesh = SubResource("BeachMesh")
-
-[node name="Stairs" parent="NavRegion" instance=ExtResource("53_stairs")]
+[node name="Beach" type="Path3D" parent="NavRegion/WindingStairs" unique_id=383869879]
+curve = SubResource("BeachEdge")
 
 [node name="Buildings" type="Node3D" parent="NavRegion" unique_id=1128525614]
 
@@ -361,6 +429,8 @@ size = Vector3(9, 4.5, 5)
 roof = 1
 roof_height = 2.2
 door_offset = -2.0
+lit_window_list = PackedInt32Array()
+skipped_window_list = PackedInt32Array()
 roof_material = ExtResource("19_roof_blue")
 
 [node name="B2_Cafe" parent="NavRegion/Buildings" unique_id=1266704124 instance=ExtResource("2_building")]
@@ -374,6 +444,8 @@ closed_line = "House No. 7, Rua do Farol. Locked."
 size = Vector3(7, 4.5, 6)
 roof_height = 2.4
 door_offset = 1.0
+lit_window_list = PackedInt32Array()
+skipped_window_list = PackedInt32Array()
 
 [node name="B2_CafeAnnex" parent="NavRegion/Buildings" unique_id=1500635962 instance=ExtResource("2_building")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.5, 0, 5)
@@ -381,6 +453,8 @@ building_id = "cafe_annex"
 closed_line = "A storeroom. Locked."
 size = Vector3(4, 4, 6)
 roof = 2
+lit_window_list = PackedInt32Array()
+skipped_window_list = PackedInt32Array()
 
 [node name="B3_HouseA" parent="NavRegion/Buildings" unique_id=811286358 instance=ExtResource("2_building")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.5, 0, -2)
@@ -389,6 +463,8 @@ closed_line = "Nobody answers. Everyone is out, staring at their phones."
 size = Vector3(3.6, 4.6, 5)
 roof = 2
 roof_height = 2.2
+lit_window_list = PackedInt32Array()
+skipped_window_list = PackedInt32Array()
 
 [node name="B3_HouseC" parent="NavRegion/Buildings" unique_id=1472573325 instance=ExtResource("2_building")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.5, 0, -2)
@@ -397,6 +473,8 @@ closed_line = "Nobody answers. The blinds are drawn."
 size = Vector3(3.6, 4.2, 5)
 roof = 2
 roof_height = 2.2
+lit_window_list = PackedInt32Array()
+skipped_window_list = PackedInt32Array()
 
 [node name="B3_HouseB" parent="NavRegion/Buildings" unique_id=1963881282 instance=ExtResource("2_building")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.5, 0, -2)
@@ -404,6 +482,8 @@ building_id = "house_b"
 closed_line = "Nobody answers. A dog barks somewhere inside."
 size = Vector3(3.6, 3.8, 5)
 roof = 2
+lit_window_list = PackedInt32Array()
+skipped_window_list = PackedInt32Array()
 
 [node name="B4_Hotel" parent="NavRegion/Buildings" unique_id=1223616075 instance=ExtResource("2_building")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, -9)
@@ -416,6 +496,9 @@ closed_line = "The old hotel is closed for the season."
 size = Vector3(6, 8, 6)
 roof_height = 2.8
 door_side = 0
+window_columns = 2
+lit_window_list = PackedInt32Array(3, 6, 9)
+skipped_window_list = PackedInt32Array()
 
 [node name="B5_BellTower" parent="NavRegion/Buildings" unique_id=1844056898 instance=ExtResource("2_building")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, -2.5)
@@ -427,6 +510,8 @@ closed_line = "The bell tower is locked. The siren up top won't stop."
 size = Vector3(2.6, 10, 2.6)
 roof = 4
 roof_height = 4.5
+lit_window_list = PackedInt32Array(1)
+skipped_window_list = PackedInt32Array()
 roof_material = ExtResource("19_roof_blue")
 
 [node name="B5_Chapel" parent="NavRegion/Buildings" unique_id=1084211412 instance=ExtResource("2_building")]
@@ -435,8 +520,12 @@ building_id = "chapel"
 closed_line = "The chapel is quiet. Nobody inside."
 size = Vector3(4, 5, 6)
 roof = 2
-roof_height = 2.2
+roof_height = 2.6
+cornice = false
+overhang = 0.0
 door_side = 0
+lit_window_list = PackedInt32Array(1)
+skipped_window_list = PackedInt32Array()
 scalloped_front = true
 roof_material = ExtResource("19_roof_blue")
 
@@ -448,12 +537,16 @@ enterable = true
 unlock_phase = 3
 interior_scene = ExtResource("33_int_laundromat")
 size = Vector3(5, 3.6, 4.5)
+lit_window_list = PackedInt32Array()
+skipped_window_list = PackedInt32Array()
 
 [node name="B7_Tower" parent="NavRegion/Buildings" unique_id=1464668119 instance=ExtResource("2_building")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.5, 0, 8)
 building_id = "tower"
 closed_line = "An old water tower. Nothing to see here."
 size = Vector3(1.8, 7.5, 1.8)
+lit_window_list = PackedInt32Array(0)
+skipped_window_list = PackedInt32Array(1)
 
 [node name="Hedges" type="Node3D" parent="NavRegion"]
 
@@ -497,7 +590,7 @@ length = 2.2
 [node name="Lamp1" type="Node3D" parent="Props" unique_id=1520675193]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.5, 0, 11.6)
 
-[node name="StreetLamp" parent="Props/Lamp1" instance=ExtResource("52_streetlamp")]
+[node name="StreetLamp" parent="Props/Lamp1" unique_id=324013575 instance=ExtResource("52_streetlamp")]
 transform = Transform3D(1.9, 0, 0, 0, 1.9, 0, 0, 0, 1.9, 0, 0, 0)
 
 [node name="Light" type="OmniLight3D" parent="Props/Lamp1" unique_id=851310447]
@@ -510,7 +603,7 @@ script = ExtResource("35_lamp_light")
 [node name="Lamp2" type="Node3D" parent="Props" unique_id=597354991]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.6, 0, -2)
 
-[node name="StreetLamp" parent="Props/Lamp2" instance=ExtResource("52_streetlamp")]
+[node name="StreetLamp" parent="Props/Lamp2" unique_id=1775477412 instance=ExtResource("52_streetlamp")]
 transform = Transform3D(1.9, 0, 0, 0, 1.9, 0, 0, 0, 1.9, 0, 0, 0)
 
 [node name="Light" type="OmniLight3D" parent="Props/Lamp2" unique_id=1170896094]
@@ -597,14 +690,14 @@ wander_radius = 3.5
 model = ExtResource("37_tophat")
 
 [node name="Npc4" type="Node3D" parent="Crowd" unique_id=1344930434]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.5, -0.2, 9)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.3, -0.86, 8)
 script = ExtResource("23_npc")
 coat_material = ExtResource("27_npc_green")
 films = true
 model = ExtResource("38_worker")
 
-[node name="Spot_informant" type="Marker3D" parent="Crowd/Npc4"]
-position = Vector3(0, 1.2, 0)
+[node name="Spot_informant" type="Marker3D" parent="Crowd/Npc4" unique_id=1262606771]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
 script = ExtResource("29_spot")
 scrap_id = "informant"
 phase = 2
@@ -766,13 +859,13 @@ scrap_id = "fake_post"
 obvious = true
 
 [node name="NoticeBoard" type="Node3D" parent="Clues" unique_id=1664473820]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.85, 1, -6.48)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.53, 1, -6.48)
 script = ExtResource("28_prop")
 size = Vector3(0.98, 0.78, 0.03)
 blocks_path = false
 
 [node name="Notice" type="Node3D" parent="Clues" unique_id=748641553]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.85, 1.06, -6.45)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.53, 1.06, -6.45)
 script = ExtResource("28_prop")
 size = Vector3(0.88, 0.66, 0.04)
 material = ExtResource("35_paper")
@@ -792,6 +885,6 @@ font_size = 30
 outline_size = 0
 
 [node name="Spot_notice" type="Marker3D" parent="Clues" unique_id=879185690]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.85, 1.45, -6.38)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.53, 1.45, -6.38)
 script = ExtResource("29_spot")
 scrap_id = "notice"

@@ -155,12 +155,15 @@ group_uniforms;
 varying float toon_jitter;
 
 // Call from fragment() as: toon_jitter = greyable_toon_jitter(INV_VIEW_MATRIX, VERTEX);
+// The wander reads as dirt on grazing roofs, so it fades out as the colour comes back:
+// the colourful town has clean light/shadow edges.
 float greyable_toon_jitter(mat4 inv_view, vec3 view_vertex) {
 	if (toon_edge_noise <= 0.0) {
 		return 0.0;
 	}
 	vec3 world = (inv_view * vec4(view_vertex, 1.0)).xyz;
-	return (wc_fbm(world * toon_edge_noise_scale + vec3(19.0)) - 0.5) * 2.0 * toon_edge_noise;
+	float keep = 1.0 - greyable_restore_at(world);
+	return (wc_fbm(world * toon_edge_noise_scale + vec3(19.0)) - 0.5) * 2.0 * toon_edge_noise * keep;
 }
 
 // Blender MW_Toon: diffuse light becomes one flat band past a threshold.

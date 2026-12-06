@@ -1,6 +1,6 @@
 [gd_resource type="ShaderMaterial" format=3 uid="uid://b5ts1sne1w6a"]
 
-[ext_resource type="Shader" uid="uid://6ic5gyuixboc" path="res://art/shaders/greyable.gdshader" id="1_shader"]
+[ext_resource type="Shader" uid="uid://bbrllcvep2um4" path="res://art/shaders/sea_toon.gdshader" id="1_shader"]
 
 [sub_resource type="Gradient" id="Streaks"]
 offsets = PackedFloat32Array(0, 0.55, 1)
@@ -41,3 +41,13 @@ shader_parameter/toon_softness = 0.0
 shader_parameter/toon_edge_noise = 0.0
 shader_parameter/toon_edge_noise_scale = 1.5
 shader_parameter/toon_shadow_softness = 0.0
+shader_parameter/water_deep = Color(0.13, 0.26, 0.47, 1)
+shader_parameter/water_light = Color(0.247, 0.435, 0.651, 1)
+shader_parameter/ripple_color = Color(0.58, 0.73, 0.9, 1)
+shader_parameter/ripple_scale = 0.35
+shader_parameter/ripple_bands = 3.0
+shader_parameter/ripple_width = 0.06
+shader_parameter/flow_speed = 0.33
+shader_parameter/slide_speed = 0.3
+shader_parameter/wobble_speed = 1.0
+shader_parameter/wobble_intensity = 0.4

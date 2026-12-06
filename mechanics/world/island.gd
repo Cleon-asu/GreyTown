@@ -8,6 +8,12 @@ const STONE := preload("res://art/materials/m_stone.tres")
 const SOIL := preload("res://art/materials/m_soil.tres")
 const PLANT := preload("res://art/materials/m_plant.tres")
 const BLOOM := preload("res://art/materials/m_bloom.tres")
+## The sea and its foam go grey while the spy is indoors, like the town around the
+## room (the colourful toon sea would be the only colour outside).
+const SEA_MATERIALS: Array[ShaderMaterial] = [
+	preload("res://art/materials/m_sea.tres"),
+	preload("res://art/materials/m_sea_foam.tres"),
+]
 ## The paving covers x and z from -14.6 to 14.6; the promenade is the front strip.
 const PAVED_HALF := 14.4
 const PROMENADE_Z := Vector2(11.5, 14.4)
@@ -29,6 +35,14 @@ const INDOOR_AMBIENT_ENERGY := 0.3
 ## grey (from the alert's drain until every colour is back) it turns to this
 ## direction (degrees), as the colour wave runs.
 const GREY_SUN_ROTATION := Vector3(-67.9, 152.6, -167.9)
+
+## The sky: the flat background colour, seen above the forest where the sea ends.
+## The Sea plane's far edge sits just behind the forest, so it reads as the
+## horizon. The sky turns with the sun when the town turns colourful.
+## The tonemap and glow brighten the background, so these are set darker than
+## they show: #0066ff shows as about #0d8cf3 (the art's sky is #008af4).
+@export var sky_grey := Color(0.17, 0.23, 0.33)
+@export var sky_bright := Color("#0066ff")
 
 @onready var nav_region: NavigationRegion3D = $NavRegion
 @onready var buildings: Node3D = $NavRegion/Buildings
@@ -56,6 +70,7 @@ var _night_sun_rotation: Vector3
 var _bright_sun: Quaternion
 var _outdoor_sun: Quaternion
 var _sun_tween: Tween
+var _sky_tween: Tween
 var _indoor := false
 var _paver_mm: MultiMesh
 var _paver_xf: Array[Transform3D] = []
@@ -75,6 +90,7 @@ func _ready() -> void:
 	_bright_sun = sun.quaternion
 	_outdoor_sun = _bright_sun if ColorFX.colourful else _grey_sun()
 	_put_outdoor_sun()
+	_night_env.background_color = sky_bright if ColorFX.colourful else sky_grey
 	ColorFX.colourful_changed.connect(_on_colourful)
 	_indoor_env = _make_indoor_env()
 	_build_pavers()
@@ -95,6 +111,8 @@ func _process(delta: float) -> void:
 func set_indoor(on: bool) -> void:
 	_indoor = on
 	world_env.environment = _indoor_env if on else _night_env
+	for m in SEA_MATERIALS:
+		m.set_shader_parameter("force_grey", 1.0 if on else 0.0)
 	sun.light_color = Color(1.0, 0.96, 0.9) if on else _night_sun_color
 	sun.light_energy = INDOOR_SUN_ENERGY if on else _night_sun_energy
 	if on:
@@ -132,6 +150,18 @@ func _put_outdoor_sun() -> void:
 
 func _on_colourful(on: bool, duration: float) -> void:
 	_turn_sun(_bright_sun if on else _grey_sun(), duration)
+	_turn_sky(sky_bright if on else sky_grey, duration)
+
+
+## The outdoor sky only; the rooms keep their own environment.
+func _turn_sky(to: Color, duration: float) -> void:
+	if _sky_tween and _sky_tween.is_valid():
+		_sky_tween.kill()
+	if duration <= 0.0:
+		_night_env.background_color = to
+		return
+	_sky_tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_sky_tween.tween_property(_night_env, "background_color", to, duration)
 
 
 func _make_indoor_env() -> Environment:
