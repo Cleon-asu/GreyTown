@@ -51,8 +51,8 @@
 [ext_resource type="ArrayMesh" path="res://world/forest/front_back.res" id="61_clump_front_back"]
 [ext_resource type="ArrayMesh" path="res://world/forest/front_corner.res" id="61_clump_front_corner"]
 [ext_resource type="ArrayMesh" path="res://world/forest/front_left.res" id="61_clump_front_left"]
-[ext_resource type="ArrayMesh" path="res://world/forest/front_right.res" id="61_clump_front_right"]
 [ext_resource type="ArrayMesh" path="res://world/forest/mid_back.res" id="61_clump_mid_back"]
+[ext_resource type="ArrayMesh" path="res://world/forest/front_right.res" id="61_clump_front_right"]
 [ext_resource type="ArrayMesh" path="res://world/forest/mid_left.res" id="61_clump_mid_left"]
 
 [sub_resource type="Environment" id="Env"]
@@ -372,74 +372,14 @@ mesh = ExtResource("61_clump_front_right")
 script = ExtResource("60_forest_clump")
 bake_path = "res://world/forest/front_right.res"
 
-[node name="Puff00" type="MeshInstance3D" parent="Forest/FrontRight" unique_id=68225269]
-transform = Transform3D(6.108, 0, 2.0521, 0, 6, 0, -2.2231, 0, 5.6382, 21.5, 1.2, -20)
+[node name="Puff00" type="MeshInstance3D" parent="Forest/FrontRight" unique_id=1237978512]
+transform = Transform3D(9.2, 0, 0, 0, 8, 0, 0, 0, 9.2, 21.5, 2, -22)
 visible = false
 cast_shadow = 0
 mesh = SubResource("ForestMeshFront")
 
-[node name="Puff01" type="MeshInstance3D" parent="Forest/FrontRight" unique_id=1454926633]
-transform = Transform3D(4.3301, 0, -2.6, 0, 4.6, 0, 2.5, 0, 4.5033, 25.8, 0.4, -16.5)
-visible = false
-cast_shadow = 0
-mesh = SubResource("ForestMeshFront")
-
-[node name="Puff02" type="MeshInstance3D" parent="Forest/FrontRight" unique_id=1323375495]
-transform = Transform3D(5.9088, 0, 0.9551, 0, 5.5, 0, -1.0419, 0, 5.4164, 24.5, 0.8, -24)
-visible = false
-cast_shadow = 0
-mesh = SubResource("ForestMeshFront")
-
-[node name="Puff03" type="MeshInstance3D" parent="Forest/FrontRight" unique_id=30384817]
-transform = Transform3D(4.2, 0, 0, 0, 4, 0, 0, 0, 4.2, 21.8, -0.2, -15)
-visible = false
-cast_shadow = 0
-mesh = SubResource("ForestMeshFront")
-
-[node name="Puff04" type="MeshInstance3D" parent="Forest/FrontRight" unique_id=10549075]
-transform = Transform3D(3.6, 0, 0, 0, 3.6, 0, 0, 0, 3.6, 23, 5.8, -20.5)
-visible = false
-cast_shadow = 0
-mesh = SubResource("ForestMeshFront")
-
-[node name="Puff05" type="MeshInstance3D" parent="Forest/FrontRight" unique_id=932167261]
-transform = Transform3D(7, 0, 0, 0, 6.5, 0, 0, 0, 7, 18, 1, -24.5)
-visible = false
-cast_shadow = 0
-mesh = SubResource("ForestMeshFront")
-
-[node name="Puff06" type="MeshInstance3D" parent="Forest/FrontRight" unique_id=301276784]
-transform = Transform3D(6.5, 0, 0, 0, 6, 0, 0, 0, 6.5, 24.5, 1, -29)
-visible = false
-cast_shadow = 0
-mesh = SubResource("ForestMeshFront")
-
-[node name="Puff07" type="MeshInstance3D" parent="Forest/FrontRight" unique_id=42062045]
-transform = Transform3D(8.5, 0, 0, 0, 8, 0, 0, 0, 8.5, 15.5, 2, -31)
-visible = false
-cast_shadow = 0
-mesh = SubResource("ForestMeshFront")
-
-[node name="Puff08" type="MeshInstance3D" parent="Forest/FrontRight" unique_id=1898106104]
-transform = Transform3D(8, 0, 0, 0, 7.5, 0, 0, 0, 8, 23.5, 1.5, -35)
-visible = false
-cast_shadow = 0
-mesh = SubResource("ForestMeshFront")
-
-[node name="Puff09" type="MeshInstance3D" parent="Forest/FrontRight" unique_id=980557519]
-transform = Transform3D(5.5, 0, 0, 0, 5, 0, 0, 0, 5.5, 27.5, 0.8, -27)
-visible = false
-cast_shadow = 0
-mesh = SubResource("ForestMeshFront")
-
-[node name="Puff10" type="MeshInstance3D" parent="Forest/FrontRight" unique_id=1306727853]
-transform = Transform3D(8.5, 0, 0, 0, 8, 0, 0, 0, 8.5, 3, 2.5, -34)
-visible = false
-cast_shadow = 0
-mesh = SubResource("ForestMeshFront")
-
-[node name="Puff11" type="MeshInstance3D" parent="Forest/FrontRight" unique_id=485047443]
-transform = Transform3D(7.5, 0, 0, 0, 7, 0, 0, 0, 7.5, 8.5, 2, -28)
+[node name="Puff01" type="MeshInstance3D" parent="Forest/FrontRight" unique_id=248954544]
+transform = Transform3D(10.5, 0, 0, 0, 9.5, 0, 0, 0, 10.5, 14.802124, 3, -25.008194)
 visible = false
 cast_shadow = 0
 mesh = SubResource("ForestMeshFront")

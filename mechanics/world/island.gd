@@ -8,6 +8,12 @@ const STONE := preload("res://art/materials/m_stone.tres")
 const SOIL := preload("res://art/materials/m_soil.tres")
 const PLANT := preload("res://art/materials/m_plant.tres")
 const BLOOM := preload("res://art/materials/m_bloom.tres")
+## The sea and its foam go grey while the spy is indoors, like the town around the
+## room (the colourful toon sea would be the only colour outside).
+const SEA_MATERIALS: Array[ShaderMaterial] = [
+	preload("res://art/materials/m_sea.tres"),
+	preload("res://art/materials/m_sea_foam.tres"),
+]
 ## The paving covers x and z from -14.6 to 14.6; the promenade is the front strip.
 const PAVED_HALF := 14.4
 const PROMENADE_Z := Vector2(11.5, 14.4)
@@ -103,6 +109,8 @@ func _process(delta: float) -> void:
 func set_indoor(on: bool) -> void:
 	_indoor = on
 	world_env.environment = _indoor_env if on else _night_env
+	for m in SEA_MATERIALS:
+		m.set_shader_parameter("force_grey", 1.0 if on else 0.0)
 	sun.light_color = Color(1.0, 0.96, 0.9) if on else _night_sun_color
 	sun.light_energy = INDOOR_SUN_ENERGY if on else _night_sun_energy
 	if on:
