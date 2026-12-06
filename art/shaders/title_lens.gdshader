@@ -18,8 +18,13 @@ uniform vec2 lens_uv = vec2(0.5, 0.48);
 uniform float aspect = 1.7778;
 // In screen heights.
 uniform float radius = 0.47;
-// The town's grey (the greyable shader's grey_tint).
-uniform vec3 grey_tint : source_color = vec3(0.70, 0.77, 0.87);
+// The grey under the lens: a little bluer than the town's grey (the greyable
+// shader's grey_tint, 0.70, 0.77, 0.87), so the title reads as a cool blue-grey.
+uniform vec3 grey_tint : source_color = vec3(0.60, 0.71, 0.90);
+// Contrast of the grey under the lens, around mid grey (1 = as the screen shows it).
+uniform float contrast : hint_range(0.5, 2.0) = 1.4;
+// Brightness of the grey under the lens, after the contrast (1 = as the screen shows it).
+uniform float brightness : hint_range(0.3, 1.5) = 0.85;
 uniform vec4 ring_color : source_color = vec4(0.96, 0.95, 0.91, 1.0);
 uniform vec2 handle_dir = vec2(1.0, 1.0);
 // How far the handle reaches, as a multiple of the radius.
@@ -56,6 +61,7 @@ void fragment() {
 		scene = mix(pic, scene, live);
 	}
 	float luma = dot(scene, vec3(0.299, 0.587, 0.114));
+	luma = clamp((luma - 0.5) * contrast + 0.5, 0.0, 1.0) * brightness;
 	vec3 tint = grey_tint / dot(grey_tint, vec3(0.299, 0.587, 0.114));
 	vec3 grey = vec3(luma) * tint;
 
