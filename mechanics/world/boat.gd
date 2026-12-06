@@ -7,6 +7,8 @@ extends Node3D
 ## The bow points to +X (out to sea); the stern, with the plank, faces the beach.
 
 signal departed(boat: Boat)
+## Out of sight, just before it is removed, with the people aboard.
+signal sailed(boat: Boat, riders: Array)
 
 enum State { ARRIVING, DOCKED, LEAVING }
 
@@ -17,7 +19,7 @@ const TRIM := preload("res://art/materials/m_fabric_red.tres")
 const CAPACITY := 3
 ## How long the boat waits after the last person boards, and the longest it waits for
 ## someone who is on the way (s).
-const WAIT_AFTER_BOARDING := 3.0
+const WAIT_AFTER_BOARDING := 2.0
 const WAIT_FOR_RUNNERS := 25.0
 const SAIL_SPEED := 5.0
 ## How far it sails before it is removed (m); far past the edge of the camera's view.
@@ -109,6 +111,7 @@ func _process(delta: float) -> void:
 		State.LEAVING:
 			position.x += SAIL_SPEED * 0.6 * delta + (position.x - _dock_x) * 0.12 * delta
 			if position.x > _dock_x + SAIL_DISTANCE:
+				sailed.emit(self, _riders.duplicate())
 				queue_free()
 
 

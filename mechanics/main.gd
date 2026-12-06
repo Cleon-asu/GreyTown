@@ -1204,7 +1204,7 @@ func _drop_phone() -> void:
 	var runner: Npc
 	for n in island.crowd.get_children():
 		var npc := n as Npc
-		if npc and not npc.films and (runner == null
+		if npc and not npc.films and not npc.away and (runner == null
 				or npc.global_position.distance_to(at) < runner.global_position.distance_to(at)):
 			runner = npc
 	if runner:

@@ -1,21 +1,20 @@
 class_name CrowdDirector
 extends Node3D
-## Keeps the town busy: now and then someone steps out from behind a building, runs (or strolls,
-## in calm moments) to the edge of the island and leaves into the forest, off the beach, or by
-## boat. Nobody is ever seen appearing or vanishing: people are brought in and removed only
-## while hidden (behind a building or off screen), so nothing keeps running for people who are
-## gone.
+## Keeps the town busy: now and then someone steps out from behind a building and runs (or
+## strolls, in calm moments) to the boats off the beach and sails away. The named walkers
+## (Npc1, 2, 3, 5, 13, 14) do the same in panic, but they only leave for a while: they come back
+## from behind a building later, so their lines are never gone for good. Extra people are made
+## when they step out and freed when their boat has sailed, so nothing keeps running for people
+## who are gone.
 ##
 ## How hard the crowd runs follows the story (GameState.phase): a calm stroll in the opening, then
 ## constant panic from the shark alert on that fades with every solved case (slower, fewer
-## people, always heading for an exit), and once the last case is solved everyone gathers at the
+## people, always heading for a boat), and once the last case is solved everyone gathers at the
 ## bell tower in a protest (see _begin_protest).
 ##
 ## Marker3D children, all on the island:
 ## - Spawns: where people step out. Each must be on the walkable ground and hidden behind a
 ##   building (Island.is_behind_building), or the director skips it while it is in view.
-## - Exits: where they leave, on the edge of the island where the forest is. They walk a few
-##   metres on into the trees.
 ## - Boats: where a boat is moored (its dock position); boats are made at game start.
 
 const MODELS := [
@@ -45,21 +44,22 @@ const PROTEST_RADII := Vector2(3.0, 7.4)
 const PROTEST_ARC := 75.0
 const PROTEST_SPACING := 1.1
 const DOOR_LANE := 1.4
-## Walking into the trees: how far past the island's edge (m).
-const FOREST_DEPTH := 6.0
 ## Nobody walks longer than this (s); a person stuck somewhere is removed.
 const FAILSAFE := 90.0
-const MIN_TRIP := 9.0
 ## A boat sails in this long after the last one left (s).
-const BOAT_GAP := Vector2(6.0, 12.0)
+const BOAT_GAP := Vector2(3.0, 6.0)
+## How often the named walkers look for a free boat in panic (s), and how long they stay away
+## after sailing (s).
+const STORY_CHECK := 1.5
+const STORY_AWAY := Vector2(20.0, 40.0)
 
 var _island: Island
 var _spawns := []
-var _exits := []
 var _boat_slots := []
 var _boats := []
 var _people := []
 var _next := 3.0
+var _story_next := 2.0
 var _counter := 0
 var _phase := -1
 var _protest := false
@@ -72,8 +72,6 @@ func _ready() -> void:
 	_island = get_parent() as Island
 	for m in $Spawns.get_children():
 		_spawns.append(m)
-	for m in $Exits.get_children():
-		_exits.append(m)
 	for m in $Boats.get_children():
 		_boat_slots.append(m)
 	# The first boats are already there when the game starts (after the island is ready).
@@ -91,6 +89,7 @@ func _add_boat(slot: Marker3D, from_sea: bool) -> void:
 	boat.set_meta("slot", slot)
 	_island.crowd.add_child(boat)
 	boat.departed.connect(_on_boat_departed)
+	boat.sailed.connect(_on_boat_sailed)
 	if from_sea:
 		boat.arrive_from_sea()
 	_boats.append(boat)
@@ -100,6 +99,17 @@ func _on_boat_departed(boat: Boat) -> void:
 	_boats.erase(boat)
 	var slot: Marker3D = boat.get_meta("slot")
 	get_tree().create_timer(randf_range(BOAT_GAP.x, BOAT_GAP.y)).timeout.connect(_add_boat.bind(slot, true))
+
+
+## The boat is gone: extra people on it go with it (freed); a named walker is only away.
+func _on_boat_sailed(_boat: Boat, riders: Array) -> void:
+	for r in riders:
+		var npc := r as Npc
+		if npc and is_instance_valid(npc) and npc.has_meta("story"):
+			npc.reparent(_island.crowd, false)
+			npc.go_away()
+			get_tree().create_timer(randf_range(STORY_AWAY.x, STORY_AWAY.y)).timeout.connect(
+					_return_story.bind(npc, false))
 
 
 ## The story phase the crowd follows (a match is always at the full panic of case 1).
@@ -127,6 +137,10 @@ func _process(delta: float) -> void:
 	if phase != _phase:
 		_phase = phase
 		_phase_changed()
+	_story_next -= delta
+	if _story_next <= 0.0:
+		_story_next = STORY_CHECK
+		_send_story_walkers()
 	_next -= delta
 	if _next > 0.0:
 		return
@@ -146,9 +160,18 @@ func _process(delta: float) -> void:
 
 func _phase_changed() -> void:
 	var speed: float = _level()["speed"]
+	# (In a multiplayer match the named walkers stay: the crowd surge uses them.)
+	var panic := _story_phase() >= 1 and _story_phase() < GameState.FINALE and not Net.in_match
 	for n in _island.crowd.get_children():
 		if n is Npc:
-			(n as Npc).speed_scale = speed
+			var npc := n as Npc
+			npc.speed_scale = speed
+			# In panic the named walkers go for the boats instead of strolling about at random.
+			if _is_story_walker(npc):
+				npc.wander_enabled = not panic
+				npc.set_meta("story", true)
+				if npc.away and not panic:
+					_return_story(npc, _story_phase() <= 0)
 	if _story_phase() >= GameState.FINALE:
 		if not _protest:
 			_begin_protest()
@@ -166,43 +189,16 @@ func _spawn() -> bool:
 		return false
 	var from: Marker3D = spawns.pick_random()
 	var start := NavigationServer3D.map_get_closest_point(map, from.global_position)
-	var exits := _exits.filter(func(m): return m.global_position.distance_to(start) > MIN_TRIP)
 	var boat := _open_boat()
-	var choices: Array = exits.duplicate()
-	if boat:
-		# A boat is one more way out (as likely as two of the others, so it is not rare).
-		choices.append(boat)
-		choices.append(boat)
-	if _protest:
-		choices = ["protest"]   # nobody leaves any more: everyone goes to the tower
-	if choices.is_empty():
-		return false
-	var goal = choices.pick_random()
+	var kind := "boat"
 	var path := PackedVector3Array()
-	var kind := "forest"
-	if goal is String:
-		kind = "protest"
+	if _protest:
+		kind = "protest"   # nobody leaves any more: everyone goes to the tower
 		path = _slot_path(map, start)
-		if path.is_empty():
-			return false
-	elif goal is Boat:
-		kind = "boat"
-		boat = goal
-		path = _path(map, start, boat.plank_start())
-		if path.is_empty():
-			return false
-		boat.reserve()
-		path.append(boat.plank_start())
-		path.append(boat.deck_point())
-	else:
-		var exit: Marker3D = goal
-		path = _path(map, start, exit.global_position)
-		if path.is_empty():
-			return false
-		# Straight on past the edge of the walkable ground, away from the middle.
-		var out := path[path.size() - 1] - ColorFX.ISLAND_CENTER
-		out.y = 0.0
-		path.append(path[path.size() - 1] + out.normalized() * FOREST_DEPTH)
+	elif boat:
+		path = _boat_path(map, start, boat)
+	if path.is_empty():
+		return false
 	_counter += 1
 	var person := Npc.new()
 	person.name = "Walker%d" % _counter
@@ -225,6 +221,74 @@ func _spawn() -> bool:
 	return true
 
 
+## The way to a boat's plank and across it to the deck; reserves the place. Empty: no way.
+func _boat_path(map: RID, from: Vector3, boat: Boat) -> PackedVector3Array:
+	var path := _path(map, from, boat.plank_start())
+	if path.is_empty():
+		return path
+	boat.reserve()
+	path.append(boat.plank_start())
+	path.append(boat.deck_point())
+	return path
+
+
+func _is_story_walker(npc: Npc) -> bool:
+	return not str(npc.name).begins_with("Walker") and npc.wander_radius > 0.0
+
+
+## In panic the named walkers run for a free boat, one at a time as boats come in.
+func _send_story_walkers() -> void:
+	if _story_phase() < 1 or _story_phase() >= GameState.FINALE or Net.in_match \
+			or not _island.crowd.is_visible_in_tree():
+		return
+	var map := _island.get_world_3d().navigation_map
+	if NavigationServer3D.map_get_iteration_id(map) == 0:
+		return
+	for n in _island.crowd.get_children():
+		var npc := n as Npc
+		if npc == null or not _is_story_walker(npc) or npc.away or npc.is_on_route() or npc.is_protesting():
+			continue
+		var boat := _open_boat()
+		if boat == null:
+			return
+		var path := _boat_path(map, npc.global_position, boat)
+		if path.is_empty():
+			continue
+		npc.set_mode(Npc.Mode.PANIC)
+		npc.set_meta("story", true)
+		npc.set_meta("kind", "boat")
+		npc.set_meta("boat", boat)
+		npc.route_finished.connect(_on_arrived.bind(npc), CONNECT_ONE_SHOT)
+		npc.follow(path)
+		return   # one at a time: the next one goes at the next check
+
+
+## A named walker is back from the boats: steps out from behind a building (or, on a restart,
+## stands at home).
+func _return_story(npc, at_home: bool) -> void:   # untyped: it may have been freed
+	if not is_instance_valid(npc) or not npc.away:
+		return
+	var map := _island.get_world_3d().navigation_map
+	var pos: Vector3 = npc.home
+	if not at_home:
+		var hidden := _spawns.filter(func(m): return _island.is_unseen(m.global_position))
+		if not hidden.is_empty():
+			pos = NavigationServer3D.map_get_closest_point(map, (hidden.pick_random() as Marker3D).global_position)
+	if npc.has_meta("boat"):
+		npc.remove_meta("boat")
+	if npc.has_meta("kind"):
+		npc.remove_meta("kind")
+	npc.return_to(pos)
+	if _protest:
+		# Back during the protest: straight to the tower.
+		var path := _slot_path(map, pos)
+		if not path.is_empty():
+			npc.set_mode(Npc.Mode.PANIC)
+			npc.set_meta("kind", "protest")
+			npc.route_finished.connect(_on_arrived.bind(npc), CONNECT_ONE_SHOT)
+			npc.follow(path)
+
+
 func _path(map: RID, from: Vector3, to: Vector3) -> PackedVector3Array:
 	var goal := NavigationServer3D.map_get_closest_point(map, to)
 	var path := NavigationServer3D.map_get_path(map, from, goal, true)
@@ -233,7 +297,7 @@ func _path(map: RID, from: Vector3, to: Vector3) -> PackedVector3Array:
 	return path
 
 
-## The boat this person is heading for (null if they head for the forest).
+## The boat this person is heading for (null if none).
 func _boat_of(person) -> Variant:
 	return person.get_meta("boat") if person.has_meta("boat") else null
 
@@ -264,6 +328,8 @@ func _remove(person, forced: bool) -> void:   # untyped: it may have been freed 
 		return
 	if person.has_meta("kind") and person.get_meta("kind") == "protest":
 		return   # protesters stay
+	if person.has_meta("story"):
+		return   # the named walkers are never removed; they only sail away for a while
 	var boat: Variant = _boat_of(person)
 	if boat != null and is_instance_valid(boat) and person.get_parent() == boat:
 		return   # aboard: it leaves with the boat

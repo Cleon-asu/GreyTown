@@ -48,8 +48,15 @@ signal route_finished
 const ARRIVE := 0.25
 
 var mode := Mode.CALM
+## False: no strolling about at random (the crowd director sends them somewhere instead).
+var wander_enabled := true
+## Sailed away on a boat for a while: out of the world until it comes back.
+var away := false
 ## Where a wanderer lives (world).
 var _home := Vector3.ZERO
+var home: Vector3:
+	get:
+		return _home
 ## The points still to walk (world), and whether they came from `follow` (not a wander).
 var _route := PackedVector3Array()
 var _route_i := 0
@@ -173,6 +180,25 @@ func settle() -> void:
 	set_process(false)
 
 
+## Sails off: hidden, out of reach of clicks, and not thinking, until return_to().
+func go_away() -> void:
+	settle()
+	away = true
+	visible = false
+	global_position = Vector3(0.0, -60.0, 0.0)
+
+
+## Back from the boats at `pos` (world).
+func return_to(pos: Vector3) -> void:
+	away = false
+	global_position = pos
+	visible = true
+	scale = Vector3.ONE
+	_visual.position.y = 0.0
+	_rest = 0.0
+	set_process(true)
+
+
 ## True while a route is being walked.
 func is_on_route() -> bool:
 	return _on_route
@@ -253,7 +279,7 @@ func _step_walk(delta: float) -> float:
 			_on_route = false
 			route_finished.emit()
 			return 0.0
-		if wander_radius > 0.5 and not _pick_wander():
+		if wander_radius > 0.5 and wander_enabled and not _pick_wander():
 			_rest = 0.5   # nowhere to go yet (or boxed in): try again shortly
 		return 0.0
 	var speed := (panic_speed if mode == Mode.PANIC else calm_speed) * _pace * speed_scale
