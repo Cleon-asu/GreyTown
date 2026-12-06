@@ -33,6 +33,15 @@ const INDOOR_SUN_ROTATION := Vector3(-65, 10, 0)
 const INDOOR_SUN_ENERGY := 0.8
 ## How bright the shadows are inside (the ambient light). Lower = darker shadows.
 const INDOOR_AMBIENT_ENERGY := 0.3
+## The rooms share the grey town's cool night look so they do not stand apart
+## from the street outside: a blue-grey sun and shadow, the same filmic tonemap,
+## and a firmer contrast. Saturation stays a little higher than outdoors so the
+## clues still read.
+const INDOOR_SUN_COLOR := Color(0.84, 0.89, 1.0)
+const INDOOR_AMBIENT_COLOR := Color(0.66, 0.73, 0.9)
+const INDOOR_EXPOSURE := 1.05
+const INDOOR_CONTRAST := 1.25
+const INDOOR_SATURATION := 0.8
 ## Outside, the sun in island.tscn is the colourful town's sun. While the town is
 ## grey (from the alert's drain until every colour is back) it turns to this
 ## direction (degrees), as the colour wave runs.
@@ -110,7 +119,7 @@ func _ready() -> void:
 			_night_env.adjustment_saturation, _night_env.adjustment_contrast]
 	_turn_look(ColorFX.colourful, 0.0)
 	ColorFX.colourful_changed.connect(_on_colourful)
-	_indoor_env = _make_indoor_env()
+	_indoor_env = make_indoor_env()
 	_build_pavers()
 	_build_planters()
 
@@ -131,7 +140,7 @@ func set_indoor(on: bool) -> void:
 	world_env.environment = _indoor_env if on else _night_env
 	for m in SEA_MATERIALS:
 		m.set_shader_parameter("force_grey", 1.0 if on else 0.0)
-	sun.light_color = Color(1.0, 0.96, 0.9) if on else _night_sun_color
+	sun.light_color = INDOOR_SUN_COLOR if on else _night_sun_color
 	sun.light_energy = INDOOR_SUN_ENERGY if on else _night_sun_energy
 	if on:
 		sun.rotation_degrees = INDOOR_SUN_ROTATION
@@ -203,13 +212,19 @@ func _turn_look(on: bool, duration: float) -> void:
 	_look_tween.tween_property(_night_env, "adjustment_contrast", to[3], duration)
 
 
-func _make_indoor_env() -> Environment:
+## The rooms' environment (also used by the interior preview tool).
+static func make_indoor_env() -> Environment:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0.36, 0.6, 0.85)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color.WHITE
+	env.ambient_light_color = INDOOR_AMBIENT_COLOR
 	env.ambient_light_energy = INDOOR_AMBIENT_ENERGY
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_exposure = INDOOR_EXPOSURE
+	env.adjustment_enabled = true
+	env.adjustment_contrast = INDOOR_CONTRAST
+	env.adjustment_saturation = INDOOR_SATURATION
 	return env
 
 

@@ -151,7 +151,11 @@ func _input(event: InputEvent) -> void:
 		return
 	var pressed := false
 	if event is InputEventKey:
-		pressed = (event as InputEventKey).pressed and not (event as InputEventKey).echo
+		var key := event as InputEventKey
+		# Debug builds: leave main.gd's debug keys (Ctrl/Alt+number, F9) alone.
+		if OS.is_debug_build() and (key.ctrl_pressed or key.alt_pressed or key.keycode == KEY_F9):
+			return
+		pressed = key.pressed and not key.echo
 	elif event is InputEventMouseButton:
 		pressed = (event as InputEventMouseButton).pressed
 	elif event is InputEventScreenTouch:

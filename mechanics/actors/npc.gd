@@ -367,6 +367,8 @@ func _build() -> void:
 		_hand.add_child(_phone)
 	else:
 		_phone = _part(phone_mesh, Vector3.ZERO)
+	# Like the character, the phone casts no shadow (a lone floating phone shadow looks wrong).
+	_phone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var area := Area3D.new()
 	area.collision_layer = LAYER_INTERACT
 	area.collision_mask = 0

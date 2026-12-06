@@ -37,18 +37,12 @@ func _ready() -> void:
 func _build_world() -> void:
 	# The same light as island.gd's indoor look.
 	var world_env := WorldEnvironment.new()
-	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.36, 0.6, 0.85)
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color.WHITE
-	env.ambient_light_energy = Island.INDOOR_AMBIENT_ENERGY
-	world_env.environment = env
+	world_env.environment = Island.make_indoor_env()
 	add_child(world_env)
 
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Island.INDOOR_SUN_ROTATION
-	sun.light_color = Color(1.0, 0.96, 0.9)
+	sun.light_color = Island.INDOOR_SUN_COLOR
 	sun.light_energy = Island.INDOOR_SUN_ENERGY
 	sun.shadow_enabled = true
 	sun.shadow_blur = 0.0

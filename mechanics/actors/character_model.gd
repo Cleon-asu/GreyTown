@@ -492,11 +492,12 @@ func _half_disc(rx: float, ry: float, back: float, front: float) -> ArrayMesh:
 	return st.commit()
 
 
-## Walking characters face only four directions: the screen's up, down, left
-## and right, the way WASD walks (the camera looks from +X +Z, so "down the
-## screen", towards the camera, is yaw 45 degrees). The eyes are only ever seen
+## Walking characters face only four directions, the screen's diagonals, so the
+## body is always seen three-quarter on: yaw 0 is lower left, 90 lower right, 180
+## upper right and -90 upper left (the camera looks from +X +Z, so straight down
+## the screen, towards the camera, is yaw 45 degrees). The eyes are only ever seen
 ## from these four angles.
-const FACING_OFFSET := PI * 0.25
+const FACING_OFFSET := 0.0
 
 ## Returns the yaw (radians) to face for moving along `dir`. `current` is the
 ## facing returned last time: near a boundary between two facings it is kept, so
@@ -506,6 +507,13 @@ static func four_way_yaw(dir: Vector3, current: float, hysteresis_degrees := 12.
 	var want := atan2(dir.x, dir.z)
 	if absf(angle_difference(current, want)) < quarter * 0.5 + deg_to_rad(hysteresis_degrees):
 		return snap_yaw(current)
+	# Straight along a boundary (one WASD key, e.g. W after facing lower left):
+	# of the two facings either side, take the one the body turns to the least.
+	if absf(fposmod(want - FACING_OFFSET, quarter) - quarter * 0.5) < deg_to_rad(1.0):
+		var before := floorf((want - FACING_OFFSET) / quarter) * quarter + FACING_OFFSET
+		var after := before + quarter
+		var nearer := before if absf(angle_difference(current, before)) <= absf(angle_difference(current, after)) else after
+		return snap_yaw(nearer)
 	return snap_yaw(want)
 
 
