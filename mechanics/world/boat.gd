@@ -78,6 +78,16 @@ func deck_point() -> Vector3:
 	return global_position + Vector3(slot, DECK_Y, 0.0)
 
 
+## Who is aboard now.
+func riders() -> Array:
+	return _riders.duplicate()
+
+
+## Takes a person off the boat's list (they leave it without sailing).
+func release(person: Node3D) -> void:
+	_riders.erase(person)
+
+
 ## The person steps aboard and rides out of sight.
 func board(person: Npc) -> void:
 	_incoming = maxi(0, _incoming - 1)
