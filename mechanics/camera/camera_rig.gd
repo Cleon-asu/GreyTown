@@ -99,8 +99,12 @@ func is_following() -> bool:
 	return _target != null
 
 
-## Jumps straight to a position and zoom, without smoothing.
-func snap_to(pos: Vector3, new_zoom: float) -> void:
+## Jumps straight to a position and zoom, without smoothing. `rest_pitch` also
+## puts the pitch straight back to its resting angle (for a fixed shot that must
+## not drift, like the room view over the still town).
+func snap_to(pos: Vector3, new_zoom: float, rest_pitch := false) -> void:
+	if rest_pitch:
+		pitch_degrees = _base_pitch
 	global_position = pos
 	zoom = new_zoom
 	camera.size = new_zoom
