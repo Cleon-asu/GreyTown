@@ -199,6 +199,14 @@ func return_to(pos: Vector3) -> void:
 	set_process(true)
 
 
+## Gives up the route being walked (the person was going somewhere that no longer applies).
+func cancel_route() -> void:
+	_on_route = false
+	_route = PackedVector3Array()
+	_route_i = 0
+	_rest = randf_range(0.2, 1.0)
+
+
 ## True while a route is being walked.
 func is_on_route() -> bool:
 	return _on_route
