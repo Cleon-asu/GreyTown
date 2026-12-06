@@ -583,13 +583,13 @@ func _draw_spot(b: Button) -> void:
 	var petal_light := Color(1.0, 0.92, 0.45)
 	for i in 8:
 		var a := TAU * i / 8.0 + PI / 8.0
-		var tip := c + Vector2(cos(a), sin(a)) * 15.0
-		b.draw_circle(tip, 8.5, Color(UIStyle.INK, 0.55))
+		var tip := c + Vector2(cos(a), sin(a)) * 16.0
+		b.draw_circle(tip, 9.5, Color(UIStyle.INK, 0.55))
 	for i in 8:
 		var a := TAU * i / 8.0 + PI / 8.0
-		b.draw_circle(c + Vector2(cos(a), sin(a)) * 15.0, 7.0, petal)
-	b.draw_circle(c, 10.0, petal_light)
-	b.draw_circle(c, 5.0, petal)
+		b.draw_circle(c + Vector2(cos(a), sin(a)) * 16.0, 8.0, petal)
+	b.draw_circle(c, 11.0, petal_light)
+	b.draw_circle(c, 6.0, petal)
 	# Held on with the lens: a ring fills clockwise; full, the clue opens.
 	var i := _spot_buttons.find(b)
 	if _progress_spot and i >= 0 and _spot_targets[i] == _progress_spot and _progress > 0.0:
