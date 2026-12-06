@@ -179,12 +179,18 @@ func _phase_changed() -> void:
 			npc.speed_scale = speed
 			# In panic the named walkers go for the boats instead of strolling about at random.
 			if _is_story_walker(npc):
-				npc.wander_enabled = not panic
+				npc.wander_enabled = not panic and not _holds_story_walkers()
 				npc.set_meta("story", true)
 				if npc.away and not panic:
 					_return_story(npc, _story_phase() <= 0)
 	if not panic:
 		_release_story_walkers()
+	if _holds_story_walkers():
+		# After the release (it turns round the ones heading for a boat): everyone to their spot.
+		for n in _island.crowd.get_children():
+			var npc := n as Npc
+			if npc and _is_story_walker(npc):
+				_walk_home(npc)
 	if _story_phase() >= GameState.FINALE:
 		if not _protest:
 			_begin_protest()
@@ -285,6 +291,44 @@ func _boat_path(map: RID, from: Vector3, boat: Boat) -> PackedVector3Array:
 	return path
 
 
+## Case 4: the spy has to find and ask Npc1 to Npc5, so they stand still at home (no stroll, no run).
+func _holds_story_walkers() -> bool:
+	return _story_phase() == ASK_PHASE and not Net.in_match
+
+
+## True if a walk from `from` reaches (almost) `to` on the navigation map.
+func _connects(map: RID, from: Vector3, to: Vector3) -> bool:
+	var path := NavigationServer3D.map_get_path(map, from, to, true)
+	if path.size() < 2:
+		return false
+	var last := path[path.size() - 1]
+	return Vector2(last.x - to.x, last.z - to.z).length() < 1.5
+
+
+## Walks a named walker back to the spot it stands at (its home), and it stays there.
+func _walk_home(npc: Npc) -> void:
+	if npc.away or _protest:
+		return
+	var flat := Vector2(npc.global_position.x - npc.home.x, npc.global_position.z - npc.home.z)
+	if flat.length() < 0.6:
+		return
+	var map := _island.get_world_3d().navigation_map
+	if _connects(map, npc.global_position, npc.home):
+		npc.follow(NavigationServer3D.map_get_path(map, npc.global_position, npc.home, true))
+		return
+	# On the beach side (the rope closes the way for the spy, not for the crowd): back up the stairs
+	# the way the boat routes go down, then home.
+	if _stairs.is_empty():
+		if _island.is_unseen(npc.global_position):
+			npc.global_position = npc.home
+		return
+	var path := NavigationServer3D.map_get_path(map, npc.global_position, (_stairs[_stairs.size() - 1] as Marker3D).global_position, true)
+	for i in range(_stairs.size() - 2, -1, -1):
+		path.append((_stairs[i] as Marker3D).global_position)
+	path.append_array(NavigationServer3D.map_get_path(map, (_stairs[0] as Marker3D).global_position, npc.home, true))
+	npc.follow(path)
+
+
 ## True while the named walkers run for the boats: panic (cases 1 to 4), except the case
 ## where the spy has to ask them questions, and never in a multiplayer match.
 func _story_sails() -> bool:
@@ -331,6 +375,11 @@ func _return_story(npc, at_home: bool) -> void:   # untyped: it may have been fr
 	var pos: Vector3 = npc.home
 	if not at_home:
 		var hidden := _spawns.filter(func(m): return _island.is_unseen(m.global_position))
+		# Only from a place that connects to home (the beach is closed off by the rope), so the person
+		# never ends up on the wrong side.
+		var linked := hidden.filter(func(m): return _connects(map, m.global_position, npc.home))
+		if not linked.is_empty():
+			hidden = linked
 		if not hidden.is_empty():
 			pos = NavigationServer3D.map_get_closest_point(map, (hidden.pick_random() as Marker3D).global_position)
 	if npc.has_meta("boat"):
@@ -338,6 +387,8 @@ func _return_story(npc, at_home: bool) -> void:   # untyped: it may have been fr
 	if npc.has_meta("kind"):
 		npc.remove_meta("kind")
 	npc.return_to(pos)
+	if _holds_story_walkers():
+		_walk_home(npc)
 	if _protest:
 		# Back during the protest: straight to the tower.
 		var path := _slot_path(map, pos)

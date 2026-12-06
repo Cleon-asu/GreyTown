@@ -36,6 +36,15 @@ const CALM_WALK := 10.0
 ## East coast water ambience fades in past this X and reaches full volume on the beach.
 const COAST_WATER_START_X := 12.5
 const COAST_WATER_FULL_X := 16.5
+const BLUR_PAPER := preload("res://art/materials/blur_paper.gdshader")
+## How blurred the Town Hall paper is until its clue is found (fraction of the page width).
+const WALL_PAPER_BLUR := 0.022
+## How long the story text stays up, so it can be read (seconds).
+const OPENING_ALERT_SECONDS := 9.0
+const ALERT_SECONDS := 8.0
+const INTRO_SECONDS := 10.0
+const WALK_LINE_SECONDS := 12.0
+const CASE_HINT_SECONDS := 9.0
 const HINT_WALK := "WASD: walk     Click: use / talk     Wheel: zoom"
 const HINT_FULL := "WASD: walk     Click: use     Hold Space or right mouse: magnifier     I: inventory     Wheel: zoom"
 const HINT_MATCH := "WASD: walk     Click: use     Hold Space or right mouse: magnifier     B: board     Wheel: zoom"
@@ -84,6 +93,9 @@ var _calm_from := Vector3.ZERO
 ## Phase 1's intro line waits until the spy has read the dropped phone.
 var _intro_pending := false
 var _magnifier_told := false
+## The phase whose "use the magnifier to find clues" line was already shown (once per case).
+var _case_hint_phase := -1
+var _tool_hints: ToolHints
 ## The line kept in the bottom message line until the magnifier is used.
 var _explore_text := ""
 ## The kept line stays even after the magnifier is used, until the lead is known.
@@ -134,10 +146,10 @@ func _ready() -> void:
 	phone.decided.connect(_on_decided)
 	tip.continued.connect(_after_case)
 	# Makes the magnifier, the bag and the Phone hop when the player has to use them.
-	var tool_hints := ToolHints.new()
-	tool_hints.name = "ToolHints"
-	add_child(tool_hints)
-	tool_hints.setup(self, hud, phone)
+	_tool_hints = ToolHints.new()
+	_tool_hints.name = "ToolHints"
+	add_child(_tool_hints)
+	_tool_hints.setup(self, hud, phone)
 	story.started.connect(_begin_walk)
 	story.restart_requested.connect(_restart)
 	story.multiplayer_pressed.connect(lobby.open)
@@ -192,6 +204,7 @@ func _process(delta: float) -> void:
 		# (a phone, another message) can lose it before the magnifier is used.
 		if _explore_sticky and not GameState.lead_pending():
 			_show_explore_hint(false)
+			_say_case_hint()
 		if _explore_text != "" and hud.message_idle():
 			hud.say(_explore_text, 600.0)
 	_steer_spy()
@@ -249,7 +262,8 @@ func _steer_spy() -> void:
 func _controls_hint(text: String) -> String:
 	if not TouchStick.touch_device():
 		return text
-	return text.replace("WASD: walk", "Drag at the bottom left: walk").replace("Click:", "Tap:")
+	return text.replace("WASD: walk", "Drag at the bottom left: walk").replace("Click:", "Tap:") \
+		.replace("Press WASD to take a walk", "Drag at the bottom left to take a walk")
 
 
 func _input(event: InputEvent) -> void:
@@ -856,6 +870,7 @@ func _survey_finish(survey: Dictionary) -> void:
 	await _wait(4.0)
 	await _tween_camera(spy.global_position, rig.play_zoom, 1.0).finished
 	_resume_play()
+	_say_case_hint()
 
 
 func _pop_label(pos: Vector3, text: String) -> void:
@@ -964,16 +979,30 @@ func _hang_newspaper() -> void:
 	var mesh := QuadMesh.new()
 	mesh.size = Vector2(board.size.x, board.size.x * Newspaper.PAGE.y / Newspaper.PAGE.x)
 	quad.mesh = mesh
-	var mat := StandardMaterial3D.new()
-	mat.albedo_texture = vp.get_texture()
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-	mat.roughness = 1.0
+	# Blurred on the wall: the page can only be read in the big version (the clue), and once the
+	# clue is found the wall copy comes into focus.
+	var mat := ShaderMaterial.new()
+	mat.shader = BLUR_PAPER
+	mat.set_shader_parameter("page", vp.get_texture())
+	var found := GameState.is_collected("notice")
+	mat.set_shader_parameter("blur", 0.0 if found else WALL_PAPER_BLUR)
 	quad.material_override = mat
+	if not found:
+		GameState.scrap_collected.connect(_focus_wall_paper.bind(mat))
 	quad.position = Vector3(0, board.size.y / 2.0, board.size.z / 2.0 + 0.004)
 	board.add_child(quad)
 	# Draw it a few frames, then keep the picture.
 	get_tree().create_timer(0.5).timeout.connect(func():
 		vp.render_target_update_mode = SubViewport.UPDATE_DISABLED)
+
+
+## The newspaper clue is found: the paper on the wall comes into focus.
+func _focus_wall_paper(scrap: Dictionary, mat: ShaderMaterial) -> void:
+	if scrap.get("id", "") != "notice":
+		return
+	GameState.scrap_collected.disconnect(_focus_wall_paper.bind(mat))
+	create_tween().tween_method(func(v: float): mat.set_shader_parameter("blur", v),
+		WALL_PAPER_BLUR, 0.0, 0.6)
 
 
 ## A newspaper clue opens big over the screen, not inside the phone. Its link
@@ -1009,16 +1038,32 @@ func _on_phone_clue(_id: String) -> void:
 	_refresh_hud()
 
 
+## Every case: a line telling the player to use the magnifier to find the clues (once per case;
+## the first case says it with the longer "you're the spy" line instead).
+func _say_case_hint() -> void:
+	if _case_hint_phase == GameState.phase or Net.in_match or not _can_act():
+		return
+	_case_hint_phase = GameState.phase
+	# A case can have its own first instruction (case 3: go to the room); the default one is about
+	# the magnifier, and then its icon hops too.
+	var own: String = GameState.current_case().get("case_hint", "")
+	hud.say(own if own != "" else GameState.opening.get("case_hint", ""), CASE_HINT_SECONDS)
+	if own == "":
+		_tool_hints.want_magnifier()
+
+
 ## The case's opening line, then (once) how to use the magnifier.
 func _say_intro() -> void:
 	var line: String = GameState.current_case().get("intro_line", "")
-	hud.say(line, 7.0)
+	hud.say(line, INTRO_SECONDS)
 	if _magnifier_told:
 		return
 	_magnifier_told = true
-	await _wait(7.2 if line != "" else 0.5)
+	await _wait(INTRO_SECONDS + 0.2 if line != "" else 0.5)
 	if _can_act():
+		_case_hint_phase = GameState.phase
 		hud.say(GameState.opening.get("magnifier_line", ""), 9.0)
+		_tool_hints.want_magnifier()
 
 
 func _on_case_closed() -> void:
@@ -1062,7 +1107,7 @@ func _after_case() -> void:
 		island.set_crowd_mode(Npc.Mode.PHONES)
 		Audio.play_sfx("alert")
 		story.show_alert_card(true, alert)
-		await _wait(4.0)
+		await _wait(ALERT_SECONDS)
 		story.show_alert_card(false)
 	# The shark scare (cases 1 and 2) has the siren; the panic goes on through all four cases but
 	# fades (CrowdDirector). After case 4 the crowd gathers at the bell tower.
@@ -1083,7 +1128,12 @@ func _after_case() -> void:
 		_show_explore_hint(true, c.get("intro_line", ""))
 		_explore_sticky = true
 	else:
-		hud.say(c.get("intro_line", ""), 7.0)
+		hud.say(c.get("intro_line", ""), INTRO_SECONDS)
+		if not c.has("survey"):
+			var phase := GameState.phase
+			await _wait(INTRO_SECONDS + 0.2)
+			if GameState.phase == phase:
+				_say_case_hint()
 	if c.has("survey"):
 		_survey_start()
 
@@ -1133,8 +1183,26 @@ func _enter(b: Building) -> void:
 	_set_state(State.INSIDE)
 	hud.say(_interior.welcome, 6.0)
 	_room_puzzle_hint(true)
+	_room_magnifier_hint()
 	if Net.in_match:
 		director.spy_moved(b.building_id)
+
+
+## In a room, right after its first sentence: use the magnifier to look around (text and hop), while
+## clues of this case are still to be found here. The hotel (case 4) has its own hint.
+func _room_magnifier_hint() -> void:
+	if Net.in_match or not GameState.current_case().get("puzzle", {}).is_empty():
+		return
+	var room := _interior
+	await _wait(6.2)   # after the welcome line
+	if state != State.INSIDE or _interior != room or room == null or magnifier:
+		return
+	for n in room.find_children("*", "HiddenSpot", true, false):
+		var spot := n as HiddenSpot
+		if spot.phase == GameState.phase and spot.is_active():
+			hud.say(GameState.opening.get("room_hint", ""), CASE_HINT_SECONDS)
+			_tool_hints.want_magnifier()
+			return
 
 
 ## Phase 4, in the hotel: the task is written in the bottom line and the counter
@@ -1424,7 +1492,7 @@ func _begin_walk() -> void:
 	hud.set_hint(_controls_hint(HINT_WALK))
 	await _tween_camera(spy.global_position, rig.play_zoom, 1.6).finished
 	_resume_play()
-	hud.say(GameState.opening.get("walk_line", ""), 7.0)
+	hud.say(_controls_hint(GameState.opening.get("walk_line", "")), WALK_LINE_SECONDS)
 	_calm_from = spy.global_position
 	_calm_time = 0.0
 	_calm = true
@@ -1447,7 +1515,7 @@ func _trigger_alert() -> void:
 	# The camera pulls back over the town while the alert is read, so the color
 	# closing in can be seen.
 	_camera_wide(1.6)
-	await _wait(4.5)
+	await _wait(OPENING_ALERT_SECONDS)
 	story.show_alert_card(false)
 	story.hide_caption()
 	island.set_crowd_mode(Npc.Mode.PANIC)
