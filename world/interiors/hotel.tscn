@@ -176,32 +176,62 @@ position = Vector3(4.5, 0, 4.3)
 
 [node name="Clues" type="Node3D" parent="."]
 
-[node name="Spot_invoice" type="Marker3D" parent="Clues"]
-position = Vector3(-0.189, 1, -2.314)
+[node name="Spot_piece1" type="Marker3D" parent="Clues"]
+position = Vector3(-3.0, 0.25, -0.5)
 script = ExtResource("4_spot")
-scrap_id = "invoice"
+scrap_id = "piece_1"
+phase = 4
+
+[node name="Spot_piece2" type="Marker3D" parent="Clues"]
+position = Vector3(-1.2, 0.25, 1.8)
+script = ExtResource("4_spot")
+scrap_id = "piece_2"
+phase = 4
+
+[node name="Spot_piece3" type="Marker3D" parent="Clues"]
+position = Vector3(0.8, 0.25, 0.9)
+script = ExtResource("4_spot")
+scrap_id = "piece_3"
+phase = 4
+
+[node name="Spot_piece4" type="Marker3D" parent="Clues"]
+position = Vector3(2.0, 0.25, 2.8)
+script = ExtResource("4_spot")
+scrap_id = "piece_4"
+phase = 4
+
+[node name="Spot_piece5" type="Marker3D" parent="Clues"]
+position = Vector3(-3.6, 0.25, 3.0)
+script = ExtResource("4_spot")
+scrap_id = "piece_5"
+phase = 4
+
+[node name="Spot_piece6" type="Marker3D" parent="Clues"]
+position = Vector3(-0.8, 0.25, -1.4)
+script = ExtResource("4_spot")
+scrap_id = "piece_6"
 phase = 4
 
 [node name="Spot_payment" type="Marker3D" parent="Clues"]
 position = Vector3(-4.1, 1.5, -4.6)
 script = ExtResource("4_spot")
 scrap_id = "payment"
-phase = 4
+phase = 0
 
 [node name="Spot_seafront" type="Marker3D" parent="Clues"]
 position = Vector3(0.533, 1.85, -4.85)
 script = ExtResource("4_spot")
 scrap_id = "seafront"
-phase = 4
+phase = 0
 
 [node name="Spot_fund" type="Marker3D" parent="Clues"]
 position = Vector3(-4.5, 1.1, 1.143)
 script = ExtResource("4_spot")
 scrap_id = "fund"
-phase = 4
+phase = 0
 
 [node name="Spot_speech" type="Marker3D" parent="Clues"]
 position = Vector3(3.2, 1, -4.45)
 script = ExtResource("4_spot")
 scrap_id = "speech"
-phase = 4
+phase = 0

@@ -32,6 +32,8 @@ var collected: Array[String] = []
 var found_links: Array[int] = []
 ## Multiplayer only: Minister Vex's fake scraps planted in the open case.
 var runtime_scraps: Array = []
+## Phase 4: the survey of the townspeople is finished.
+var survey_done := false
 
 
 func _ready() -> void:
@@ -42,6 +44,7 @@ func _ready() -> void:
 
 func reset() -> void:
 	phase = 0
+	survey_done = false
 	collected.clear()
 	found_links.clear()
 	runtime_scraps.clear()
@@ -49,6 +52,7 @@ func reset() -> void:
 
 func start_phase(p: int) -> void:
 	phase = p
+	survey_done = false
 	collected.clear()
 	found_links.clear()
 	runtime_scraps.clear()
@@ -86,6 +90,8 @@ func lead_text() -> String:
 func lead_pending() -> bool:
 	if Net.in_match:
 		return false
+	if current_case().has("survey") and not survey_done:
+		return true
 	for s in scraps():
 		if s.has("npc_lines") and not is_collected(s["id"]):
 			return true

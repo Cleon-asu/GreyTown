@@ -25,6 +25,14 @@ It is no longer in the main .blend and is not re-exported.
 **Skeleton:** root, hips, spine, head, thigh.L/R, shin.L/R. The crowd rigs also have hat,
 arm.L/R and coat. Walk and run animate the legs and a small hip bob only.
 
+**Arms in panic:** the clips never move the arms, so `ArmFlail` (`mechanics/actors/arm_flail.gd`, a
+`SkeletonModifier3D` added by `CharacterModel`) turns the `arm.L` / `arm.R` bones in the model's axes:
+arms thrown up and flapping while a person runs in panic, raised and pumping with the chant at the
+protest. It needs the arm bones **and** a mesh weighted to them. Today that is tophat, baker, waiter and
+worker. `dress` has the bones but its arms are weighted to the hips, so they cannot move; `lady`, `boss`,
+`bomber` and `detective` have no arm bones. To get panic arms on those, re-export from Blender with
+the arms skinned to `arm.L` / `arm.R` (see `source/export_glb.py`); no code change is needed.
+
 **Clips:** `idle` is each character's own idle. `walk` / `run` are shared `DET_Walk` /
 `DET_Run` only on characters that move around the island. Coat, SuitEyes and the three kids
 have no action in the source and stay in their rest poses. The grandparents and reader loop
@@ -39,10 +47,15 @@ read from the game camera's high angle rather than from straight ahead. Turn off
 rest of the cast are plain spheres with no eyes. The detective also has hair on the back of
 the head (`CHR_Detective_HairBack`, `MW_det_hair`), hidden under the hat from the front.
 
-**Colour:** every imported material is replaced at runtime by the shared character toon shader.
-The delivered cast keeps its Blender base colours instead of joining the town-wide colour drain.
-Shared accent colour: blue RGB(0, 117, 200) (`MW_accent_blue`), used for the handbag, ties,
-the top-hat band, earrings, kids' shoes and backpacks and the worker's trims.
+**Colour:** every imported material is replaced at runtime by the shared character toon shader,
+keeping its Blender base colour. Each material joins the colour group of its hue, so people grey
+with the town and their clothes come back with the matching colour wave (`CharacterModel._group_for`):
+red group = pink, red, orange-red and brown; yellow = mustard, gold and orange-yellow; green;
+blue = blue, cyan and purple. Skin, shirts, trousers, black and grey are neutral: they come back as
+the town fills with colour. `GROUP_OVERRIDES` (material name -> group) fixes any one the rule gets
+wrong. Shared accent colour: blue RGB(0, 117, 200) (`MW_accent_blue`), used for the handbag, ties,
+the top-hat band, earrings, kids' shoes and backpacks and the worker's trims. Materials are shared by
+all characters with the same colours, so people who come and go cost nothing in `ColorFX`.
 
 **Polygon budget:** the .blend keeps full detail; the export reduces each character to
 about 4,500 triangles (about 72k for all sixteen, down from about 146k). The script bakes a

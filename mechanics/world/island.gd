@@ -57,6 +57,8 @@ const GREY_SUN_ROTATION := Vector3(-67.9, 152.6, -167.9)
 @onready var sun: DirectionalLight3D = $Sun
 
 var alert := false
+## What the crowd is doing now (people who arrive later start in it).
+var crowd_mode := Npc.Mode.CALM
 var _t := 0.0
 var _night_env: Environment
 var _indoor_env: Environment
@@ -178,9 +180,47 @@ func set_alert(on: bool) -> void:
 
 
 func set_crowd_mode(mode: Npc.Mode) -> void:
+	crowd_mode = mode
 	for n in crowd.get_children():
 		if n is Npc:
 			n.set_mode(mode)
+
+
+## True when a person standing at `pos` (feet) cannot be seen by the player: outside the
+## camera's view by at least `margin` metres, or hidden behind a building. The crowd uses
+## it to bring people in and to remove them without anyone noticing.
+func is_unseen(pos: Vector3, margin := 1.5) -> bool:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return true
+	var mid := pos + Vector3.UP * 1.0
+	var right := cam.global_basis.x * margin
+	var up := cam.global_basis.y * margin
+	var on_screen := false
+	for p in [mid, mid + right + up, mid + right - up, mid - right + up, mid - right - up]:
+		if cam.is_position_in_frustum(p):
+			on_screen = true
+			break
+	if not on_screen:
+		return true
+	return is_behind_building(pos)
+
+
+## True when a building stands between the camera and both the body and the head of a
+## person at `pos` (feet), whatever the camera shows.
+func is_behind_building(pos: Vector3) -> bool:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return false
+	var space := get_world_3d().direct_space_state
+	for h: float in [1.0, 1.9]:
+		var from: Vector3 = pos + Vector3.UP * h
+		var to_cam: Vector3 = cam.global_basis.z if cam.projection != Camera3D.PROJECTION_PERSPECTIVE \
+				else (cam.global_position - from).normalized()
+		var query := PhysicsRayQueryParameters3D.create(from, from + to_cam * 60.0, Building.LAYER_BUILDING)
+		if space.intersect_ray(query).is_empty():
+			return false
+	return true
 
 
 func get_building(id: String) -> Building:
@@ -277,7 +317,8 @@ func hide_street_in(rect: Rect2) -> void:
 			var p := _paver_xf[i].origin
 			if local.has_point(Vector2(p.x, p.z)):
 				_paver_mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ZERO), p))
-	for holder in [get_node_or_null("Props"), get_node_or_null("Planters")]:
+	for holder in [get_node_or_null("Props"), get_node_or_null("Planters"),
+			get_node_or_null("NavRegion/Hedges")]:
 		if holder == null:
 			continue
 		for n in holder.get_children():

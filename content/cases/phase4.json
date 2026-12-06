@@ -1,10 +1,9 @@
 {
   "phase": 4,
-  "case": "The order from the top",
-  "question": "Who benefits?",
-  "building": "townhall",
-  "lead": "Bots cost money. Search the Town Hall: who paid for them?",
-  "intro_line": "Somebody paid for all of this. Search the Town Hall.",
+  "case": "The 87% claim",
+  "question": "How many are really afraid?",
+  "building": "hotel",
+  "lead": "The Ministry says 87% are afraid. Is that true? Ask the people in town.",
   "barks": {
     "Npc1": [
       "Bots? Who would pay for bots?"
@@ -24,61 +23,159 @@
   },
   "scraps": [
     {
-      "id": "receipt",
-      "title": "The receipt",
-      "detail": "Paid in full by M. Vex",
+      "id": "vex_claim",
+      "start": true,
+      "title": "The Ministry's claim",
+      "detail": "\"87% are afraid\"",
+      "kind": "post",
+      "time": "2 min",
+      "text": "87% of Cascais is afraid of the shark. The Ministry will keep you safe. Our survey proves it.",
+      "stats": "41K shares",
+      "replies": "3.1K",
+      "reposts": "41K",
+      "likes": "88K",
+      "views": "1.2M",
+      "hint": "Is it true? Ask the people in town.",
+      "name": "Ministry of Public Safety",
+      "handle": "@ministry_safety",
+      "verified": true
+    },
+    {
+      "id": "piece_1",
+      "piece": true,
+      "title": "Strip of paper",
+      "detail": "Part of a torn sheet",
       "kind": "note",
-      "heading": "RECEIPT  ·  BuzzBoost Ltd.",
+      "heading": "Torn strip",
       "lines": [
-        "48 accounts x 3 days ......... 4,800 EUR",
-        "\"Shark campaign\" ................ 2,000 EUR",
-        "TOTAL PAID ........................ 6,800 EUR",
-        "Client: M. VEX"
+        "SURVEY SHEET",
+        "BuzzBoost Ltd."
       ]
     },
     {
-      "id": "email",
-      "title": "The email",
-      "detail": "From the Minister's office",
+      "id": "piece_2",
+      "piece": true,
+      "title": "Strip of paper",
+      "detail": "Part of a torn sheet",
       "kind": "note",
-      "heading": "EMAIL",
+      "heading": "Torn strip",
       "lines": [
-        "From: office@minister-vex.com",
-        "Subject: the shark",
-        "\"Keep the shark story trending until Sunday's vote. People who are scared want someone strong.  - V.\""
+        "Asked:",
+        "48 accounts",
+        "(all made today)"
       ]
     },
     {
-      "id": "flyer",
-      "title": "The flyer",
-      "detail": "Vote Vex: safe from sharks",
+      "id": "piece_3",
+      "piece": true,
+      "title": "Strip of paper",
+      "detail": "Part of a torn sheet",
       "kind": "note",
-      "heading": "CAMPAIGN FLYER",
+      "heading": "Torn strip",
       "lines": [
-        "VOTE VEX ON SUNDAY",
-        "\"The only one who will keep Cascais SAFE from the shark.\"",
-        "Minister Vex: no party, just you."
+        "Answered yes:",
+        "42 of 48 = 87%"
+      ]
+    },
+    {
+      "id": "piece_4",
+      "piece": true,
+      "title": "Strip of paper",
+      "detail": "Part of a torn sheet",
+      "kind": "note",
+      "heading": "Torn strip",
+      "lines": [
+        "Paid by:",
+        "the Ministry of",
+        "Public Safety"
+      ]
+    },
+    {
+      "id": "piece_5",
+      "piece": true,
+      "title": "Strip of paper",
+      "detail": "Part of a torn sheet",
+      "kind": "note",
+      "heading": "Torn strip",
+      "lines": [
+        "Invoice to:",
+        "Old Hotel,",
+        "Cascais"
+      ]
+    },
+    {
+      "id": "piece_6",
+      "piece": true,
+      "title": "Strip of paper",
+      "detail": "Part of a torn sheet",
+      "kind": "note",
+      "heading": "Torn strip",
+      "lines": [
+        "Client:",
+        "M. VEX"
       ]
     }
   ],
   "post": {
-    "prompt": "You know who paid. What do you post?",
+    "prompt": "The Ministry says 87% are afraid. What do you post?",
     "choices": [
       {
-        "text": "Minister Vex paid for the bots behind the shark scare, to win Sunday's vote. Here's the receipt and the email.",
+        "text": "The Ministry's 87% is fake: I asked people myself and nobody is afraid. Its survey asked 48 bot accounts, and Minister Vex paid for it.",
         "right": true
       },
       {
-        "text": "The computer centre made it all up for fun.",
-        "why": "Look at the receipt: someone paid for it. Ask who benefits."
+        "text": "87% of the town is afraid. Better stay home.",
+        "why": "You asked five people yourself, and nobody was afraid. Who did its survey ask?"
       },
       {
-        "text": "Nobody is to blame. It just went viral.",
-        "why": "It didn't just go viral: someone paid 6,800 EUR for it. Who gains if people are scared?"
+        "text": "Surveys are always right.",
+        "why": "Check who was asked: 48 fake accounts made today, not the people of Cascais."
       }
     ]
   },
-  "verdict": "Minister Vex exposed",
-  "skill": "Ask who benefits",
-  "habit": "Follow the money: who gains if you believe it?"
+  "verdict": "Vex's fake numbers exposed",
+  "skill": "Check the numbers",
+  "habit": "Ask how many people were really asked, who they were, and who paid for the survey.",
+  "survey": {
+    "hint": "The Ministry says 87% are afraid. Is that true? Explore the city with your magnifier and ask the people.",
+    "answers": {
+      "Npc1": {
+        "text": "Afraid? Not me. I stopped believing the shark after that fake photo.",
+        "afraid": false
+      },
+      "Npc2": {
+        "text": "No. I'm mostly tired of all these posts.",
+        "afraid": false
+      },
+      "Npc3": {
+        "text": "No, I'm still swimming tomorrow. The whole thing felt staged.",
+        "afraid": false
+      },
+      "Npc4": {
+        "text": "Me? No. I only filmed it for the views, to be honest.",
+        "afraid": false
+      },
+      "Npc5": {
+        "text": "Afraid of a shark nobody saw? No.",
+        "afraid": false
+      }
+    },
+    "result": "You asked all 5 people: nobody is afraid. The Ministry says 87%. That does not add up.",
+    "tip": "Hey, look! The survey company is BuzzBoost, and the invoice address is the Old Hotel."
+  },
+  "puzzle": {
+    "title": "The torn survey sheet",
+    "prompt": "Someone tore this sheet apart. Drag the pieces onto the sheet until they fit.",
+    "cols": 2,
+    "pieces": [
+      "SURVEY SHEET\nBuzzBoost Ltd.",
+      "Asked:\n48 accounts\n(all made today)",
+      "Answered yes:\n42 of 48 = 87%",
+      "Paid by:\nthe Ministry of\nPublic Safety",
+      "Invoice to:\nOld Hotel,\nCascais",
+      "Client:\nM. VEX"
+    ],
+    "reveal_line": "Client: M. VEX. Minister Vex bought the survey.",
+    "hint": "Collect the paper pieces. Hold the magnifier over the floor."
+  }
 }
