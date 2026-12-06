@@ -11,6 +11,11 @@ extends NavigationRegion3D
 const LAYER_GROUND := 1 << 0
 const LAYER_INTERACT := 1 << 3
 const WALL := 0.25
+## The doormat's size on the floor (m).
+const DOORMAT := Vector2(1.6, 0.9)
+## How far the doormat's yellow glow reaches past its edge (m).
+const DOORMAT_GLOW := 0.18
+const DOORMAT_OUTLINE := preload("res://art/shaders/doormat_outline.gdshader")
 
 @export var size := Vector3(12, 3.6, 9):
 	set(v):
@@ -99,9 +104,11 @@ func _rebuild() -> void:
 	_inner(Vector2(1.3, 2.3), Vector3(exit_offset, 1.15, d / 2.0 - 0.02), Vector3(0, 180, 0),
 		preload("res://art/materials/m_door.tres"))
 
-	# The way out: a doormat on the open front edge, clickable.
-	_box(Vector3(1.6, 0.03, 0.9), Vector3(exit_offset, 0.015, d / 2.0 - 0.55),
-		preload("res://art/materials/m_marker.tres"))
+	# The way out: a grey doormat with a glowing yellow edge on the open front
+	# edge, clickable.
+	var mat_pos := Vector3(exit_offset, 0.015, d / 2.0 - 0.55)
+	_box(Vector3(DOORMAT.x, 0.03, DOORMAT.y), mat_pos, preload("res://art/materials/m_doormat.tres"))
+	_doormat_outline(mat_pos + Vector3.UP * 0.017)
 	var exit := Area3D.new()
 	exit.name = "Exit"
 	exit.collision_layer = LAYER_INTERACT
@@ -124,6 +131,24 @@ func _rebuild() -> void:
 		under.mesh = plane
 		under.position.y = -0.8
 		_gen.add_child(under)
+
+
+## The glowing line round the doormat, on a flat plane just above it (see
+## doormat_outline.gdshader); casts no shadow.
+func _doormat_outline(pos: Vector3) -> void:
+	var outline := ShaderMaterial.new()
+	outline.shader = DOORMAT_OUTLINE
+	outline.set_shader_parameter("mat_size", DOORMAT)
+	outline.set_shader_parameter("glow_width", DOORMAT_GLOW)
+	var plane := PlaneMesh.new()
+	plane.size = DOORMAT + Vector2.ONE * DOORMAT_GLOW * 2.0
+	plane.material = outline
+	var mi := MeshInstance3D.new()
+	mi.name = "DoormatOutline"
+	mi.mesh = plane
+	mi.position = pos
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_gen.add_child(mi)
 
 
 func _box(box_size: Vector3, pos: Vector3, mat: Material) -> void:
