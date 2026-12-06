@@ -16,6 +16,8 @@ const SEA_MATERIALS: Array[ShaderMaterial] = [
 ]
 ## The paving covers x and z from -14.6 to 14.6; the promenade is the front strip.
 const PAVED_HALF := 14.4
+## Least distance between the centres of two paving tiles, so they never overlap.
+const PAVER_SPACING := 0.85
 const PROMENADE_Z := Vector2(11.5, 14.4)
 ## Inside a room. The camera looks from +X +Z, so a box shows its +Z face on the
 ## left of the screen and its +X face on the right.
@@ -44,6 +46,16 @@ const GREY_SUN_ROTATION := Vector3(-67.9, 152.6, -167.9)
 @export var sky_grey := Color(0.17, 0.23, 0.33)
 @export var sky_bright := Color("#0066ff")
 
+## The peaceful (colourful) town is lighter than the grey one: the environment
+## turns to these as the town turns colourful, and back to the scene's own values
+## (WorldEnvironment in island.tscn) when it goes grey. Exposure lifts the whole
+## frame (sky included); ambient lifts the shadows; saturation is the colour strength;
+## contrast above 1 deepens the darks (the grey town has more, for firm blacks).
+@export var bright_exposure := 1.55
+@export var bright_ambient_energy := 0.5
+@export var bright_saturation := 1.0
+@export var bright_contrast := 1.0
+
 @onready var nav_region: NavigationRegion3D = $NavRegion
 @onready var buildings: Node3D = $NavRegion/Buildings
 @onready var spy: Spy = $Spy
@@ -71,6 +83,9 @@ var _bright_sun: Quaternion
 var _outdoor_sun: Quaternion
 var _sun_tween: Tween
 var _sky_tween: Tween
+var _look_tween: Tween
+## The grey town's exposure, ambient energy, saturation and contrast (from island.tscn).
+var _grey_look: Array[float] = []
 var _indoor := false
 var _paver_mm: MultiMesh
 var _paver_xf: Array[Transform3D] = []
@@ -91,6 +106,9 @@ func _ready() -> void:
 	_outdoor_sun = _bright_sun if ColorFX.colourful else _grey_sun()
 	_put_outdoor_sun()
 	_night_env.background_color = sky_bright if ColorFX.colourful else sky_grey
+	_grey_look = [_night_env.tonemap_exposure, _night_env.ambient_light_energy,
+			_night_env.adjustment_saturation, _night_env.adjustment_contrast]
+	_turn_look(ColorFX.colourful, 0.0)
 	ColorFX.colourful_changed.connect(_on_colourful)
 	_indoor_env = _make_indoor_env()
 	_build_pavers()
@@ -151,6 +169,7 @@ func _put_outdoor_sun() -> void:
 func _on_colourful(on: bool, duration: float) -> void:
 	_turn_sun(_bright_sun if on else _grey_sun(), duration)
 	_turn_sky(sky_bright if on else sky_grey, duration)
+	_turn_look(on, duration)
 
 
 ## The outdoor sky only; the rooms keep their own environment.
@@ -162,6 +181,26 @@ func _turn_sky(to: Color, duration: float) -> void:
 		return
 	_sky_tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_sky_tween.tween_property(_night_env, "background_color", to, duration)
+
+
+## The outdoor exposure, ambient, saturation and contrast: lighter while the town is colourful.
+func _turn_look(on: bool, duration: float) -> void:
+	if _look_tween and _look_tween.is_valid():
+		_look_tween.kill()
+	var to: Array[float] = _grey_look
+	if on:
+		to = [bright_exposure, bright_ambient_energy, bright_saturation, bright_contrast]
+	if duration <= 0.0:
+		_night_env.tonemap_exposure = to[0]
+		_night_env.ambient_light_energy = to[1]
+		_night_env.adjustment_saturation = to[2]
+		_night_env.adjustment_contrast = to[3]
+		return
+	_look_tween = create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_look_tween.tween_property(_night_env, "tonemap_exposure", to[0], duration)
+	_look_tween.tween_property(_night_env, "ambient_light_energy", to[1], duration)
+	_look_tween.tween_property(_night_env, "adjustment_saturation", to[2], duration)
+	_look_tween.tween_property(_night_env, "adjustment_contrast", to[3], duration)
 
 
 func _make_indoor_env() -> Environment:
@@ -281,7 +320,7 @@ func _build_pavers() -> void:
 	hex.material = PAVING_TILE
 	var spots: Array[Transform3D] = []
 	var guard := 0
-	while spots.size() < 170 and guard < 5000:
+	while spots.size() < 170 and guard < 20000:
 		guard += 1
 		var p := Vector3(rng.randf_range(-PAVED_HALF, PAVED_HALF), 0.02, 0.0)
 		if spots.size() < 80:
@@ -290,6 +329,8 @@ func _build_pavers() -> void:
 			p.z = rng.randf_range(-PAVED_HALF, PAVED_HALF)
 			if _under_building(p):
 				continue
+		if _near_paver(p, spots):
+			continue
 		spots.append(Transform3D(Basis(Vector3.UP, rng.randf_range(0.0, PI / 3.0)), p))
 	_paver_xf = spots
 	var mm := MultiMesh.new()
@@ -336,6 +377,14 @@ func show_street() -> void:
 		if is_instance_valid(n):
 			n.visible = true
 	_hidden_props.clear()
+
+
+## True if a tile at p would touch one already laid (they are 0.76 m across).
+func _near_paver(p: Vector3, spots: Array[Transform3D]) -> bool:
+	for t in spots:
+		if Vector2(t.origin.x - p.x, t.origin.z - p.z).length() < PAVER_SPACING:
+			return true
+	return false
 
 
 func _under_building(p: Vector3) -> bool:

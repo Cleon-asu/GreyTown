@@ -7,7 +7,7 @@
 render_priority = 0
 next_pass = ExtResource("2_outline")
 shader = ExtResource("1_shader")
-shader_parameter/albedo = Color(0.76, 0.37, 0.29, 1)
+shader_parameter/albedo = Color(0.9322429, 0.33814812, 0.198057, 1)
 shader_parameter/color_group = 4
 shader_parameter/roughness = 0.4
 shader_parameter/emission_strength = 0.0
