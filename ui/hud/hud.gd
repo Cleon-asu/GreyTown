@@ -154,9 +154,17 @@ func inventory_open() -> bool:
 # --- nudges: an icon hops and settles, to say "click me" ------------------------
 
 ## How high each bounce goes (px): every one lower than the last.
-const NUDGE_HEIGHTS := [26.0, 14.0, 7.0, 3.0]
-const NUDGE_HALF := 0.12
+const NUDGE_HEIGHTS := [56.0, 34.0, 20.0, 10.0, 4.0]
+## Seconds up and down for one bounce.
+const NUDGE_UP := 0.15
+const NUDGE_DOWN := 0.16
+## The icon swells to this size on the first lift and settles back over the bounces.
+const NUDGE_POP := 1.2
+## The ring that spreads out from the icon when a nudge starts: seconds and final size.
+const NUDGE_RING_TIME := 0.6
+const NUDGE_RING_SCALE := 1.9
 var _nudge_tweens := {}
+var _scale_tweens := {}
 var _nudge_rest := {}
 
 
@@ -180,7 +188,8 @@ func nudge_phone_slot() -> bool:
 	return false
 
 
-## The icon hops up and comes down, lower every time, and rests exactly where it was.
+## The icon swells, hops up and comes down, lower every time, and rests exactly where it was;
+## a ring spreads out from it as it starts.
 func _nudge(c: Control) -> void:
 	if c == null or not is_instance_valid(c) or not c.is_visible_in_tree():
 		return
@@ -189,13 +198,41 @@ func _nudge(c: Control) -> void:
 		c.position.y = _nudge_rest.get(c, c.position.y)
 	else:
 		_nudge_rest[c] = c.position.y
+	if _scale_tweens.has(c) and (_scale_tweens[c] as Tween).is_valid():
+		(_scale_tweens[c] as Tween).kill()
 	var rest: float = _nudge_rest[c]
+	c.pivot_offset = c.size / 2.0
 	var tw := create_tween()
 	_nudge_tweens[c] = tw
+	var total := 0.0
 	for h in NUDGE_HEIGHTS:
-		tw.tween_property(c, "position:y", rest - h, NUDGE_HALF).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		tw.tween_property(c, "position:y", rest, NUDGE_HALF).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.tween_property(c, "position:y", rest - h, NUDGE_UP).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.tween_property(c, "position:y", rest, NUDGE_DOWN).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		total += NUDGE_UP + NUDGE_DOWN
 	tw.tween_callback(func(): c.position.y = rest)
+	# The swell: big on the first lift, back to normal by the last landing.
+	var ts := create_tween()
+	_scale_tweens[c] = ts
+	ts.tween_property(c, "scale", Vector2.ONE * NUDGE_POP, NUDGE_UP).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	ts.tween_property(c, "scale", Vector2.ONE, total - NUDGE_UP).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+	ts.tween_callback(func(): c.scale = Vector2.ONE)
+	_ring(c)
+
+
+## A coral ring that spreads out from the icon and fades.
+func _ring(c: Control) -> void:
+	var ring := Control.new()
+	ring.mouse_filter = MOUSE_FILTER_IGNORE
+	ring.position = Vector2.ZERO
+	ring.size = c.size
+	ring.pivot_offset = c.size / 2.0
+	var radius := c.size.x * 0.5 + 2.0
+	ring.draw.connect(func(): ring.draw_arc(ring.size / 2.0, radius, 0.0, TAU, 48, UIStyle.CORAL, 5.0, true))
+	c.add_child(ring)
+	var tw := ring.create_tween().set_parallel()
+	tw.tween_property(ring, "scale", Vector2.ONE * NUDGE_RING_SCALE, NUDGE_RING_TIME).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(ring, "modulate:a", 0.0, NUDGE_RING_TIME).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.chain().tween_callback(ring.queue_free)
 
 
 ## True while an icon is bouncing.

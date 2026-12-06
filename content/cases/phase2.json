@@ -49,14 +49,14 @@
             0.54
           ],
           "clue": "fingers",
-          "label": "The fin has fingers!"
+          "label": "Something looks suspicious about this fin."
         },
         {
           "at": [
             0.83,
             0.776
           ],
-          "label": "The sign says MARNIA DE CASACIS. AI tools often scramble letters."
+          "label": "Something about this sign looks off."
         }
       ],
       "hint": "Click the photo to look at it with your magnifier.",
@@ -80,12 +80,12 @@
     {
       "id": "fingers",
       "title": "The fin",
-      "detail": "The shark has fingers",
+      "detail": "Something looks suspicious",
       "kind": "note",
       "heading": "LOOK CLOSER",
       "lines": [
-        "The shark's fin has five fingers.",
-        "Sharks don't have hands. AI image tools often get hands, fins and small details wrong."
+        "Something about the shark's fin looks suspicious.",
+        "Keep looking."
       ]
     },
     {
