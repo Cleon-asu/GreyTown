@@ -117,8 +117,10 @@ func _on_boat_sailed(_boat: Boat, riders: Array) -> void:
 		if npc and is_instance_valid(npc) and npc.has_meta("story"):
 			npc.reparent(_island.crowd, false)
 			npc.go_away()
-			get_tree().create_timer(randf_range(STORY_AWAY.x, STORY_AWAY.y)).timeout.connect(
-					_return_story.bind(npc, false))
+			# Away for a while, unless this part of the story needs them in town (case 4: the
+			# spy has to ask them).
+			var wait := randf_range(STORY_AWAY.x, STORY_AWAY.y) if _story_sails() else 0.1
+			get_tree().create_timer(wait).timeout.connect(_return_story.bind(npc, false))
 
 
 ## The story phase the crowd follows (a match is always at the full panic of case 1).
@@ -181,11 +183,46 @@ func _phase_changed() -> void:
 				npc.set_meta("story", true)
 				if npc.away and not panic:
 					_return_story(npc, _story_phase() <= 0)
+	if not panic:
+		_release_story_walkers()
 	if _story_phase() >= GameState.FINALE:
 		if not _protest:
 			_begin_protest()
 	elif _protest:
 		_end_protest()
+
+
+## The story stops sending the named walkers to the boats (case 4, the finale, a restart): the ones
+## already aboard come back at once and the ones still walking to a boat turn round.
+func _release_story_walkers() -> void:
+	# Every boat, also the ones already sailing away (they are no longer in `_boats`).
+	for b in _island.crowd.get_children():
+		var boat_node := b as Boat
+		if boat_node == null:
+			continue
+		for r in boat_node.riders():
+			var npc := r as Npc
+			if npc and npc.has_meta("story"):
+				boat_node.release(npc)
+				npc.reparent(_island.crowd, false)
+				npc.go_away()
+				_return_story(npc, _story_phase() <= 0)
+	for n in _island.crowd.get_children():
+		var npc := n as Npc
+		if npc == null or not _is_story_walker(npc) or not npc.is_on_route():
+			continue
+		if not (npc.has_meta("kind") and npc.get_meta("kind") == "boat"):
+			continue
+		var boat = _boat_of(npc)
+		if boat != null and is_instance_valid(boat):
+			(boat as Boat).cancel()
+		var arrived := _on_arrived.bind(npc)
+		if npc.route_finished.is_connected(arrived):
+			npc.route_finished.disconnect(arrived)
+		npc.cancel_route()
+		npc.remove_meta("kind")
+		if npc.has_meta("boat"):
+			npc.remove_meta("boat")
 
 
 ## Brings one person out from behind a building. False if there was no good place.
