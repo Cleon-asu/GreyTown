@@ -27,6 +27,9 @@ const LIT_WINDOW := preload("res://art/materials/m_window_lit.tres")
 const PLINTH := preload("res://art/materials/m_wall_plinth.tres")
 const CORNICE := preload("res://art/materials/m_wall_cornice.tres")
 const DOOR_WIDTH := 1.1
+## How thick the door slab is; it is centred on the wall's face, so half of it
+## stands out (like the windows).
+const DOOR_DEPTH := 0.06
 const WINDOW_WIDTH := 0.55
 ## Clear wall kept between the door and the nearest window. The door stands out
 ## of the wall, so from the camera's high angle a tighter window looks as if it
@@ -384,9 +387,9 @@ func _build_greybox() -> void:
 	if windows:
 		_add_windows(DoorSide.PLUS_Z)
 		_add_windows(DoorSide.PLUS_X)
-	# Arched door; deep enough to stand proud of the plinth band.
+	# Arched door, thin and nearly flush with the wall (the plinth band stops at it).
 	_add_arched(DoorSide.PLUS_Z if door_side == DoorSide.PLUS_Z else DoorSide.PLUS_X,
-		door_offset, 1.0, DOOR_WIDTH, 2.0, 0.3, door_material)
+		door_offset, 1.0, DOOR_WIDTH, 2.0, DOOR_DEPTH, door_material)
 	if scalloped_front:
 		_add_scallops()
 	_add_roof()
@@ -428,14 +431,33 @@ func _add_trim() -> void:
 	var co := 0.24
 	_box(back_walls, Vector3(w + pl, 0.35, pl), Vector3(0, 0.175, -d / 2 - pl / 4), PLINTH)
 	_box(back_walls, Vector3(pl, 0.35, d + pl), Vector3(-w / 2 - pl / 4, 0.175, 0), PLINTH)
-	_box(front_walls, Vector3(pl, 0.35, d + pl), Vector3(w / 2 + pl / 4, 0.175, 0), PLINTH)
-	_box(front_walls, Vector3(w + pl, 0.35, pl), Vector3(0, 0.175, d / 2 + pl / 4), PLINTH)
+	# The two front bands leave a gap at the door, which sits flush with the wall.
+	_plinth_band(DoorSide.PLUS_X, d + pl, w / 2 + pl / 4, pl)
+	_plinth_band(DoorSide.PLUS_Z, w + pl, d / 2 + pl / 4, pl)
 	if not cornice:
 		return
 	_box(back_walls, Vector3(w + co, 0.22, co), Vector3(0, h - 0.11, -d / 2 - co / 4), CORNICE)
 	_box(back_walls, Vector3(co, 0.22, d + co), Vector3(-w / 2 - co / 4, h - 0.11, 0), CORNICE)
 	_box(front_walls, Vector3(co, 0.22, d + co), Vector3(w / 2 + co / 4, h - 0.11, 0), CORNICE)
 	_box(front_walls, Vector3(w + co, 0.22, co), Vector3(0, h - 0.11, d / 2 + co / 4), CORNICE)
+
+
+## A front plinth band `length` long along `side` (centred, `out` from the
+## middle), with a gap where the door is when the door is on that side.
+func _plinth_band(side: DoorSide, length: float, out: float, pl: float) -> void:
+	var spans: Array[Vector2] = [Vector2(-length / 2.0, length / 2.0)]
+	if side == door_side:
+		var gap := Vector2(door_offset - DOOR_WIDTH / 2.0, door_offset + DOOR_WIDTH / 2.0)
+		spans = [Vector2(-length / 2.0, gap.x), Vector2(gap.y, length / 2.0)]
+	for span in spans:
+		var span_len := span.y - span.x
+		if span_len <= 0.01:
+			continue
+		var mid := (span.x + span.y) / 2.0
+		if side == DoorSide.PLUS_Z:
+			_box(front_walls, Vector3(span_len, 0.35, pl), Vector3(mid, 0.175, out), PLINTH)
+		else:
+			_box(front_walls, Vector3(pl, 0.35, span_len), Vector3(out, 0.175, mid), PLINTH)
 
 
 ## An arched opening (rectangle plus half-round top) centred at height `y`.

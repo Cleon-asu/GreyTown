@@ -1,8 +1,9 @@
 class_name Hedge
 extends Node3D
-## A short hedge of round bushes that closes a gap between buildings. It looks like the
-## other bushes on the island and cuts its footprint out of the navigation mesh at bake
-## time (like a Building does), so neither a click nor WASD can walk into the gap it closes.
+## A short hedge of round bushes that closes a gap between buildings, in the same
+## green as every other bush (m_bush, darker than the planters' plants). It cuts
+## its footprint out of the navigation mesh at bake time (like a Building does),
+## so neither a click nor WASD can walk into the gap it closes.
 ##
 ## It stands along its own X axis, centred on its position; turn it with Y rotation.
 

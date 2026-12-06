@@ -9,6 +9,7 @@ shader_parameter/albedo = Color(0.886, 0.663, 0.231, 1)
 shader_parameter/color_group = 2
 shader_parameter/roughness = 0.4
 shader_parameter/emission_strength = 0.8
+shader_parameter/emission_restored = 4.0
 shader_parameter/grain = 0.2
 shader_parameter/paper = 0.09
 shader_parameter/grey_tint = Color(0.7, 0.77, 0.87, 1)
