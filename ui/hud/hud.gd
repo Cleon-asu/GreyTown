@@ -38,6 +38,9 @@ var _spot_root: Control
 var _spot_buttons: Array[Button] = []
 var _spot_targets: Array[HiddenSpot] = []
 var _message_time := 0.0
+## Phase 4: the survey counter ("Asked 2 / 5 · Afraid 1"), 0 total = off.
+var _survey_total := 0
+var _survey_text := ""
 ## The lead already said in the bottom line (phase 3), so it is said once.
 var _bottom_lead := ""
 var _t := 0.0
@@ -87,8 +90,27 @@ func refresh() -> void:
 		# Solo: picked-up objects, not what is inside them (the phone is one).
 		_count_panel.visible = not _inv_items.is_empty()
 		_count_label.text = "Clues  %d / %d" % [_objects_found, _objects_total]
+		# Phase 4, in the hotel: the torn paper pieces on the floor.
+		if GameState.current_case().has("puzzle") and _objects_total > 0:
+			_count_panel.visible = true
+			_count_label.text = "Paper pieces  %d / %d" % [_objects_found, _objects_total]
 	_board_button.visible = total > 0 and Net.in_match
 	_inv_button.visible = not Net.in_match and not _inv_items.is_empty()
+	# Phase 4: the survey counter takes the place of the clue counter.
+	if _survey_total > 0 and not Net.in_match:
+		_count_panel.visible = true
+		_count_panel.offset_left = -470
+		_count_label.text = _survey_text
+	else:
+		_count_panel.offset_left = -334
+
+
+## Phase 4: how many people were asked, and how many of them are afraid.
+## total 0 switches the counter off.
+func set_survey(asked: int, total: int, afraid: int) -> void:
+	_survey_total = total
+	_survey_text = "Asked  %d / %d   ·   Afraid  %d" % [asked, total, afraid]
+	refresh()
 
 
 ## Solo: what the spy carries. items: Array of {id, title, kind}; "phone" is
@@ -123,7 +145,7 @@ func set_lead(text: String) -> void:
 	# Solo: phase 2 has no "Lead:" banner at all, and in phase 3 the lead is
 	# said in the bottom message line instead of the top.
 	var solo := not Net.in_match
-	_lead_panel.visible = text != "" and not (solo and GameState.phase in [2, 3])
+	_lead_panel.visible = text != "" and not (solo and GameState.phase in [2, 3, 4])
 	_lead_label.text = "Lead:  " + text
 	if text == "":
 		_bottom_lead = ""
@@ -191,6 +213,11 @@ func say(text: String, seconds := 4.0) -> void:
 	_message_time = seconds
 	_message_panel.visible = true
 	_message_panel.modulate.a = 1.0
+
+
+## True when no message is showing right now.
+func message_idle() -> bool:
+	return _message_time <= 0.0
 
 
 ## Hides the message line, but only if it still shows `text`.

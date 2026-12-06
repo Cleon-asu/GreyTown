@@ -360,6 +360,7 @@ position = Vector3(-8, 0, -9)
 building_id = "hotel"
 display_name = "Old hotel"
 closed_line = "The old hotel is closed for the season."
+enterable = true
 unlock_phase = 4
 interior_scene = ExtResource("34_int_hotel")
 size = Vector3(6, 8, 6)
@@ -618,6 +619,36 @@ model_scale = 1.9
 color_group = 2
 eyes = false
 blob_shadow = false
+
+[node name="Spot_ask" type="Marker3D" parent="Crowd/Npc1"]
+position = Vector3(0, 1.2, 0)
+script = ExtResource("29_spot")
+scrap_id = "ask_Npc1"
+phase = 4
+
+[node name="Spot_ask" type="Marker3D" parent="Crowd/Npc2"]
+position = Vector3(0, 1.2, 0)
+script = ExtResource("29_spot")
+scrap_id = "ask_Npc2"
+phase = 4
+
+[node name="Spot_ask" type="Marker3D" parent="Crowd/Npc3"]
+position = Vector3(0, 1.2, 0)
+script = ExtResource("29_spot")
+scrap_id = "ask_Npc3"
+phase = 4
+
+[node name="Spot_ask" type="Marker3D" parent="Crowd/Npc4"]
+position = Vector3(0, 1.2, 0)
+script = ExtResource("29_spot")
+scrap_id = "ask_Npc4"
+phase = 4
+
+[node name="Spot_ask" type="Marker3D" parent="Crowd/Npc5"]
+position = Vector3(0, 1.2, 0)
+script = ExtResource("29_spot")
+scrap_id = "ask_Npc5"
+phase = 4
 
 [node name="Clues" type="Node3D" parent="."]
 

@@ -430,16 +430,16 @@ phase = 3
 position = Vector3(3.1, 1.35, -4.65)
 script = ExtResource("4_spot")
 scrap_id = "receipt"
-phase = 4
+phase = 0
 
 [node name="Spot_email" type="Marker3D" parent="Clues"]
 position = Vector3(0.38, 1.1, 0.567)
 script = ExtResource("4_spot")
 scrap_id = "email"
-phase = 4
+phase = 0
 
 [node name="Spot_flyer" type="Marker3D" parent="Clues"]
 position = Vector3(2.78, 1.15, 2.007)
 script = ExtResource("4_spot")
 scrap_id = "flyer"
-phase = 4
+phase = 0

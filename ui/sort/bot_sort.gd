@@ -33,8 +33,11 @@ var _human_button: Button
 
 func open(data: Dictionary) -> void:
 	_data = data
-	_accounts = (data.get("accounts", []) as Array).duplicate()
-	_accounts.shuffle()
+	# Shuffled, except cards marked "last", which stay at the end.
+	var all: Array = data.get("accounts", [])
+	var mixed := all.filter(func(a): return not a.get("last", false))
+	mixed.shuffle()
+	_accounts = mixed + all.filter(func(a): return a.get("last", false))
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_STOP
 	var dim := UIStyle.dim(0.9)
