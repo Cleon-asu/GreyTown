@@ -39,7 +39,11 @@ var _logo: Control
 var _dim: ColorRect
 ## Set by main once every object of the case is found: the feed then asks
 ## "What do you want to do?" under the post (Like / Report).
-var decide_ready := false
+var decide_ready := false:
+	set(v):
+		decide_ready = v
+		_refresh_close()
+var _close_button: Button
 var _history: Array[String] = []
 ## The "why are you reporting?" panel while it is open (see ReportPanel).
 var _report: ReportPanel
@@ -74,8 +78,8 @@ func open_found(id: String) -> void:
 
 
 func close() -> void:
-	if not visible or _busy:
-		return
+	if not visible or _busy or decide_ready:
+		return   # while Like / Report is waiting, the phone stays up until the player decides
 	visible = false
 	closed.emit()
 
@@ -135,6 +139,14 @@ func _show(page: String) -> void:
 	else:
 		_clue_page(page)
 	_refresh_bar()
+
+
+## While the player must choose Like or Report, the phone cannot be closed: the X is hidden.
+func _refresh_close() -> void:
+	if _close_button == null:
+		return
+	_close_button.disabled = decide_ready
+	_close_button.modulate.a = 0.0 if decide_ready else 1.0
 
 
 func _refresh_bar() -> void:
@@ -870,6 +882,8 @@ func _build() -> void:
 	x.tooltip_text = "Close the phone (I or Esc)"
 	x.pressed.connect(close)
 	top.add_child(x)
+	_close_button = x
+	_refresh_close()
 	v.add_child(top)
 	v.add_child(_divider())
 

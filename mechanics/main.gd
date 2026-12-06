@@ -44,6 +44,7 @@ const OPENING_ALERT_SECONDS := 9.0
 const ALERT_SECONDS := 8.0
 const INTRO_SECONDS := 10.0
 const WALK_LINE_SECONDS := 12.0
+const CASE_HINT_SECONDS := 9.0
 const HINT_WALK := "WASD: walk     Click: use / talk     Wheel: zoom"
 const HINT_FULL := "WASD: walk     Click: use     Hold Space or right mouse: magnifier     I: inventory     Wheel: zoom"
 const HINT_MATCH := "WASD: walk     Click: use     Hold Space or right mouse: magnifier     B: board     Wheel: zoom"
@@ -92,6 +93,8 @@ var _calm_from := Vector3.ZERO
 ## Phase 1's intro line waits until the spy has read the dropped phone.
 var _intro_pending := false
 var _magnifier_told := false
+## The phase whose "use the magnifier to find clues" line was already shown (once per case).
+var _case_hint_phase := -1
 ## The line kept in the bottom message line until the magnifier is used.
 var _explore_text := ""
 ## The kept line stays even after the magnifier is used, until the lead is known.
@@ -200,6 +203,7 @@ func _process(delta: float) -> void:
 		# (a phone, another message) can lose it before the magnifier is used.
 		if _explore_sticky and not GameState.lead_pending():
 			_show_explore_hint(false)
+			_say_case_hint()
 		if _explore_text != "" and hud.message_idle():
 			hud.say(_explore_text, 600.0)
 	_steer_spy()
@@ -839,6 +843,7 @@ func _survey_finish(survey: Dictionary) -> void:
 	await _wait(4.0)
 	await _tween_camera(spy.global_position, rig.play_zoom, 1.0).finished
 	_resume_play()
+	_say_case_hint()
 
 
 func _pop_label(pos: Vector3, text: String) -> void:
@@ -1006,6 +1011,15 @@ func _on_phone_clue(_id: String) -> void:
 	_refresh_hud()
 
 
+## Every case: a line telling the player to use the magnifier to find the clues (once per case;
+## the first case says it with the longer "you're the spy" line instead).
+func _say_case_hint() -> void:
+	if _case_hint_phase == GameState.phase or Net.in_match or not _can_act():
+		return
+	_case_hint_phase = GameState.phase
+	hud.say(GameState.opening.get("case_hint", ""), CASE_HINT_SECONDS)
+
+
 ## The case's opening line, then (once) how to use the magnifier.
 func _say_intro() -> void:
 	var line: String = GameState.current_case().get("intro_line", "")
@@ -1015,6 +1029,7 @@ func _say_intro() -> void:
 	_magnifier_told = true
 	await _wait(INTRO_SECONDS + 0.2 if line != "" else 0.5)
 	if _can_act():
+		_case_hint_phase = GameState.phase
 		hud.say(GameState.opening.get("magnifier_line", ""), 9.0)
 
 
@@ -1081,6 +1096,11 @@ func _after_case() -> void:
 		_explore_sticky = true
 	else:
 		hud.say(c.get("intro_line", ""), INTRO_SECONDS)
+		if not c.has("survey"):
+			var phase := GameState.phase
+			await _wait(INTRO_SECONDS + 0.2)
+			if GameState.phase == phase:
+				_say_case_hint()
 	if c.has("survey"):
 		_survey_start()
 

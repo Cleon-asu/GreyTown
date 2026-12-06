@@ -8,6 +8,7 @@
   },
   "panic_line": "Every phone in town buzzes at once. People run from the water.",
   "drop_line": "Explore the city with the magnifier. Hold Space or the right mouse button.",
+  "case_hint": "Use your magnifier to find the clues. Hold Space or the right mouse button.",
   "magnifier_line": "You're the spy, and you have a magnifier. Hold Space or the right mouse button to find hidden clues.",
   "barks": {
     "Npc1": [
