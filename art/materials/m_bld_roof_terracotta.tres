@@ -58,7 +58,6 @@ shader_parameter/rim_width = 0.05
 shader_parameter/bloom = 0.35
 shader_parameter/granulation = 0.4
 shader_parameter/granule_scale = 55.0
-shader_parameter/restored_dirt = 0.7
 shader_parameter/wobble_amount = 0.035
 shader_parameter/wobble_scale = 0.6
 shader_parameter/wobble_boil_fps = 0.0
