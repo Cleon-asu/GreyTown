@@ -386,8 +386,10 @@ func _build() -> void:
 	_caption.set_anchors_preset(PRESET_CENTER_BOTTOM)
 	_caption.offset_left = -720
 	_caption.offset_right = 720
-	_caption.offset_top = -250
-	_caption.offset_bottom = -150
+	# Above the HUD message line (bottom -190..-120), so the two never overlap.
+	_caption.offset_top = -340
+	_caption.offset_bottom = -240
+	_caption.grow_vertical = Control.GROW_DIRECTION_BEGIN   # a second line grows upward
 	_caption_label = UIStyle.label("", 34, UIStyle.PAPER, true)
 	_caption_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_caption_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

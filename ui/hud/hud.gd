@@ -287,6 +287,12 @@ func message_idle() -> bool:
 	return _message_time <= 0.0
 
 
+## Hides the message line, whatever it shows.
+func hide_message() -> void:
+	_message_time = 0.0
+	_message_panel.visible = false
+
+
 ## Hides the message line, but only if it still shows `text`.
 func clear_message(text: String) -> void:
 	if _message_label.text == text:
@@ -370,6 +376,7 @@ func _build() -> void:
 	_message_panel.offset_right = 560
 	_message_panel.offset_top = -190
 	_message_panel.offset_bottom = -120
+	_message_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN   # a second line grows upward
 	_message_label = UIStyle.label("", 28, UIStyle.INK, true)
 	_message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_message_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
