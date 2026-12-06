@@ -6,12 +6,7 @@ extends OmniLight3D
 @export var warm := Color(1.0, 0.82, 0.5)
 
 
-## How wide the glow round the lamp is (metres).
-@export var halo_size := 2.4
-
-
 func _ready() -> void:
-	add_child(LightHalo.make(halo_size))
 	ColorFX.changed.connect(_update)
 	_update()
 

@@ -140,7 +140,6 @@ func set_indoor(on: bool) -> void:
 	world_env.environment = _indoor_env if on else _night_env
 	for m in SEA_MATERIALS:
 		m.set_shader_parameter("force_grey", 1.0 if on else 0.0)
-	get_tree().set_group(LightHalo.GROUP, "visible", not on)
 	sun.light_color = INDOOR_SUN_COLOR if on else _night_sun_color
 	sun.light_energy = INDOOR_SUN_ENERGY if on else _night_sun_energy
 	if on:
