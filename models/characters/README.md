@@ -25,6 +25,14 @@ It is no longer in the main .blend and is not re-exported.
 **Skeleton:** root, hips, spine, head, thigh.L/R, shin.L/R. The crowd rigs also have hat,
 arm.L/R and coat. Walk and run animate the legs and a small hip bob only.
 
+**Arms in panic:** the clips never move the arms, so `ArmFlail` (`mechanics/actors/arm_flail.gd`, a
+`SkeletonModifier3D` added by `CharacterModel`) turns the `arm.L` / `arm.R` bones in the model's axes:
+arms thrown up and flapping while a person runs in panic, raised and pumping with the chant at the
+protest. It needs the arm bones **and** a mesh weighted to them. Today that is tophat, baker, waiter and
+worker. `dress` has the bones but its arms are weighted to the hips, so they cannot move; `lady`, `boss`,
+`bomber` and `detective` have no arm bones. To get panic arms on those, re-export from Blender with
+the arms skinned to `arm.L` / `arm.R` (see `source/export_glb.py`); no code change is needed.
+
 **Clips:** `idle` is each character's own idle. `walk` / `run` are shared `DET_Walk` /
 `DET_Run` only on characters that move around the island. Coat, SuitEyes and the three kids
 have no action in the source and stay in their rest poses. The grandparents and reader loop

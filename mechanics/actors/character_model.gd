@@ -181,6 +181,8 @@ var _clip := ""
 var _eyes: Node3D
 var _eye_nodes: Array[Node3D] = []
 var _blob: MeshInstance3D
+## Throws the arms up (null for a rig without arm bones, or in the editor).
+var _arms: ArmFlail
 
 
 func _ready() -> void:
@@ -196,6 +198,7 @@ func _ready() -> void:
 				animation_player.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
 	_swap_materials(_instance)
 	_add_eyes()
+	_add_arm_flail()
 	_no_cast_shadows(_instance)
 	_update_blob()
 	if Engine.is_editor_hint():
@@ -222,6 +225,26 @@ func _process(_delta: float) -> void:
 		if look.length_squared() < 1e-8 or to_cam.length_squared() < 1e-8:
 			continue
 		eye.visible = look.normalized().dot(to_cam.normalized()) > limit
+
+
+## Arms up in `style` ("panic" or "chant") or down. Does nothing for a rig without arm bones.
+func set_arms(style: StringName, on: bool, chant_rate := 7.0) -> void:
+	if _arms == null:
+		return
+	_arms.chant_rate = chant_rate
+	_arms.set_arms(style, on)
+
+
+func _add_arm_flail() -> void:
+	if Engine.is_editor_hint():
+		return
+	var skeleton := _find_skeleton(_instance)
+	if skeleton == null or skeleton.find_bone("arm.L") < 0 or skeleton.find_bone("arm.R") < 0:
+		return
+	_arms = ArmFlail.new()
+	_arms.name = "ArmFlail"
+	_arms.model_root = _instance
+	skeleton.add_child(_arms)
 
 
 ## Picks idle, walk or run for this ground speed (metres per second) and

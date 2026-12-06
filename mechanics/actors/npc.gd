@@ -127,6 +127,8 @@ func protest(face: Vector3) -> void:
 
 func stop_protest() -> void:
 	_protesting = false
+	if _model:
+		_model.set_arms(&"chant", false)
 	if _sign:
 		_sign.visible = false
 	_rest = randf_range(0.5, 2.0)
@@ -165,6 +167,7 @@ func settle() -> void:
 	_route = PackedVector3Array()
 	if _model:
 		_model.set_motion(0.0)
+		_model.set_arms(&"panic", false)
 	_visual.position.y = 0.0
 	_visual.rotation.x = 0.0
 	set_process(false)
@@ -207,13 +210,19 @@ func _process(delta: float) -> void:
 			_sign.rotation.z = sin(_t * _chant_rate * 0.5 + _chant_phase) * 0.14
 		if _model:
 			_model.set_motion(0.0)
+			_model.set_arms(&"chant", true, _chant_rate)
 		return
 	if _surge_left > 0.0:
 		_step_surge(delta)
+		if _model:
+			_model.set_arms(&"panic", true)
 		return
 	var speed := 0.0
 	if not films or _on_route:
 		speed = _step_walk(delta)
+	if _model:
+		# Running in panic: arms thrown up and flapping. Anything else: arms down.
+		_model.set_arms(&"panic", speed > 0.0 and mode == Mode.PANIC)
 	if speed > 0.0:
 		if _model:
 			_model.set_motion(speed)
