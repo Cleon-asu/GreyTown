@@ -47,6 +47,8 @@ var _page := ""
 var _busy := false
 ## Photo details already looked at, "clue_id:index".
 var _seen := {}
+## Where the main post's own part ends in the page just built (a child index of `_content`).
+var _post_main_end := -1
 
 
 func _ready() -> void:
@@ -184,6 +186,7 @@ func _feed_page() -> void:
 	_title.text = "Home"
 	var tip := ""
 	var shown := 0
+	var main_end := -1
 	var current: Array = GameState.scraps().duplicate()
 	current.reverse()
 	for s in current:
@@ -195,6 +198,8 @@ func _feed_page() -> void:
 				# The question stands under the phone, the buttons under the post.
 				tip = decide.get("prompt", "-")
 			_post_block(s, true, question)
+			if main_end < 0:
+				main_end = _post_main_end
 			shown += 1
 			var account: String = s.get("account", "")
 			if tip == "" and (account == "" or not GameState.is_collected(account)):
@@ -208,6 +213,11 @@ func _feed_page() -> void:
 				shown += 1
 	if shown == 0:
 		_add(UIStyle.wrapped("No new posts.", 20, UIStyle.SOFT, WIDTH))
+	# The first time the post of case 1 or 2 is shown, what is under it fades out, more and
+	# more, so the eye stays on the post.
+	if main_end >= 0 and GameState.phase <= 2 and not GameState.focus_seen.get(GameState.phase, false):
+		GameState.focus_seen[GameState.phase] = true
+		_fade_below(main_end)
 	_set_tip("" if tip == "-" else tip)
 	if decide_ready:
 		# The question sits right under the post: start the page there.
@@ -356,11 +366,21 @@ func _post_block(s: Dictionary, live: bool, after: Control = null) -> void:
 	if after:
 		# Right under the post, before the other people's posts.
 		_add(after)
+	_post_main_end = _content.get_child_count()
 	for other in s.get("feed", []):
 		_add(_divider())
 		var o := _feed_post(other)
 		o.add_child(_actions(other))
 	_add(_divider())
+
+
+## Fades everything in the page from child `from` down: nearly clear right under the post,
+## almost gone at the bottom. Still clickable; it is only a visual focus.
+func _fade_below(from: int) -> void:
+	var kids := _content.get_children()
+	var n := kids.size() - from
+	for i in n:
+		(kids[from + i] as CanvasItem).modulate.a = lerpf(0.7, 0.12, float(i) / float(maxi(n - 1, 1)))
 
 
 ## A picture in a post: full column width, rounded corners.
@@ -660,6 +680,7 @@ func _photo_page(id: String) -> void:
 	photo.custom_minimum_size = Vector2(WIDTH, 400)
 	var spots: Array = s.get("spots", [])
 	photo.setup(s.get("photo", ""), spots, true)
+	photo.show_hint_ring = false   # the player finds the odd detail on their own
 	for i in spots.size():
 		if _seen.has("%s:%d" % [id, i]):
 			photo.picked[i] = true
